@@ -7,6 +7,7 @@
 import { mountScreen, header, bindBack, type Screen } from './screen';
 import { createStreakWidget } from './streak';
 import type { NightSummary } from '../../shared/types';
+import { STREAK_REWARD_NAMES } from '../world/streakRewards';
 
 export interface NightResultActions {
   /** Posts the share comment; resolves with its URL (the button shows the state). */
@@ -55,6 +56,12 @@ export function showNightResult(summary: NightSummary, actions: NightResultActio
         <div>🏅 Rank <b>#${summary.rank}</b></div>
       </div>
       ${summary.freezeUsed ? '<div class="night-result__note">🧊 A streak freeze saved last night.</div>' : ''}
+      ${
+        summary.streakMilestone
+          ? `<div class="night-result__grew"><b>🔥 ${summary.streakMilestone} nights in a row!</b>
+             <span>You earned ${escapeHtml(STREAK_REWARD_NAMES[summary.streakMilestone])}. Look for it on your counter.</span></div>`
+          : ''
+      }
       ${
         grew
           ? `<div class="night-result__grew"><b>Your bar grew! · Level ${grew.tier}</b>

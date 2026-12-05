@@ -11,6 +11,7 @@
 //   CANDLE_FLAME_n     - flammes qui vacillent
 import * as THREE from 'three';
 import type { GameScene } from './scene';
+import { addStreakRewards, type StreakRewards } from './streakRewards';
 
 // TEMPORAIRE : src/shared/types.ts n'existe pas encore (c'est le fichier de P3,
 // 00 §6.1). Des que Mohamed le commite, remplacer cette ligne par :
@@ -46,7 +47,9 @@ export interface LoadedLocation {
    * groups baked into loc_<id>.glb by blender/decor_kit.py. Returns the highest tier this
    * location actually has.
    */
-  setDecorTier(tier: number): number;
+  setDecorTier(tier: number, animate?: boolean): number;
+  /** Shows the streak rewards the player owns (PlayerState.decor ids), see streakRewards.ts. */
+  setStreakRewards(decorIds: readonly string[], username?: string): void;
   dispose(): void;
 }
 
@@ -229,14 +232,67 @@ export async function loadLocation(game: GameScene, location: LocationId): Promi
     board.material = new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.95, emissive: 0xffffff, emissiveMap: boardTex, emissiveIntensity: 0.12 });
   }
 
+  // Neon tubes and fairy lights: a softer glow so their colour survives ACES tone mapping
+  // (at the exported strength they read as white). Matched by the Blender material names.
+  decor.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const mt of mats) {
+      if (mt instanceof THREE.MeshStandardMaterial && /^(neon_|fairy_|wisp_|lantern)/.test(mt.name)) {
+        mt.emissiveIntensity = /^neon_/.test(mt.name) ? 1.05 : 1.2;
+        mt.color.copy(mt.emissive);
+      }
+    }
+  });
+
   // Bar-level decor groups. Default: bare bar until the caller sets the player's tier.
   const decorTiers = new Map<number, THREE.Object3D>();
   for (let t = 2; t <= MAX_DECOR_TIER; t++) {
     const group = decor.getObjectByName(`DECOR_T${t}`);
     if (group) decorTiers.set(t, group);
   }
-  function setDecorTier(tier: number): number {
-    for (const [t, group] of decorTiers) group.visible = t <= tier;
+  // "Pop": a tier that just appeared drops in from above and lands with a little bounce.
+  const pops = new Map<THREE.Object3D, number>(); // group -> elapsed seconds
+  const POP_SECONDS = 0.75;
+  const POP_HEIGHT = 0.14;
+  const bounce = (t: number): number => {
+    // easeOutBounce, 0 -> 1
+    const n = 7.5625;
+    const d = 2.75;
+    if (t < 1 / d) return n * t * t;
+    if (t < 2 / d) return n * (t -= 1.5 / d) * t + 0.75;
+    if (t < 2.5 / d) return n * (t -= 2.25 / d) * t + 0.9375;
+    return n * (t -= 2.625 / d) * t + 0.984375;
+  };
+  const stopPop = game.onTick((dt) => {
+    for (const [group, elapsed] of pops) {
+      const e = elapsed + dt;
+      const k = Math.min(1, e / POP_SECONDS);
+      group.position.y = POP_HEIGHT * (1 - bounce(k));
+      // a quick squash on landing reads as "it just arrived"
+      const squash = k > 0.35 && k < 0.6 ? 1 - 0.06 * Math.sin(((k - 0.35) / 0.25) * Math.PI) : 1;
+      group.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash));
+      if (k >= 1) {
+        group.position.y = 0;
+        group.scale.set(1, 1, 1);
+        pops.delete(group);
+      } else pops.set(group, e);
+    }
+  });
+
+  let shownTier = 1;
+  function setDecorTier(tier: number, animate = false): number {
+    for (const [t, group] of decorTiers) {
+      const show = t <= tier;
+      if (animate && show && t > shownTier) pops.set(group, 0);
+      group.visible = show;
+      if (!show) {
+        pops.delete(group);
+        group.position.y = 0;
+        group.scale.set(1, 1, 1);
+      }
+    }
+    shownTier = tier;
     return decorTiers.size > 0 ? Math.max(1, ...decorTiers.keys()) : 1;
   }
   setDecorTier(1);
@@ -245,8 +301,17 @@ export async function loadLocation(game: GameScene, location: LocationId): Promi
     glass.position.copy(glassAnchor!.getWorldPosition(new THREE.Vector3()));
   }
 
+  // Streak rewards (3/7/14/30 nights): small procedural pieces on the counter + a name neon.
+  let rewards: StreakRewards | null = null;
+  function setStreakRewards(decorIds: readonly string[], username?: string): void {
+    rewards?.dispose();
+    rewards = addStreakRewards(game, decorIds, username);
+  }
+
   function dispose(): void {
     stopTick();
+    stopPop();
+    rewards?.dispose();
     boardTex?.dispose();
     game.scene.remove(decor);
     scene.remove(mood);
@@ -263,6 +328,7 @@ export async function loadLocation(game: GameScene, location: LocationId): Promi
     placeGlass,
     setChalkboard,
     setDecorTier,
+    setStreakRewards,
     dispose,
   };
 }

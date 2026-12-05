@@ -18,6 +18,12 @@ export interface GameScene {
   /** S'abonne aux mises à jour par frame (ex. AnimationMixer.update). Renvoie une fonction pour se désabonner. */
   onTick(listener: FrameListener): () => void;
   start(onFrame?: FrameListener): void;
+  /**
+   * Capture mode (dev tools: trailer clips, deterministic screenshots). While manual, the
+   * real-time loop stops advancing the game; step(dt) advances it by exactly dt and renders.
+   */
+  setManual(manual: boolean): void;
+  step(deltaSeconds: number): void;
   dispose(): void;
 }
 
@@ -109,17 +115,36 @@ export function createScene(canvas: HTMLCanvasElement): GameScene {
     }
   }
 
+  let manual = false;
+  let frameListener: FrameListener | undefined;
+
+  function advance(deltaSeconds: number): void {
+    frameListener?.(deltaSeconds);
+    for (const listener of listeners) listener(deltaSeconds);
+    renderer.render(scene, camera);
+  }
+
   function start(onFrame?: FrameListener): void {
+    frameListener = onFrame;
     function tick(now: number): void {
       const deltaSeconds = (now - lastTime) / 1000;
       lastTime = now;
-      adaptQuality(deltaSeconds);
-      onFrame?.(deltaSeconds);
-      for (const listener of listeners) listener(deltaSeconds);
-      renderer.render(scene, camera);
+      if (!manual) {
+        adaptQuality(deltaSeconds);
+        advance(deltaSeconds);
+      }
       frameHandle = requestAnimationFrame(tick);
     }
     frameHandle = requestAnimationFrame(tick);
+  }
+
+  function setManual(on: boolean): void {
+    manual = on;
+    lastTime = performance.now();
+  }
+
+  function step(deltaSeconds: number): void {
+    advance(deltaSeconds);
   }
 
   function dispose(): void {
@@ -128,7 +153,7 @@ export function createScene(canvas: HTMLCanvasElement): GameScene {
     renderer.dispose();
   }
 
-  return { scene, camera, renderer, loadGLB, onTick, start, dispose };
+  return { scene, camera, renderer, loadGLB, onTick, start, setManual, step, dispose };
 }
 
 function addWarmEveningLighting(scene: THREE.Scene): void {

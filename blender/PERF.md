@@ -1,48 +1,70 @@
-# Performance — P2 (Tâche 6)
+# Performance: P2 (Tâche 6)
 
-Mesuré le 2026-11-18. Ce qui suit est honnête sur ce qui a été vérifié et ce qui ne l'a pas été.
+Mis à jour le 2026-12-05, après la refonte des 6 lieux pour le cadrage téléphone et l'ajout des niveaux de déco (`decor_kit.py`). Ce fichier sépare ce qui a été **mesuré** de ce qui ne l'a **pas** été.
 
-## Poids des fichiers (vérifié)
+## Poids des fichiers (mesuré)
 
-Tous les `.glb` sont compressés en meshopt (`weld` + `meshopt`, jamais `optimize` — voir le piège documenté plus haut dans ce README). Aucun fichier ne contient de texture image : tout est en couleur plate, donc l'optimisation KTX2/WebP prévue par la Tâche 6 n'a rien à compresser pour l'instant — elle s'appliquera le jour où de vraies textures peintes arrivent.
+Compression : `weld` + `meshopt` (jamais `optimize`). Les textures cuites par Cycles sont en WebP dans le `.glb`.
 
-| Fichier | Poids |
-|---|---|
-| `island.glb` (toute la carte, chargée une fois) | 1,54 Mo |
-| `loc_beach.glb` | 104 Ko |
-| `loc_cafe.glb` | 79 Ko |
-| `loc_chalet.glb` | 69 Ko |
-| 9 `char_*.glb` | de 30 à 73 Ko chacun |
-| 8 `glass_*.glb` | de 5,6 à 13 Ko chacun |
-
-**Un lieu complet** (décor + verre + les 3 clients du lieu) pèse entre 110 et 220 Ko selon le lieu — très loin de la limite « quelques Mo » du contrat (00 §1). `island.glb` reste le plus gros morceau, mais il ne se charge qu'une fois, à l'entrée sur la carte.
-
-## Triangles par scène (vérifié, `blender/triangle_report.mjs`)
-
-| Scène | Triangles | Budget (brief §6, « pas plus de 50 000 par lieu ») |
+| Fichier | Triangles (tout compris, niveaux de déco 2 à 5 inclus) | Poids |
 |---|---|---|
-| Café complet (décor + verre + 1 client) | ~3 000 à 3 900 | ✅ très large marge |
-| Plage complète (décor + verre + 1 client) | ~4 600 à 6 600 | ✅ très large marge |
-| Chalet complet (décor + verre + 1 client) | ~2 800 à 4 300 | ✅ très large marge |
-| `island.glb` (carte, chargée à part) | 89 800 | n'est pas « un lieu » — c'est la carte, mesurée et déjà testée à 55 FPS avant cette session (voir `map-viewer/REPORT.md`) |
+| `loc_cafe.glb` | 22 692 | 753 Ko |
+| `loc_beach.glb` | 19 446 | 648 Ko |
+| `loc_pirate.glb` | 16 444 | 496 Ko |
+| `loc_fair.glb` | 14 786 | 584 Ko |
+| `loc_castle.glb` | 13 216 | 477 Ko |
+| `loc_chalet.glb` | 10 622 | 550 Ko |
+| `island.glb` (la carte, chargée une fois) | 89 801 | 1 539 Ko |
+| un client `char_*.glb` | ≈ 4 000 | 25 à 72 Ko |
+| un verre `glass_*.glb` | ≈ 200 à 600 | 6 à 13 Ko |
 
-Chaque lieu de jeu reste sous 10 000 triangles au pire cas, pour un budget de 50 000 : il y a de la marge pour enrichir le décor plus tard sans risque.
+**Budgets du brief (Tâche 6) :**
+- moins de 50 000 triangles par lieu : ✅ le pire cas (Café, décor complet, plus un client et un verre) est autour de 27 000 ;
+- moins de 3 Mo par lieu : ✅ le plus lourd fait 0,75 Mo.
 
-## Temps de chargement (vérifié indirectement)
+**Draw calls par lieu** (journal de Blender, niveau 5 affiché) :
 
-Pas de mesure directe en millisecondes, mais le poids (ci-dessus) le garantit : à 100-220 Ko par lieu sur une connexion mobile lente (disons 1 Mo/s effectif), le téléchargement prend une fraction de seconde. Le budget contractuel de 2 secondes (00 §1) devrait être tenu avec une large marge, sauf latence réseau exceptionnelle.
+| Lieu | Draw calls |
+|---|---|
+| Café | 45 |
+| Château | 41 |
+| Fête foraine | 33 |
+| Chalet | 28 |
+| Bateau pirate | 26 |
+| Plage | 35 |
 
-## FPS sur téléphone : **non mesuré, et c'est important de le dire**
+Chaque niveau de déco ajoute seulement 1 à 5 meshes : les objets mats d'un niveau sont fusionnés en un seul mesh à couleurs de sommets.
 
-J'ai essayé de mesurer le FPS automatiquement (`?fps=1` dans l'URL de `main.ts`, qui compte les frames sur 4 secondes). Le résultat obtenu dans l'environnement de test (navigateur headless piloté par Playwright) était de **1,2 FPS** — un chiffre absurde qui ne reflète pas la réalité : un onglet de navigateur en arrière-plan ou non focalisé voit son `requestAnimationFrame` délibérément ralenti par Chromium, ce n'est pas une mesure de performance réelle du rendu.
+Le poids a augmenté depuis la première version (80 à 460 Ko) pour deux raisons : le dessus de comptoir a sa propre texture de 1024 px dans chaque lieu (il était flou), et les décors du cadre téléphone ont été ajoutés.
 
-**Donc : le FPS réel sur téléphone n'a pas été mesuré**, et je ne veux pas prétendre le contraire. Vu le très faible nombre de triangles (quelques milliers par lieu, zéro texture à décoder), on peut raisonnablement s'attendre à 60 FPS sur un téléphone moyen — mais c'est une attente, pas une mesure.
+## Temps de chargement (estimé, pas mesuré)
 
-**Ce qu'il reste à faire (vraie tâche d'équipe, brief 02 Tâche 6 point 3, et Tâche 7 du planning) :** ouvrir le jeu sur un vrai téléphone (dans l'app Reddit une fois le squelette de Mohamed branché, ou via `npm run dev:local` sur le réseau local en attendant), et noter le FPS affiché par les devtools du téléphone ou un compteur à l'écran. L'outil `?fps=1` existe déjà dans `main.ts` pour ça — il donnera un vrai chiffre une fois lancé sur un appareil réel au premier plan.
+0,5 à 0,75 Mo par lieu, plus 3 à 7 clients de 50 Ko : environ 1 Mo par nuit. Sur une 4G moyenne (5 à 10 Mbit/s), comptez 1 à 2 secondes de téléchargement la première fois, puis presque rien grâce au cache (`THREE.Cache`). C'est dans le budget de 2 secondes, mais c'est un calcul, pas une mesure.
+
+## FPS sur téléphone : **toujours non mesuré**
+
+Le PC de développement rend le WebGL sans GPU (1,5 FPS dans le navigateur piloté). Ce chiffre ne dit rien du rendu sur un vrai téléphone.
+
+**À faire, sur un vrai téléphone, dans l'app Reddit :**
+1. Ouvrir le post de playtest.
+2. Jouer une nuit, puis visiter les 6 lieux avec « Bar level 5 » sélectionné (le pire cas : déco complète).
+3. Noter le modèle du téléphone et la fluidité ressentie. Avec `npm run dev:local` sur le Wi-Fi, le paramètre `?fps=1` de `main.ts` affiche un vrai chiffre.
+
+Le moteur a déjà un filet de sécurité : `scene.ts` baisse la résolution de rendu par paliers (2 → 1,5 → 1,25 → 1) si le téléphone tombe sous 48 FPS.
+
+## Clip et captures pour le pitch
+
+`scene.ts` a un mode capture (`setManual(true)` puis `step(dt)`) : le jeu avance image par image, quelle que soit la vitesse du PC. Il a servi à produire :
+- `bar-grows-cafe.mp4` : le Café du niveau 1 au niveau 5, 30 images/s ;
+- les captures des 6 bars au niveau 5.
+
+Ces fichiers sont hors du repo (règle de l'équipe : pas de vidéos dans git), dans `Documents\Aguamesa-media\`.
 
 ## Pièges déjà documentés (voir `blender/README.md`)
 
-- `gltf-transform optimize` supprime les empties sans mesh → utiliser `weld` + `meshopt` séparément.
+- `gltf-transform optimize` supprime les empties sans mesh : utiliser `weld` + `meshopt` séparément.
 - `primitive_cube_add(size=1)` + `obj.scale=(sx,sy,sz)` directement, pas divisé par 2.
-- Blender n'exporte que la dernière action d'animation sauf à les empiler sur des pistes NLA.
-- `GLTFLoader` renvoie les animations dans `gltf.animations`, pas `gltf.scene.animations`.
+- Blender n'exporte que la dernière action d'animation, sauf si on empile les actions sur des pistes NLA.
+- `GLTFLoader` renvoie les animations dans `gltf.animations`, pas dans `gltf.scene.animations`.
+- Émission > 2,4 : néons et flammes deviennent blancs sous le tone mapping ACES (plafonnée dans `mat()`, et adoucie dans `location.ts`).
+- L'échelle d'un objet s'applique dans ses axes **locaux**, avant la rotation : un tore tourné de 90° doit être mis à l'échelle en `(rx, rz, …)`, sinon il s'étire (bug du « V » du miroir).

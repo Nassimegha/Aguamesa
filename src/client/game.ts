@@ -30,6 +30,8 @@ import { streakLine } from './ui/streak';
 import { showLevelSelect, showLevelResult, type LevelCard } from './ui/levels';
 import { showVisitPanel } from './ui/visit';
 import { hasSeenTour, showTour } from './ui/tour';
+import { showToast } from './ui/toast';
+import { STREAK_REWARD_IDS } from './world/streakRewards';
 import { createHud, tipFor, type Hud } from './ui/hud';
 import type { Screen } from './ui/screen';
 import { showLoadError } from './ui/error';
@@ -193,6 +195,46 @@ function frameGameplayCamera(): void {
 /** The player's decor tier (1..5), from their server level. */
 const playerDecorTier = (): number => decorTierFor(player?.serverLevel ?? 1);
 
+/** The highest decor tier this device has already shown (so new things can "pop" in once). */
+const SEEN_TIER_KEY = 'aguamesa.seenDecorTier';
+function seenDecorTier(): number {
+  try {
+    return Number(window.localStorage.getItem(SEEN_TIER_KEY)) || 0;
+  } catch {
+    return 0;
+  }
+}
+function markDecorTierSeen(tier: number): void {
+  try {
+    window.localStorage.setItem(SEEN_TIER_KEY, String(tier));
+  } catch {
+    // storage blocked: the pop simply won't play
+  }
+}
+
+/**
+ * Dresses a bar for the player: their decor tier and their streak rewards. If the bar grew
+ * since this device last saw it, the new decor drops in with a bounce and a banner names it.
+ */
+function dressBar(loc: LoadedLocation, location: LocationId): void {
+  const tier = playerDecorTier();
+  const seen = seenDecorTier();
+  loc.setStreakRewards(player?.decor ?? [], player?.username);
+  if (seen > 0 && tier > seen) {
+    loc.setDecorTier(seen);
+    window.setTimeout(() => {
+      loc.setDecorTier(tier, true);
+      showToast(`Your bar grew! · Level ${tier}`, `+ ${DECOR_TIER_NAMES[location][tier - 2] ?? 'something new'}`);
+    }, 900);
+  } else {
+    loc.setDecorTier(tier);
+  }
+  markDecorTierSeen(tier);
+}
+
+/** Visit preview: every streak reward at bar level 5, the player's own below. */
+const ALL_STREAK_REWARDS: readonly string[] = Object.values(STREAK_REWARD_IDS);
+
 /** Same rule as the server (night.ts): serverLevel = 1 + floor(tips / 100). */
 const TIPS_PER_LEVEL = 100;
 
@@ -336,8 +378,8 @@ async function openCafe(
     showFatalLoadError(`${LOCATION_INFO[location].name} didn't load`, err, { map: true });
     throw err;
   }
-  // The bar grows with the player: decor tier from the server level (world/location.ts).
-  loc.setDecorTier(playerDecorTier());
+  // The bar grows with the player: decor tier from the server level, streak rewards on the counter.
+  dressBar(loc, location);
   frameGameplayCamera();
   fadeIn();
   const sound = createGameAudio();
@@ -639,7 +681,7 @@ async function visitLocation(id: LocationId): Promise<void> {
     });
     return;
   }
-  loc.setDecorTier(playerDecorTier());
+  dressBar(loc, id);
   frameGameplayCamera();
   fadeIn();
   loc.setChalkboard({ night: today?.night ?? 1, streak: player?.streak ?? 0, specials: info.specials });
@@ -701,7 +743,8 @@ async function visitLocation(id: LocationId): Promise<void> {
     },
     {
       onDecorTier: (t) => {
-        loc.setDecorTier(t);
+        loc.setDecorTier(t, true);
+        loc.setStreakRewards(t >= MAX_DECOR_TIER ? ALL_STREAK_REWARDS : (player?.decor ?? []), player?.username);
       },
       onCustomer: (i) => {
         const c = cast[i]!;
