@@ -41,8 +41,45 @@ export interface LoadedLocation {
   placeGlass(glass: THREE.Object3D): void;
   /** Paints the chalkboard (no-op if the location has none). */
   setChalkboard(info: ChalkboardInfo): void;
+  /**
+   * Shows the bar-level decor up to `tier` (1 = bare bar, 5 = everything): the DECOR_T2..T5
+   * groups baked into loc_<id>.glb by blender/decor_kit.py. Returns the highest tier this
+   * location actually has.
+   */
+  setDecorTier(tier: number): number;
   dispose(): void;
 }
+
+/** Highest decor tier a location can show (DECOR_T2..DECOR_T5 in the .glb). */
+export const MAX_DECOR_TIER = 5;
+
+/**
+ * Bar level → decor tier. serverLevel = 1 + floor(tips / 100) (server/night.ts), about
+ * +1.3 per good night: tier 2 after the first night, the cat (tier 4) within a week,
+ * the full neon bar (tier 5) after ~10 good nights.
+ */
+export function decorTierFor(serverLevel: number): number {
+  if (serverLevel >= 12) return 5;
+  if (serverLevel >= 7) return 4;
+  if (serverLevel >= 4) return 3;
+  if (serverLevel >= 2) return 2;
+  return 1;
+}
+
+/** The server level at which `tier` unlocks (inverse of decorTierFor). */
+export function levelForTier(tier: number): number {
+  return [1, 1, 2, 4, 7, 12][Math.max(0, Math.min(MAX_DECOR_TIER, tier))]!;
+}
+
+/** What each tier adds, per location (Visit panel, "your bar grew" toast). */
+export const DECOR_TIER_NAMES: Record<LocationId, [string, string, string, string]> = {
+  cafe: ['Fresh flowers', 'Mirror & photos', 'The café cat', 'Neon & string lights'],
+  beach: ['Cactus & pineapple', 'Shell mirror & surf photos', 'Sir Pinch the crab', 'Neon sun & lanterns'],
+  chalet: ['Little pine & cocoa', 'Mountain photos & clock', 'Sleepy fireside cat', 'Neon snowflake & fairy lights'],
+  fair: ['Candy jar & flowers', 'Funhouse mirror & trophy', 'The prize goldfish', 'Neon star & bunting'],
+  pirate: ['Ship in a bottle & palm', 'Treasure map & brass mirror', 'Captain Polly the parrot', 'Neon anchor & lanterns'],
+  castle: ['Candelabra & biting plant', 'Ancestor portrait & dark mirror', 'Midnight the black cat', 'Neon bat & ghost lights'],
+};
 
 function paintChalkboard(info: ChalkboardInfo): THREE.CanvasTexture {
   const c = document.createElement('canvas');
@@ -124,13 +161,17 @@ export async function loadLocation(game: GameScene, location: LocationId): Promi
   mood.name = 'location_lights';
   // Chaque lieu a sa couleur de nuit : café ambré, taverne pirate à la lanterne, château
   // froid et verdâtre, fête foraine plus vive.
-  const MOODS: Partial<Record<LocationId, { warm: number; warmI: number; moon: number; moonI: number; exposure: number }>> = {
-    cafe: { warm: 0xffa24a, warmI: 1.6, moon: 0x8ea6ff, moonI: 0.9, exposure: 1.15 },
-    pirate: { warm: 0xffb054, warmI: 1.5, moon: 0x7fa8d8, moonI: 0.8, exposure: 1.1 },
-    castle: { warm: 0xffc58a, warmI: 0.9, moon: 0x9dffc4, moonI: 1.4, exposure: 1.05 },
-    fair: { warm: 0xffd08a, warmI: 1.9, moon: 0xb4a6ff, moonI: 0.7, exposure: 1.2 },
+  // Each room also gets a coloured accent light from the side, so the back wall isn't one
+  // flat tone: tiki pink on the beach, fire orange in the chalet, poison green in the castle.
+  const MOODS: Record<LocationId, { warm: number; warmI: number; moon: number; moonI: number; exposure: number; accent: number; accentI: number }> = {
+    cafe: { warm: 0xffa24a, warmI: 1.6, moon: 0x8ea6ff, moonI: 0.9, exposure: 1.15, accent: 0xff7aa8, accentI: 0.5 },
+    beach: { warm: 0xffb27a, warmI: 1.5, moon: 0x6fe0e8, moonI: 1.1, exposure: 1.12, accent: 0xff6f9f, accentI: 0.8 },
+    chalet: { warm: 0xffa04a, warmI: 1.7, moon: 0x8fb4ff, moonI: 1.0, exposure: 1.12, accent: 0xff6a24, accentI: 1.1 },
+    fair: { warm: 0xffd08a, warmI: 1.9, moon: 0xb4a6ff, moonI: 0.7, exposure: 1.2, accent: 0xc07aff, accentI: 0.9 },
+    pirate: { warm: 0xffb054, warmI: 1.5, moon: 0x7fa8d8, moonI: 0.8, exposure: 1.1, accent: 0x4fc8ff, accentI: 0.6 },
+    castle: { warm: 0xffc58a, warmI: 0.9, moon: 0x9dffc4, moonI: 1.4, exposure: 1.05, accent: 0x7cff9a, accentI: 0.9 },
   };
-  const m = MOODS[location] ?? MOODS.cafe!;
+  const m = MOODS[location];
   renderer.toneMappingExposure = m.exposure;
   for (const x of [-0.6, -0.2, 0.2, 0.6]) {
     const bulb = new THREE.PointLight(m.warm, m.warmI, 2.6, 2);
@@ -144,6 +185,10 @@ export async function loadLocation(game: GameScene, location: LocationId): Promi
   moon.position.set(-0.33, 1.15, 0.95);
   moon.target.position.set(0.1, 0.1, 0);
   mood.add(moon, moon.target);
+  // coloured accent grazing the back wall from screen right (the cabinet / neon side)
+  const accent = new THREE.PointLight(m.accent, m.accentI, 1.8, 2);
+  accent.position.set(-0.45, 0.55, 0.45);
+  mood.add(accent);
   decor.traverse((o) => {
     if (o.name.startsWith('CANDLE_FLAME')) {
       const c = new THREE.PointLight(0xffc070, 0.35, 0.7, 2);
@@ -183,6 +228,18 @@ export async function loadLocation(game: GameScene, location: LocationId): Promi
     board.material = new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.95, emissive: 0xffffff, emissiveMap: boardTex, emissiveIntensity: 0.12 });
   }
 
+  // Bar-level decor groups. Default: bare bar until the caller sets the player's tier.
+  const decorTiers = new Map<number, THREE.Object3D>();
+  for (let t = 2; t <= MAX_DECOR_TIER; t++) {
+    const group = decor.getObjectByName(`DECOR_T${t}`);
+    if (group) decorTiers.set(t, group);
+  }
+  function setDecorTier(tier: number): number {
+    for (const [t, group] of decorTiers) group.visible = t <= tier;
+    return decorTiers.size > 0 ? Math.max(1, ...decorTiers.keys()) : 1;
+  }
+  setDecorTier(1);
+
   function placeGlass(glass: THREE.Object3D): void {
     glass.position.copy(glassAnchor!.getWorldPosition(new THREE.Vector3()));
   }
@@ -204,6 +261,7 @@ export async function loadLocation(game: GameScene, location: LocationId): Promi
     streakAnchor: decor.getObjectByName('UI_STREAK_ANCHOR') ?? null,
     placeGlass,
     setChalkboard,
+    setDecorTier,
     dispose,
   };
 }

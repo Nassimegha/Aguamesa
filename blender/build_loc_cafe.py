@@ -72,6 +72,13 @@ PALETTE = {
     "cork": ("#9C7A52", 0.9, 0.0, 0.0),
     "cat": ("#E8934A", 0.9, 0.0, 0.0),
     "cat_dark": ("#C97633", 0.9, 0.0, 0.0),
+    "countertop": ("#4E2416", 0.45, 0.0, 0.0),    # the hero surface: its own crisp bake
+    # shared with the themed rooms (decor pictures use them)
+    "sail": ("#E8DCC0", 0.9, 0.0, 0.0),
+    "bone": ("#E8E0C8", 0.6, 0.0, 0.0),
+    "banner": ("#7A1E2A", 0.9, 0.0, 0.0),
+    "cobweb": ("#D9D9E0", 0.9, 0.0, 0.3),
+    "hoop": ("#2C2A28", 0.5, 0.85, 0.0),
 }
 MATS = {}
 
@@ -108,6 +115,7 @@ def finish(obj, name, material, bevel=0.0):
         bpy.ops.object.modifier_apply(modifier=mod.name)
     obj.data.materials.clear()
     obj.data.materials.append(mat(material))
+    obj["tier"] = CURRENT_TIER[0]  # decor tier (decor_kit.py); 0 = always there
     return obj
 
 
@@ -161,8 +169,13 @@ def empty(name, loc):
     return e
 
 
+# Props, pets, signs and the decor-tier join (shared with build_loc_themed.py).
+exec(open(os.path.join(OUT_DIR, "decor_kit.py"), encoding="utf-8").read(), globals())
+
+
 def build():
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    MATS.clear()
 
     # ---------------- room shell ----------------
     box("Floor", (2.6, 2.0, 0.04), (0, -0.1, -0.92), "floor")
@@ -176,7 +189,7 @@ def build():
     box("SideWallR", (0.08, 1.4, 2.2), (1.3, -0.3, 0.6), "brick")
 
     # ---------------- the counter (foreground, lower third) ----------------
-    box("CounterTop", (1.5, 0.46, 0.06), (0, 0.12, -0.03), "mahogany", bevel=0.012)
+    box("CounterTop", (1.5, 0.46, 0.06), (0, 0.12, -0.03), "countertop", bevel=0.012)
     box("CounterLip", (1.52, 0.04, 0.05), (0, 0.35, -0.045), "mahogany_dark", bevel=0.01)
     box("CounterFront", (1.46, 0.05, 0.86), (0, 0.33, -0.48), "mahogany_dark", bevel=0.008)
     for i in range(8):  # slats on the counter front
@@ -290,6 +303,12 @@ def build():
     cone("CatEarL", 0.016, 0, 0.03, (0.785, -0.8, 1.235), "cat_dark")
     cone("CatEarR", 0.016, 0, 0.03, (0.815, -0.8, 1.235), "cat_dark")
 
+    # ---------------- back-bar cabinet under the chalkboard (fills the phone frame) ----------------
+    cafe_cabinet()
+
+    # ---------------- bar level decor (tiers 2..5, shown by location.ts) ----------------
+    cafe_tiers()
+
     # ---------------- markers ----------------
     empty("GLASS_ANCHOR", (0, 0, 0))
     empty("CAMERA_POS", (0, 1.7, 1.0))
@@ -297,21 +316,8 @@ def build():
     empty("UI_DIALOGUE_ANCHOR", (0.3, -0.65, 0.55))   # above a customer's head (three: x 0.3, z 0.65)
     empty("UI_STREAK_ANCHOR", (cx, -0.86, cz + 0.12))
 
-    # ---------------- join static meshes per material ----------------
-    keep = lambda n: n == "CHALKBOARD" or n.startswith("CANDLE_FLAME_")
-    groups = {}
-    for o in list(bpy.context.scene.objects):
-        if o.type != 'MESH' or keep(o.name):
-            continue
-        groups.setdefault(o.data.materials[0].name, []).append(o)
-    for mname, objs in groups.items():
-        bpy.ops.object.select_all(action='DESELECT')
-        for o in objs:
-            o.select_set(True)
-        bpy.context.view_layer.objects.active = objs[0]
-        if len(objs) > 1:
-            bpy.ops.object.join()
-        bpy.context.view_layer.objects.active.name = f"M_{mname}"
+    # ---------------- join: base per material, decor tiers per tier ----------------
+    join_all()
     meshes = [o for o in bpy.context.scene.objects if o.type == 'MESH']
     log(f"{len(meshes)} meshes after join (= draw calls): {sorted(o.name for o in meshes)}")
 
@@ -325,6 +331,55 @@ def build():
     log(f"exported {RAW_GLB} ({os.path.getsize(RAW_GLB)} bytes, uncompressed geometry)")
 
 
+def cabinet(x0, x1, top_z=0.28, y=-0.74, body="mahogany_dark", top="mahogany", knob="brass", depth=0.26):
+    """A low back-bar cabinet against the back wall, between x0 and x1 (visible to the right
+    of the customer on phones). Returns the z of its top surface."""
+    w, cxm = x1 - x0, (x0 + x1) / 2
+    h = top_z + 0.36
+    box("CabBody", (w, depth, h), (cxm, y, -0.36 + h / 2), body, bevel=0.006)
+    box("CabTop", (w + 0.03, depth + 0.03, 0.025), (cxm, y + 0.005, top_z + 0.012), top, bevel=0.005)
+    n = max(2, int(round(w / 0.16)))
+    for k in range(n):  # drawer fronts with brass pulls
+        dx = x0 + (k + 0.5) * w / n
+        box(f"CabDrawer{k}", (w / n - 0.02, 0.012, 0.12), (dx, y + depth / 2 + 0.004, top_z - 0.08), top, bevel=0.004)
+        cyl(f"CabPull{k}", 0.008, 0.012, (dx, y + depth / 2 + 0.014, top_z - 0.08), knob, rot=(math.pi / 2, 0, 0), verts=10)
+        box(f"CabDoor{k}", (w / n - 0.02, 0.012, 0.3), (dx, y + depth / 2 + 0.004, top_z - 0.32), top, bevel=0.004)
+    return top_z + 0.025
+
+
+def cafe_cabinet():
+    tz = cabinet(-0.56, -0.08)
+    y = -0.76
+    # coffee-bean jars and a hand grinder on the cabinet
+    for k, (x, h, c) in enumerate(((-0.5, 0.09, "bottle_amber"), (-0.43, 0.07, "bottle_teal"))):
+        cyl(f"Jar{k}", 0.028, h, (x, y, tz + h / 2), c, verts=14)
+        cyl(f"JarLid{k}", 0.03, 0.014, (x, y, tz + h + 0.007), "brass", verts=14)
+    box("GrinderBox", (0.07, 0.07, 0.07), (-0.14, y, tz + 0.035), "wood", bevel=0.006)
+    cone("GrinderHopper", 0.035, 0.02, 0.05, (-0.14, y, tz + 0.095), "brass", verts=12)
+    tube("GrinderCrank", (-0.14, y, tz + 0.12), (-0.1, y + 0.02, tz + 0.13), 0.004, "iron")
+    for k in range(3):  # saucers stack
+        cyl(f"Saucer{k}", 0.045, 0.008, (-0.3, y + 0.02, tz + 0.004 + k * 0.009), "ceramic", verts=18)
+
+
+def cafe_tiers():
+    # T2 - "fresh flowers": a vase on the counter, a fern on the cabinet
+    with tier(2):
+        flower_vase("T2Vase", -0.36, -0.22, 0.0, vase="vase_blue")
+        plant("T2Fern", -0.22, -0.76, 0.305, kind="fern", s=0.9)
+    # T3 - "memories": a gold mirror and framed photos standing on the shelves
+    with tier(3):
+        mirror("T3Mirror", 0.18, 1.23, 0.075, 0.1, frame="gold_frame", y=-0.83)
+        picture("T3Photo", 0.18, 0.89, 0.1, 0.075, "sunset", frame="frame_wood", y=-0.83)
+        picture("T3PhotoB", -0.4, 0.36, 0.075, 0.09, "portrait", frame="gold_frame", y=-0.74)
+    # T4 - "the cafe cat": sitting on the counter beside your glass
+    with tier(4):
+        cat("T4Cat", -0.22, -0.06, 0.0, fur="fur_orange", dark="fur_orange_dark", belly="fur_cream", s=1.05)
+    # T5 - "neon night": a moon-and-cup neon on the cabinet, string lights across the bar
+    with tier(5):
+        neon("T5Neon", -0.15, 0.09, 0.08, "moon_cup", "neon_pink", y=-0.585)
+        string_lights("T5Lights", -0.62, 0.62, 1.22, 0.09, -0.72, ("fairy_warm", "fairy_pink", "fairy_teal"), n=13)
+
+
 # ---------------------------------------------------------------- PBR bake
 # Procedural Blender materials (wood grain + wear, brick + mortar, plaster, brushed brass,
 # glazed ceramic) are baked with Cycles into small textures: albedo multiplied by baked
@@ -332,7 +387,8 @@ def build():
 # map. The runtime then pays only for a texture lookup, not for the procedural nodes.
 #   kind, albedo/normal size (0 = no normal map), roughness map?
 BAKE = {
-    "mahogany": ("wood", 1024, True),       # the hero counter
+    "countertop": ("planks", 1024, True),   # the hero counter top, alone in its texture
+    "mahogany": ("wood", 1024, True),
     "mahogany_dark": ("wood", 512, True),
     "wood": ("wood", 512, True),
     "floor": ("planks", 512, True),

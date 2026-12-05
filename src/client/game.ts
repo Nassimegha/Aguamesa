@@ -10,7 +10,15 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { api, type GameApi } from './api';
 import { mockApi } from './mockApi';
 import { createScene } from './world/scene';
-import { loadLocation, type LocationId, type LoadedLocation } from './world/location';
+import {
+  DECOR_TIER_NAMES,
+  decorTierFor,
+  levelForTier,
+  loadLocation,
+  MAX_DECOR_TIER,
+  type LocationId,
+  type LoadedLocation,
+} from './world/location';
 import { spawnCustomer, type Customer, type PourOutcome } from './world/customers';
 import { pickCustomers, rosterFor, spotFor, type CustomerInfo } from './world/roster';
 import { loadMap } from './world/map';
@@ -21,6 +29,7 @@ import { showShelf } from './ui/shelf';
 import { streakLine } from './ui/streak';
 import { showLevelSelect, showLevelResult, type LevelCard } from './ui/levels';
 import { showVisitPanel } from './ui/visit';
+import { hasSeenTour, showTour } from './ui/tour';
 import { createHud, tipFor, type Hud } from './ui/hud';
 import type { Screen } from './ui/screen';
 import { showLoadError } from './ui/error';
@@ -181,6 +190,24 @@ function frameGameplayCamera(): void {
   cam.lookAt(cameraTarget());
 }
 
+/** The player's decor tier (1..5), from their server level. */
+const playerDecorTier = (): number => decorTierFor(player?.serverLevel ?? 1);
+
+/** Same rule as the server (night.ts): serverLevel = 1 + floor(tips / 100). */
+const TIPS_PER_LEVEL = 100;
+
+/**
+ * Did tonight's tips push the bar into a new decor tier? Only for a freshly finished night
+ * (a replayed summary was already counted in player.tips).
+ */
+function barGrowth(night: DailyService, tipsTonight: number): { tier: number; what: string; place: string } | undefined {
+  if (!player || player.lastPlayedDayId === night.dayId) return undefined;
+  const before = decorTierFor(player.serverLevel);
+  const after = decorTierFor(1 + Math.floor((player.tips + tipsTonight) / TIPS_PER_LEVEL));
+  if (after <= before) return undefined;
+  return { tier: after, what: DECOR_TIER_NAMES[night.location][after - 2] ?? 'something new', place: LOCATION_INFO[night.location].name };
+}
+
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 /**
@@ -292,7 +319,7 @@ async function openCafe(
   location: LocationId,
   hudLabel: string,
   glasses: readonly GlassSpec[],
-  options: { goal?: string; chalkNight: number; tips: boolean; seed?: string },
+  options: { goal?: string; chalkNight: number; tips: boolean; seed?: string; forceTutorial?: boolean },
 ): Promise<CafeSession> {
   // Qui vient ce soir : tirage fixé par la date au Service du Jour (même soirée pour tout le
   // monde), au hasard en mode Niveaux. Les .glb partent tout de suite en téléchargement.
@@ -309,6 +336,8 @@ async function openCafe(
     showFatalLoadError(`${LOCATION_INFO[location].name} didn't load`, err, { map: true });
     throw err;
   }
+  // The bar grows with the player: decor tier from the server level (world/location.ts).
+  loc.setDecorTier(playerDecorTier());
   frameGameplayCamera();
   fadeIn();
   const sound = createGameAudio();
@@ -343,7 +372,7 @@ async function openCafe(
             const r = canvas.getBoundingClientRect();
             return { x: r.left + r.width / 2, y: r.top + r.height * 0.6 };
           },
-          force: new URLSearchParams(window.location.search).has('tutorial'),
+          force: options.forceTutorial === true || new URLSearchParams(window.location.search).has('tutorial'),
         });
       }
     },
@@ -395,13 +424,17 @@ async function playTonight(night: DailyService): Promise<void> {
           ended = true;
           s.close();
           closeScreen();
-          activeScreen = showNightResult(summary, {
-            onShare: () => gameApi.share(summary.dayId),
-            onOpenComment: (url) => openUrl(url),
-            onClose: () => goHome(),
-            // jamais bloqué jusqu'au lendemain : on continue en Free Play
-            onPlayMore: () => openMap(),
-          });
+          activeScreen = showNightResult(
+            summary,
+            {
+              onShare: () => gameApi.share(summary.dayId),
+              onOpenComment: (url) => openUrl(url),
+              onClose: () => goHome(),
+              // jamais bloqué jusqu'au lendemain : on continue en Free Play
+              onPlayMore: () => openMap(),
+            },
+            { barGrew: barGrowth(night, summary.tips) },
+          );
         },
       },
     });
@@ -447,12 +480,14 @@ async function freePlayGlasses(location: LocationId, count = 5): Promise<GlassSp
   return [...picked.filter((g) => g.twist === 'none'), ...picked.filter((g) => g.twist !== 'none')];
 }
 
-async function playFreePlay(location: LocationId): Promise<void> {
+async function playFreePlay(location: LocationId, practice = false): Promise<void> {
   const info = LOCATION_INFO[location];
   const glasses = await freePlayGlasses(location);
   const s = await openCafe(location, `${info.name} · Free Play`, glasses, {
     chalkNight: today?.night ?? 1,
     tips: false,
+    // from the tour: the animated hand shows the gesture on the first glass
+    forceTutorial: practice,
   });
   const outcomes = await playRound({
     glasses,
@@ -604,6 +639,7 @@ async function visitLocation(id: LocationId): Promise<void> {
     });
     return;
   }
+  loc.setDecorTier(playerDecorTier());
   frameGameplayCamera();
   fadeIn();
   loc.setChalkboard({ night: today?.night ?? 1, streak: player?.streak ?? 0, specials: info.specials });
@@ -645,6 +681,11 @@ async function visitLocation(id: LocationId): Promise<void> {
       customers: cast.map((c) => ({ id: c.id, name: c.name, line: c.line })),
       hasLevels: levelIds(id).length > 0,
       real,
+      decor: {
+        names: DECOR_TIER_NAMES[id],
+        playerTier: playerDecorTier(),
+        unlockLevels: Array.from({ length: MAX_DECOR_TIER + 1 }, (_, t) => levelForTier(t)),
+      },
       shiftLabel: real
         ? allPlayed
           ? "▶ See Tonight's Results"
@@ -659,6 +700,9 @@ async function visitLocation(id: LocationId): Promise<void> {
           }).`,
     },
     {
+      onDecorTier: (t) => {
+        loc.setDecorTier(t);
+      },
       onCustomer: (i) => {
         const c = cast[i]!;
         counter.show(c);
@@ -801,7 +845,26 @@ async function boot(): Promise<void> {
       closeScreen();
       activeScreen = showShelf(me.collection, { onClose: () => goHome() });
     },
+    onHow: () => openTour(),
   }, { shiftPlace: LOCATION_INFO[night.location].name });
+
+  // First visit on this device (a new player, or a judge): the 4-card tour opens by itself.
+  if (!hasSeenTour()) openTour();
+}
+
+/** "How it works" (ui/tour.ts): ends on a practice pour or a flight over the island. */
+function openTour(): void {
+  closeScreen();
+  activeScreen = showTour({
+    onPractice: () => {
+      closeScreen();
+      // Practice where tonight's shift is NOT, so the real try stays untouched.
+      const where = LOCATIONS.find((l) => !isRealShift(l)) ?? 'cafe';
+      void fadeOut().then(() => playFreePlay(where, true).catch((err: unknown) => console.error('[aguamesa] practice:', err)));
+    },
+    onIsland: () => openMap(),
+    onClose: () => goHome(),
+  });
 }
 
 goHome();

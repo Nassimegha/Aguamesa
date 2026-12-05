@@ -18,6 +18,11 @@ export interface NightResultActions {
   onPlayMore?(): void;
 }
 
+export interface NightResultExtras {
+  /** Tonight's tips pushed the bar to a new decor tier: what moved in. */
+  barGrew?: { tier: number; what: string; place: string } | undefined;
+}
+
 const escapeHtml = (s: string): string =>
   s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
@@ -34,7 +39,8 @@ function chips(scores: number[]): string {
     .join('');
 }
 
-export function showNightResult(summary: NightSummary, actions: NightResultActions): Screen {
+export function showNightResult(summary: NightSummary, actions: NightResultActions, extras: NightResultExtras = {}): Screen {
+  const grew = extras.barGrew;
   // 5 glasses on a normal night, 7 on Saturday rush: the maximum follows the night.
   const max = summary.scores.length * 100;
   const screen = mountScreen(
@@ -49,6 +55,12 @@ export function showNightResult(summary: NightSummary, actions: NightResultActio
         <div>🏅 Rank <b>#${summary.rank}</b></div>
       </div>
       ${summary.freezeUsed ? '<div class="night-result__note">🧊 A streak freeze saved last night.</div>' : ''}
+      ${
+        grew
+          ? `<div class="night-result__grew"><b>Your bar grew! · Level ${grew.tier}</b>
+             <span>New at the ${escapeHtml(grew.place)}: ${escapeHtml(grew.what)}. It's in every place you serve.</span></div>`
+          : ''
+      }
       <div class="night-result__sharetext">${escapeHtml(summary.shareText)}</div>
       <button class="btn btn--primary night-result__share" data-share>💬 Share in the comments</button>
       ${

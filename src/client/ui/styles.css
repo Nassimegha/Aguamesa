@@ -339,6 +339,25 @@
   word-break: break-word;
 }
 
+.night-result__grew {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fff3d1, var(--paper-dark));
+  border: 2px solid var(--gold);
+  font-size: 13px;
+  text-align: center;
+  animation: lvl-star-in 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+.night-result__grew b {
+  color: var(--accent-dark);
+  font-size: 15px;
+}
+
 .night-result__share--done {
   background: #3f7d5c;
   color: #fff;
@@ -1123,6 +1142,196 @@
 .visit__levels {
   min-height: 44px;
   background: var(--gold);
+}
+
+/* --- tour.ts: "How it works" --- */
+.tour {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  margin: auto 0;
+  padding: 22px 0 18px;
+  border-radius: 22px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+.tour__close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  color: var(--ink);
+}
+
+.tour__track {
+  display: flex;
+  transition: transform 0.32s ease-out;
+  touch-action: pan-y;
+}
+
+.tour [hidden] {
+  display: none !important;
+}
+
+.tour__card {
+  flex: 0 0 100%;
+  padding: 8px 24px 4px;
+  text-align: center;
+}
+
+.tour__icon {
+  font-size: 52px;
+  line-height: 1;
+  margin-bottom: 10px;
+}
+
+.tour__title {
+  margin: 0 0 10px;
+  font-size: 20px;
+  line-height: 1.2;
+  color: var(--accent-dark);
+}
+
+.tour__body {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.tour__dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 16px 0 14px;
+}
+
+.tour__dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--paper-dark);
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.tour__dots span.on {
+  width: 22px;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.tour__actions,
+.tour__end {
+  display: flex;
+  gap: 10px;
+  padding: 0 18px;
+}
+
+.tour__end {
+  flex-direction: column;
+}
+
+.tour__actions .btn,
+.tour__end .btn {
+  flex: 1;
+  min-height: 48px;
+}
+
+.home__how {
+  margin-top: 4px;
+  min-height: 40px;
+  padding: 6px 16px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--chalk);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* --- visit: collapse handle + bar-level decor preview --- */
+.visit__grip {
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  margin: -6px 0 -2px;
+  padding: 4px 18px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 700 11px/1 var(--font);
+  opacity: 0.65;
+  cursor: pointer;
+}
+
+.visit__grip-bar {
+  width: 42px;
+  height: 5px;
+  border-radius: 3px;
+  background: currentColor;
+}
+
+.visit--collapsed .visit__panel > :not(.visit__grip) {
+  display: none;
+}
+
+.visit--collapsed .visit__panel {
+  padding: 8px 12px 6px;
+}
+
+.visit--collapsed .visit__grip {
+  margin: 0;
+}
+
+.visit__decor {
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: var(--chalkboard);
+  color: var(--chalk);
+}
+
+.visit__decor-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.visit__decor-label {
+  flex: 1;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.visit__tier {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px dashed rgba(243, 236, 208, 0.45);
+  background: transparent;
+  color: var(--chalk);
+  font: 700 15px/1 var(--font);
+  cursor: pointer;
+}
+
+.visit__tier--owned {
+  border-style: solid;
+  border-color: var(--gold);
+}
+
+.visit__tier--on {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--ink);
+}
+
+.visit__decor-name {
+  margin-top: 6px;
+  min-height: 15px;
+  font-size: 12px;
+  opacity: 0.9;
 }
 
 .speech-bubble {

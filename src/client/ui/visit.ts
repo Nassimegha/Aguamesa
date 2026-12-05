@@ -20,9 +20,13 @@ export interface VisitInfo {
   shiftNote?: string;
   /** Location 6 hosts the real shift: its play button looks different. */
   real?: boolean;
+  /** Bar-level decor: what each tier (2..5) adds here, the player's tier, and its unlock levels. */
+  decor?: { names: readonly string[]; playerTier: number; unlockLevels: readonly number[] };
 }
 
 export interface VisitActions {
+  /** Preview the decor of bar level `tier` (1..5). */
+  onDecorTier?(tier: number): void;
   onCustomer(index: number): void;
   onReact(kind: 'happy' | 'meh' | 'splashed'): void;
   onPlayShift(): void;
@@ -50,6 +54,22 @@ export function showVisitPanel(info: VisitInfo, actions: VisitActions): VisitPan
     </div>
     <div class="visit__drag" aria-hidden="true">Drag to look around</div>
     <div class="visit__panel">
+      <button class="visit__grip" data-grip aria-expanded="true" aria-label="Hide the panel to see the whole room">
+        <span class="visit__grip-bar"></span><span data-grip-label>Hide panel</span>
+      </button>
+      ${
+        info.decor
+          ? `<div class="visit__decor">
+        <div class="visit__decor-row">
+          <span class="visit__decor-label">Bar level</span>
+          ${[1, 2, 3, 4, 5]
+            .map((t) => `<button class="visit__tier${t <= info.decor!.playerTier ? ' visit__tier--owned' : ''}" data-tier="${t}" aria-label="Preview bar level ${t}">${t}</button>`)
+            .join('')}
+        </div>
+        <div class="visit__decor-name" data-tier-name aria-live="polite"></div>
+      </div>`
+          : ''
+      }
       ${
         n
           ? `<div class="visit__cast">
@@ -100,6 +120,36 @@ export function showVisitPanel(info: VisitInfo, actions: VisitActions): VisitPan
   el.querySelector('[data-play]')?.addEventListener('click', actions.onPlayShift);
   el.querySelector('[data-levels]')?.addEventListener('click', actions.onLevels);
   el.querySelector('[data-back]')?.addEventListener('click', actions.onBack);
+
+  // Bar-level preview: every tier is visible to the jury in one tap; the player's own tier
+  // is marked, the ones above say at which server level they unlock.
+  const decor = info.decor;
+  const tierName = el.querySelector<HTMLElement>('[data-tier-name]');
+  const setTier = (t: number): void => {
+    if (!decor) return;
+    el.querySelectorAll<HTMLButtonElement>('[data-tier]').forEach((b) =>
+      b.classList.toggle('visit__tier--on', Number(b.dataset.tier) === t),
+    );
+    if (tierName) {
+      const what = t <= 1 ? 'The bare bar' : `+ ${decor.names[t - 2] ?? ''}`;
+      const lock = t > decor.playerTier ? ` · unlocks at Server Lv. ${decor.unlockLevels[t] ?? '?'}` : t === decor.playerTier ? ' · yours' : '';
+      tierName.textContent = `${what}${lock}`;
+    }
+    actions.onDecorTier?.(t);
+  };
+  el.querySelectorAll<HTMLButtonElement>('[data-tier]').forEach((b) =>
+    b.addEventListener('click', () => setTier(Number(b.dataset.tier))),
+  );
+  if (decor) setTier(decor.playerTier);
+
+  // Collapse the panel to see the whole room (the decor is the point of a visit).
+  const grip = el.querySelector<HTMLButtonElement>('[data-grip]')!;
+  const gripLabel = el.querySelector<HTMLElement>('[data-grip-label]')!;
+  grip.addEventListener('click', () => {
+    const collapsed = el.classList.toggle('visit--collapsed');
+    grip.setAttribute('aria-expanded', String(!collapsed));
+    gripLabel.textContent = collapsed ? 'Show panel' : 'Hide panel';
+  });
   show();
 
   // l'invitation « Drag to look around » s'efface au premier geste
