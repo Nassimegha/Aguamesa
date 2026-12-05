@@ -103,12 +103,17 @@ api.post('/pour', async (c) => {
   if (!isRecord(body)) {
     return c.json({ error: 'Expected a PourRequest: { dayId, glassIndex, holdMs }' }, 400);
   }
-  const { dayId, glassIndex, holdMs } = body;
+  const { dayId, glassIndex, holdMs, holds } = body;
   if (typeof dayId !== 'string' || typeof glassIndex !== 'number' || typeof holdMs !== 'number') {
-    return c.json({ error: 'Expected a PourRequest: { dayId, glassIndex, holdMs }' }, 400);
+    return c.json({ error: 'Expected a PourRequest: { dayId, glassIndex, holdMs, holds? }' }, 400);
+  }
+  if (holds !== undefined && !(Array.isArray(holds) && holds.every((h): h is number => typeof h === 'number'))) {
+    return c.json({ error: 'holds must be an array of numbers (one per press)' }, 400);
   }
   const day = resolvePostDay(context.postData);
-  const outcome = await pourGlass(store, day, { username, dayId, glassIndex, holdMs });
+  // Layered drinks (layers2/3) send one press per line in `holds`: the server
+  // scores them press by press, exactly like the client (shared/pour.ts).
+  const outcome = await pourGlass(store, day, { username, dayId, glassIndex, holdMs, holds });
   if (!outcome.ok) {
     return c.json({ error: outcome.error }, 400);
   }

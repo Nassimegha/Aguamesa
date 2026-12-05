@@ -34,12 +34,18 @@ export interface LevelCompleteResponse {
 
 export type LeaderboardScope = 'day' | 'all';
 
+/**
+ * PourRequest (§6.1) plus `holds`: one entry per press for layered drinks
+ * (layers2/3). The server scores the presses one by one with shared/pour.ts.
+ */
+export type PourRequestWithHolds = PourRequest & { holds?: number[] };
+
 /** One typed method per §6.2 endpoint. Implemented by api.ts (real) and mockApi.ts (stub). */
 export interface GameApi {
   /** GET /api/init — called when the post opens. */
   init(): Promise<InitResponse>;
   /** POST /api/pour — one try per glass per day; server refuses a replay. */
-  pour(request: PourRequest): Promise<PourResult>;
+  pour(request: PourRequestWithHolds): Promise<PourResult>;
   /** POST /api/night/finish — after the 5th glass. */
   finishNight(dayId: string): Promise<NightSummary>;
   /** POST /api/share — posts the result comment as the player (Task 4). */
@@ -70,7 +76,7 @@ function postJson<T>(path: string, body: unknown): Promise<T> {
 export const api: GameApi = {
   init: () => requestJson<InitResponse>('/api/init'),
 
-  pour: (request: PourRequest) => postJson<PourResult>('/api/pour', request),
+  pour: (request: PourRequestWithHolds) => postJson<PourResult>('/api/pour', request),
 
   finishNight: (dayId: string) =>
     postJson<NightSummary>('/api/night/finish', { dayId }),

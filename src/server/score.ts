@@ -8,27 +8,57 @@
 // returns the STORED result without recomputing.
 import type { DailyService, GlassSpec, PourResult } from '../shared/types';
 import { beatPercentFromScores, crowdLineFromStats } from './crowd';
-import { pour } from '../shared/pour';
+import { pourSequence } from '../shared/pour';
 import { glassCrowdKey, glassScoresKey, poursKey, type Store } from './redis';
 
 export { CROWD_MIN_PLAYERS, SEEDED_BEAT_PERCENT } from './crowd';
 
-/** §7 pour signature (P1's pour(); injectable for tests). */
-export type PourFn = (spec: GlassSpec, holdMs: number) => {
+/**
+ * Scores one glass from its presses (injectable for tests). One press for a
+ * normal glass; one press per line for layers2 / layers3. The client scores
+ * with the very same pourSequence(), so what the player sees is what the
+ * server records.
+ */
+export type PourFn = (spec: GlassSpec, holds: readonly number[]) => {
   level: number;
   score: number;
   overflow: boolean;
 };
 
+/** The real scorer: shared/pour.ts pourSequence, level capped at 1 like pour(). */
+export const scorePresses: PourFn = (spec, holds) => {
+  const { level, score, overflow } = pourSequence(spec, holds);
+  return { level: Math.min(level, 1), score, overflow };
+};
+
 /** Holds longer than this are rejected (broken client or abuse). */
 export const MAX_HOLD_MS = 60_000;
+/** layers3 is the most presses a glass can take. */
+export const MAX_PRESSES = 3;
 
 export type PourInput = {
   username: string;
   dayId: string;
   glassIndex: number;
+  /** Total press time (contract §6.1). Used alone when `holds` is absent. */
   holdMs: number;
+  /** One entry per press (layered drinks). Optional: older clients send only holdMs. */
+  holds?: readonly number[] | undefined;
 };
+
+const isValidHold = (h: unknown): h is number =>
+  typeof h === 'number' && Number.isFinite(h) && h >= 0 && h <= MAX_HOLD_MS;
+
+/** The presses to score, or an error string when `holds` is malformed. */
+function pressesFor(input: PourInput): number[] | string {
+  if (input.holds === undefined) return [input.holdMs];
+  const holds: readonly unknown[] = input.holds;
+  if (!Array.isArray(holds) || holds.length < 1 || holds.length > MAX_PRESSES) {
+    return `holds must list 1..${MAX_PRESSES} presses`;
+  }
+  if (!holds.every(isValidHold)) return `each hold must be within 0..${MAX_HOLD_MS}`;
+  return holds.map(Number);
+}
 
 export type PourOutcome =
   | { ok: true; result: PourResult; replayed: boolean }
@@ -73,7 +103,7 @@ export async function pourGlass(
   store: Store,
   day: DailyService,
   input: PourInput,
-  pourFn: PourFn = pour
+  pourFn: PourFn = scorePresses
 ): Promise<PourOutcome> {
   const { username, dayId, glassIndex, holdMs } = input;
   if (dayId !== day.dayId) {
@@ -85,6 +115,8 @@ export async function pourGlass(
   if (!Number.isFinite(holdMs) || holdMs < 0 || holdMs > MAX_HOLD_MS) {
     return { ok: false, error: `holdMs must be within 0..${MAX_HOLD_MS}` };
   }
+  const presses = pressesFor(input);
+  if (typeof presses === 'string') return { ok: false, error: presses };
   const spec = day.glasses[glassIndex];
   if (spec === undefined) return { ok: false, error: 'Glass not found' };
 
@@ -95,7 +127,7 @@ export async function pourGlass(
   const existing = parseStoredPour(await store.hGet(poursKey(dayId, username), field));
   if (existing !== undefined) return { ok: true, result: existing, replayed: true };
 
-  const computed = pourFn(spec, holdMs);
+  const computed = pourFn(spec, presses);
   const level = Number.isFinite(computed.level) && computed.level > 0 ? computed.level : 0;
   const overflow = computed.overflow || level > 1;
   const score =
