@@ -73,6 +73,13 @@ const LOCATION_INFO: Record<LocationId, { name: string; blurb: string; specials:
     specials: ['Phantom Punch', 'Bat Brew', 'Witch Hazel Tea', 'Pumpkin Spice'] },
 };
 
+/** The week's specials, in words (home screen). Same rules as server/calendar.ts. */
+const SPECIAL_TEXT: Record<NonNullable<DailyService['special']>, string> = {
+  blind_friday: '🙈 Blind Friday: every line vanishes once you start pouring',
+  saturday_rush: '⚡ Saturday Rush: seven glasses tonight',
+  sunday_boss: '👑 Sunday Boss: the last glass is a three-layer cocktail',
+};
+
 const SHORT_NAME: Record<LocationId, string> = {
   cafe: 'Café',
   beach: 'Beach',
@@ -353,8 +360,21 @@ function createCounter(loc: LoadedLocation): Counter {
   };
 }
 
-const REACTION = (o: PourOutcome): string =>
-  o.overflow ? 'Whoa! My shirt!' : o.score >= 95 ? 'Perfect. Just perfect!' : o.score >= 70 ? 'Not bad at all.' : 'Hmm... close enough?';
+/** What customers say after a pour: a pool per outcome, so the 180 regulars don't all talk alike. */
+const REACTIONS = {
+  spill: ['Whoa! My shirt!', 'It’s… everywhere.', 'I asked for a drink, not a bath!', 'Napkins. Many napkins.', 'That’s one way to wake me up.', 'My poor shoes!'],
+  perfect: ['Perfect. Just perfect!', 'Right on the line. Marry me.', 'Now THAT is craftsmanship.', 'I’m telling all my friends.', 'Not a drop out of place!', 'You make it look easy.'],
+  good: ['Not bad at all.', 'I’ll take it!', 'Close. Very close.', 'Solid pour, friend.', 'A fine glass, thank you.', 'Almost art.'],
+  meh: ['Hmm… close enough?', 'I’ve seen fuller.', 'Is this a sample size?', 'Brave choice.', 'Interesting… interpretation.', 'Next time, maybe.'],
+};
+
+/** Stable pick: the same customer and glass always say the same thing. */
+function reactionFor(o: PourOutcome, who: string, index: number): string {
+  const pool = o.overflow ? REACTIONS.spill : o.score >= 95 ? REACTIONS.perfect : o.score >= 70 ? REACTIONS.good : REACTIONS.meh;
+  let h = index * 31;
+  for (const ch of who) h = (h * 33 + ch.charCodeAt(0)) >>> 0;
+  return pool[h % pool.length]!;
+}
 
 // ---------------------------------------------------------------------------
 // Une session au comptoir : décor, verre, clients, bulles, HUD.
@@ -395,8 +415,8 @@ async function openCafe(
   fadeIn();
   const sound = createGameAudio();
   const stage = createGlassStage({ game, inputElement: canvas, placeGlass: (root) => loc.placeGlass(root), sound });
-  const hud = createHud(hudLabel, options.goal, streak, options.tips);
-  loc.setChalkboard({ night: options.chalkNight, streak, specials: LOCATION_INFO[location].specials });
+  const hud = createHud(hudLabel, options.goal, streak, options.tips, sound);
+  loc.setChalkboard({ night: options.chalkNight, streak, specials: LOCATION_INFO[location].specials, drink: today?.drinkOfTheDay });
   const counter = createCounter(loc);
   let current: CustomerInfo | null = null;
   let tutorial: Tutorial | null = null;
@@ -429,10 +449,10 @@ async function openCafe(
         });
       }
     },
-    onPourEnd(_index, outcome) {
+    onPourEnd(index, outcome) {
       counter.react(outcome);
       hud.showPour(outcome.score, outcome.overflow);
-      if (current) counter.say(current.name, REACTION(outcome), 2.2);
+      if (current) counter.say(current.name, reactionFor(outcome, current.id, index), 2.4);
     },
     close() {
       tutorial?.dismiss();
@@ -468,8 +488,12 @@ async function playTonight(night: DailyService): Promise<void> {
         onGlassStart: s.onGlassStart,
         onPourEnd: s.onPourEnd,
         onServerResult: (index, result) => {
-          s.stage.showCrowd(index, result);
-          s.hud.showServer(result);
+          // Fewer than 5 other pours: the server seeds crowdLine = the glass line and
+          // beatPercent = 50 (server/crowd.ts). Don't draw or claim a crowd that isn't there.
+          const line = night.glasses[index]?.line;
+          const seeded = result.beatPercent === 50 && line !== undefined && Math.abs(result.crowdLine - line) < 1e-6;
+          if (!seeded) s.stage.showCrowd(index, result);
+          s.hud.showServer({ ...result, seeded });
         },
         onGlassSkipped: (index) => console.log(`[aguamesa] glass ${index + 1} already played today`),
         onError: (err) => console.error('[aguamesa] night:', err),
@@ -622,7 +646,7 @@ async function playLevelById(id: string): Promise<void> {
   await fadeOut();
   const s = await openCafe(level.location, `${LOCATION_INFO[level.location].name} · Level ${num}`, level.glasses, {
     goal: `★ ${level.stars[0]}`,
-    chalkNight: player ? Math.max(1, player.serverLevel) : 1,
+    chalkNight: today?.night ?? 1, // the chalkboard always shows tonight's real night number
     tips: false,
   });
   const before = bestStars(id);
@@ -696,7 +720,7 @@ async function visitLocation(id: LocationId): Promise<void> {
   dressBar(loc, id);
   frameGameplayCamera();
   fadeIn();
-  loc.setChalkboard({ night: today?.night ?? 1, streak: player?.streak ?? 0, specials: info.specials });
+  loc.setChalkboard({ night: today?.night ?? 1, streak: player?.streak ?? 0, specials: info.specials, drink: today?.drinkOfTheDay });
   const counter = createCounter(loc);
 
   // Caméra libre mais bornée : on tourne autour du comptoir sans sortir du décor.
@@ -901,7 +925,11 @@ async function boot(): Promise<void> {
       activeScreen = showShelf(me.collection, { onClose: () => goHome() });
     },
     onHow: () => openTour(),
-  }, { shiftPlace: LOCATION_INFO[night.location].name });
+  }, {
+    shiftPlace: LOCATION_INFO[night.location].name,
+    special: night.special ? SPECIAL_TEXT[night.special] : undefined,
+    drink: night.drinkOfTheDay,
+  });
 
   // First visit on this device (a new player, or a judge): the 4-card tour opens by itself.
   if (!hasSeenTour()) openTour();

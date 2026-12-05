@@ -9,7 +9,8 @@ export interface Hud {
   /** presses > 1 for layered drinks (layers2 / layers3): one press per line. */
   setGlass(index: number, count: number, presses?: number): void;
   showPour(score: number, overflow: boolean): void;
-  showServer(info: { beatPercent: number; crowdLine: number; level: number }): void;
+  /** `seeded`: fewer than 5 players poured this glass yet (no real crowd to compare with). */
+  showServer(info: { beatPercent: number; crowdLine: number; level: number; seeded?: boolean }): void;
   dispose(): void;
 }
 
@@ -29,7 +30,13 @@ export function tipFor(score: number, streak: number): number {
   return Math.round(score * 0.3 * (1 + Math.min(Math.max(streak, 0), 30) / 100));
 }
 
-export function createHud(label: string, goal?: string, streak = 0, showTips = true): Hud {
+/** What the mute button needs from the game audio (game/audio.ts). */
+export interface MuteControl {
+  readonly muted: boolean;
+  setMuted(muted: boolean): void;
+}
+
+export function createHud(label: string, goal?: string, streak = 0, showTips = true, audio?: MuteControl): Hud {
   const el = document.createElement('div');
   el.className = 'hud';
   el.innerHTML = `
@@ -38,6 +45,7 @@ export function createHud(label: string, goal?: string, streak = 0, showTips = t
       <span class="hud__glass" data-glass></span>
       ${goal ? `<span class="hud__goal">${goal}</span>` : ''}
     </div>
+    ${audio ? '<button class="hud__mute" data-mute type="button"></button>' : ''}
     <div class="hud__hint" data-hint>Hold to pour · release on the line</div>
     <div class="hud-pop" data-pop aria-live="polite"></div>`;
   document.body.appendChild(el);
@@ -46,6 +54,21 @@ export function createHud(label: string, goal?: string, streak = 0, showTips = t
   const hint = el.querySelector<HTMLElement>('[data-hint]')!;
   let hideTimer = 0;
   let sum = 0;
+
+  // Sound on/off (remembered by game/audio.ts). A separate element: tapping it never pours.
+  const muteBtn = el.querySelector<HTMLButtonElement>('[data-mute]');
+  const paintMute = (): void => {
+    if (!muteBtn || !audio) return;
+    muteBtn.textContent = audio.muted ? '🔇' : '🔊';
+    muteBtn.setAttribute('aria-label', audio.muted ? 'Sound off. Tap to turn it on' : 'Sound on. Tap to mute');
+  };
+  muteBtn?.addEventListener('pointerdown', (e) => e.stopPropagation());
+  muteBtn?.addEventListener('click', () => {
+    if (!audio) return;
+    audio.setMuted(!audio.muted);
+    paintMute();
+  });
+  paintMute();
 
   function setGlass(index: number, count: number, presses = 1): void {
     glassEl.textContent = `Glass ${index + 1}/${count}`;
@@ -80,9 +103,14 @@ export function createHud(label: string, goal?: string, streak = 0, showTips = t
     hideTimer = window.setTimeout(() => pop.classList.remove('hud-pop--in'), 3400);
   }
 
-  function showServer(info: { beatPercent: number; crowdLine: number; level: number }): void {
+  function showServer(info: { beatPercent: number; crowdLine: number; level: number; seeded?: boolean }): void {
     const crowd = pop.querySelector<HTMLElement>('[data-crowd]');
     if (!crowd) return;
+    if (info.seeded) {
+      // honest: no fake "beat 50%" while the night is still young
+      crowd.textContent = 'One of the first tonight: your pour sets the crowd line';
+      return;
+    }
     const diff = Math.round((info.level - info.crowdLine) * 100);
     const rel = diff === 0 ? 'right on the crowd line' : `${Math.abs(diff)}% ${diff > 0 ? 'above' : 'below'} the crowd`;
     crowd.textContent = `Beat ${Math.round(info.beatPercent)}% of players · ${rel}`;

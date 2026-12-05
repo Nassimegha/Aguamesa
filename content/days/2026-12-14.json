@@ -2,7 +2,7 @@
   "dayId": "2026-12-14",
   "night": 44,
   "location": "beach",
-  "drinkOfTheDay": "Coucher de soleil",
+  "drinkOfTheDay": "Sunset Punch",
   "glasses": [
     { "model": "coconut", "line": 0.76, "flow": 1.1, "twist": "tilt", "customer": "sailor" },
     { "model": "pint", "line": 0.8, "flow": 1.1, "twist": "spin", "customer": "fairy" },

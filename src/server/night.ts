@@ -27,7 +27,7 @@ import {
 export const TIPS_RATE = 0.3;
 export const TIPS_PER_LEVEL = 100;
 
-/** `☕ Nuit #24 🍺98 🧚100 👻71 ⛵88 🧙94 = 451 · 🔥12` (§6.1 shape). */
+/** `☕ Night #24 🍺98 🧚100 👻71 ⛵88 🧙94 = 451 · 🔥12` (§6.1 shape, in English for the feed). */
 export function buildShareText(
   night: number,
   customers: string[],
@@ -39,7 +39,7 @@ export function buildShareText(
     const emoji = emojiForCustomer(customers[i] ?? '');
     return `${emoji}${score}`;
   });
-  return `☕ Nuit #${night} ${parts.join(' ')} = ${total} · 🔥${streak}`;
+  return `☕ Night #${night} ${parts.join(' ')} = ${total} · 🔥${streak}`;
 }
 
 /** Adds the glasses served tonight to the collection, keeping order and no duplicates. */

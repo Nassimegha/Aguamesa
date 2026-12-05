@@ -2,7 +2,7 @@
   "dayId": "2026-12-10",
   "night": 40,
   "location": "fair",
-  "drinkOfTheDay": "Barbe à papa liquide",
+  "drinkOfTheDay": "Liquid Cotton Candy",
   "glasses": [
     { "model": "pint", "line": 0.8, "flow": 1.2, "twist": "spin", "customer": "wizard" },
     { "model": "goblet", "line": 0.78, "flow": 1.1, "twist": "leak", "customer": "ghost" },

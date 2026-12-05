@@ -3,7 +3,7 @@
   "night": 35,
   "location": "pirate",
   "special": "saturday_rush",
-  "drinkOfTheDay": "Rhum arrangé sans alcool",
+  "drinkOfTheDay": "Captain's Spiced Punch (alcohol-free)",
   "glasses": [
     { "model": "tankard", "line": 0.78, "flow": 1.0, "twist": "none", "customer": "pirate" },
     { "model": "pint", "line": 0.7, "flow": 1.0, "twist": "foam", "customer": "giant" },

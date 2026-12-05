@@ -2,7 +2,7 @@
   "dayId": "2026-12-07",
   "night": 37,
   "location": "cafe",
-  "drinkOfTheDay": "Café de minuit",
+  "drinkOfTheDay": "Midnight Coffee",
   "glasses": [
     { "model": "pint", "line": 0.74, "flow": 1.1, "twist": "spin", "customer": "barista" },
     { "model": "mug_giant", "line": 0.8, "flow": 1.0, "twist": "none", "customer": "giant" },

@@ -22,7 +22,7 @@ function fakePoster(fail = false): NightPoster & { calls: () => number } {
 
 describe('daily', () => {
   test('post title matches the brief wording', () => {
-    assert.equal(nightPostTitle(24), 'Service de la nuit #24');
+    assert.equal(nightPostTitle(24), 'Night #24 · one pour each, stop on the line');
   });
 
   test('known days resolve from content, unknown days from the seeded fallback', () => {

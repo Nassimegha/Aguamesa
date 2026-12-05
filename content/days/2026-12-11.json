@@ -3,7 +3,7 @@
   "night": 41,
   "location": "pirate",
   "special": "blind_friday",
-  "drinkOfTheDay": "Grog du capitaine",
+  "drinkOfTheDay": "Captain's Grog (alcohol-free)",
   "glasses": [
     { "model": "tankard", "line": 0.78, "flow": 1.0, "twist": "hidden_line", "customer": "pirate" },
     { "model": "pint", "line": 0.74, "flow": 1.0, "twist": "hidden_line", "customer": "giant" },

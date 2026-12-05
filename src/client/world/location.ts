@@ -31,6 +31,8 @@ export interface ChalkboardInfo {
   night: number;
   streak: number;
   specials: string[];
+  /** The community's drink of the day (picked from `!drink` comments), if any. */
+  drink?: string | undefined;
 }
 
 export interface LoadedLocation {
@@ -105,9 +107,20 @@ function paintChalkboard(info: ChalkboardInfo): THREE.CanvasTexture {
   g.fillStyle = '#e0a93c';
   g.font = '600 26px "Trebuchet MS", sans-serif';
   g.fillText(`Night #${info.night}`, 256, 104);
+  let y = 158;
+  if (info.drink) {
+    // the community's pick, in gold, above the house specials
+    g.fillStyle = '#ffd27a';
+    g.font = 'italic 700 25px "Trebuchet MS", sans-serif';
+    const drink = info.drink.length > 26 ? `${info.drink.slice(0, 25)}…` : info.drink;
+    g.fillText(`★ ${drink} ★`, 256, y - 8);
+    g.font = '15px "Trebuchet MS", sans-serif';
+    g.fillText("Reddit's drink of the day", 256, y + 12);
+    y += 52;
+  }
   g.fillStyle = '#f3ecd0';
   g.font = '28px "Trebuchet MS", sans-serif';
-  info.specials.slice(0, 4).forEach((s, i) => g.fillText(`~ ${s} ~`, 256, 158 + i * 42));
+  info.specials.slice(0, info.drink ? 3 : 4).forEach((s, i) => g.fillText(`~ ${s} ~`, 256, y + i * 42));
   // streak tally marks (00 §1: "des traits a la craie sur l'ardoise")
   g.fillStyle = '#ffb45a';
   g.font = '700 34px "Trebuchet MS", sans-serif';

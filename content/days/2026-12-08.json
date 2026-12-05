@@ -2,7 +2,7 @@
   "dayId": "2026-12-08",
   "night": 38,
   "location": "beach",
-  "drinkOfTheDay": "Mojito virgin",
+  "drinkOfTheDay": "Virgin Mojito",
   "glasses": [
     { "model": "coconut", "line": 0.7, "flow": 1.0, "twist": "layers2", "customer": "sailor" },
     { "model": "pint", "line": 0.76, "flow": 1.1, "twist": "ice", "customer": "giant" },

@@ -50,7 +50,7 @@ describe('night', () => {
         451,
         12
       ),
-      '☕ Nuit #24 🍺98 🧚100 👻71 ⛵88 🧙94 = 451 · 🔥12'
+      '☕ Night #24 🍺98 🧚100 👻71 ⛵88 🧙94 = 451 · 🔥12'
     );
   });
 
@@ -67,7 +67,7 @@ describe('night', () => {
     if (!outcome.ok) return;
     assert.equal(
       outcome.summary.shareText,
-      '☕ Nuit #24 ☕98 ⛰️100 🧙71 🎭88 🧃94 = 451 · 🔥1'
+      '☕ Night #24 ☕98 ⛰️100 🧙71 🎭88 🧃94 = 451 · 🔥1'
     );
     assert.ok(!outcome.summary.shareText.includes('🍺'));
   });

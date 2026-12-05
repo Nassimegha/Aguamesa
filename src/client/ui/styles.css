@@ -458,6 +458,13 @@
 .shelf__count {
   text-align: center;
   font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.shelf__hint {
+  text-align: center;
+  font-size: 12px;
+  opacity: 0.7;
   margin-bottom: 14px;
 }
 
@@ -638,6 +645,43 @@
 }
 
 /* --- home: Free Play, Levels --- */
+.home__special {
+  margin: -6px 0 10px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 210, 122, 0.14);
+  color: #ffd27a;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.home__drink {
+  width: 100%;
+  max-width: 340px;
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--chalkboard);
+  color: var(--chalk);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.home__drink span {
+  opacity: 0.75;
+  font-size: 12px;
+}
+
+.home__drink code {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(243, 236, 208, 0.14);
+  font-family: inherit;
+  color: #ffd27a;
+}
+
 .home__caption {
   margin: -10px 0 16px;
   color: var(--chalk);
@@ -928,6 +972,21 @@
   background: rgba(224, 112, 60, 0.9);
   text-shadow: none;
   white-space: nowrap;
+}
+
+.hud__mute {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  right: 12px;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(20, 16, 28, 0.55);
+  font-size: 18px;
+  line-height: 40px;
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 .hud-pop {

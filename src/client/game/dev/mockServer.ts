@@ -62,7 +62,7 @@ export function createMockServer(today: DailyService = MOCK_TODAY): NightApi & L
       return {
         dayId, scores: final, total, tips: Math.round(total / 10), streak: player.streak + 1,
         freezeUsed: false, rank: 7,
-        shareText: `☕ Nuit #${today.night} ${parts} = ${total} · 🔥${player.streak + 1}`,
+        shareText: `☕ Night #${today.night} ${parts} = ${total} · 🔥${player.streak + 1}`,
       };
     },
 

@@ -3,6 +3,8 @@
 // animation de palier (streakMilestone) et un toast « Ta série est sauvée »
 // quand freezeUsed est vrai (contrat 00 §1, §6.1 NightSummary).
 
+import { STREAK_REWARD_NAMES } from '../world/streakRewards';
+
 export interface StreakWidget {
   readonly el: HTMLDivElement;
   playMilestone(milestone: 3 | 7 | 14 | 30): void;
@@ -10,12 +12,8 @@ export interface StreakWidget {
   dispose(): void;
 }
 
-const MILESTONE_REWARD_LABEL: Record<3 | 7 | 14 | 30, string> = {
-  3: 'a new café decoration',
-  7: 'the golden glass',
-  14: 'a flair badge',
-  30: 'a neon sign with your name',
-};
+// Same rewards as the counter shows (world/streakRewards.ts).
+const MILESTONE_REWARD_LABEL = STREAK_REWARD_NAMES;
 
 export function createStreakWidget(streak: number, streakFreezes: number): StreakWidget {
   const el = document.createElement('div');
@@ -44,7 +42,7 @@ export function createStreakWidget(streak: number, streakFreezes: number): Strea
     toast.className = 'streak-toast';
     toast.innerHTML = `
       <div class="streak-toast__title">🔥 ${milestone} nights!</div>
-      <div class="streak-toast__body">Reward unlocked:${MILESTONE_REWARD_LABEL[milestone]}</div>
+      <div class="streak-toast__body">Reward unlocked: ${MILESTONE_REWARD_LABEL[milestone]}</div>
     `;
     document.body.appendChild(toast);
     requestAnimationFrame(() => toast.classList.add('streak-toast--in'));

@@ -13,7 +13,9 @@
 import type { DailyService } from '../shared/types';
 import type { Store } from './redis';
 
-export const DRINK_PREFIX = '!boisson';
+/** `!drink Midnight Mocha` (English); `!boisson` still counts, for the first players. */
+export const DRINK_PREFIX = '!drink';
+export const DRINK_PREFIXES = ['!drink', '!boisson'] as const;
 export const DRINK_MAX_LENGTH = 60;
 
 export function pickedDrinkKey(postId: string): string {
@@ -44,8 +46,9 @@ export type DrinkCandidate = {
 /** Parse one comment body into a drink proposal, if it qualifies. */
 export function parseDrinkProposal(body: string): string | undefined {
   const trimmed = body.trimStart();
-  if (!trimmed.startsWith(DRINK_PREFIX)) return undefined;
-  const text = trimmed.slice(DRINK_PREFIX.length).trim();
+  const prefix = DRINK_PREFIXES.find((p) => trimmed.toLowerCase().startsWith(p));
+  if (prefix === undefined) return undefined;
+  const text = trimmed.slice(prefix.length).trim();
   if (text.length === 0 || text.length > DRINK_MAX_LENGTH) return undefined;
   if (text.includes('\n')) return undefined;
   return text;
@@ -82,7 +85,7 @@ export async function pickAndStoreDrink(
   }
   const candidate = pickDrinkCandidate(list);
   if (candidate === undefined) {
-    return { ok: false, error: 'No !boisson proposal on this post yet' };
+    return { ok: false, error: 'No !drink proposal on this post yet' };
   }
   await store.set(pickedDrinkKey(postId), candidate.text);
   return { ok: true, candidate };

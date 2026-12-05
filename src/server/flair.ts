@@ -1,6 +1,6 @@
 // src/server/flair.ts — P3 (Task 4)
 // The server flair, visible everywhere on the subreddit:
-//   `☕ Serveur Nv. 12 · 🔥 12 nuits`
+//   `☕ Server Lv. 12 · 🔥 12 nights`
 // Once the 14-night milestone is EVER reached (bestStreak), the milestone
 // badge is appended (`· 🏅14`, `· 🏅30` above 30) and never removed.
 // Refreshed after every finished night; failures are logged but never
@@ -16,7 +16,8 @@ export type FlairSetter = {
 };
 
 export function flairText(player: PlayerState): string {
-  const base = `☕ Serveur Nv. ${player.serverLevel} · 🔥 ${player.streak} nuits`;
+  const nights = player.streak === 1 ? 'night' : 'nights';
+  const base = `☕ Server Lv. ${player.serverLevel} · 🔥 ${player.streak} ${nights}`;
   if (player.bestStreak >= 30) return `${base} · 🏅30`;
   if (player.bestStreak >= 14) return `${base} · 🏅14`;
   return base;

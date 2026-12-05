@@ -26,29 +26,15 @@
   "menu": {
     "items": [
       {
-        "label": "Create a new post",
-        "description": "aguamesa",
-        "location": "subreddit",
-        "forUserType": "moderator",
-        "endpoint": "/internal/menu/post-create"
-      },
-      {
-        "label": "Example form",
-        "description": "Show a simple form",
-        "location": "subreddit",
-        "forUserType": "moderator",
-        "endpoint": "/internal/menu/example-form"
-      },
-      {
-        "label": "Publier la nuit maintenant",
-        "description": "Publish tonight's Service du Jour post right now (no waiting for midnight)",
+        "label": "Aguamesa: publish tonight's night",
+        "description": "Publish tonight's nightly post right now (no waiting for midnight UTC)",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/publish-now"
       },
       {
-        "label": "Choisir la boisson du jour",
-        "description": "Validate the top !boisson comment as the next day's drink",
+        "label": "Aguamesa: pick tomorrow's drink",
+        "description": "Validate the top-voted !drink comment as the next night's drink of the day",
         "location": "post",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/drink-pick"
@@ -62,9 +48,6 @@
         "cron": "0 0 * * *"
       }
     }
-  },
-  "forms": {
-    "exampleForm": "/internal/form/example-submit"
   },
   "triggers": {
     "onAppInstall": "/internal/triggers/on-app-install"

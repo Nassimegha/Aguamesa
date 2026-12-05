@@ -50,6 +50,21 @@ export function applyStreak(player: PlayerState, todayDayId: string): StreakOutc
     };
   }
 
+  // An OLDER night (an old post still in the feed) never touches the streak, and never moves
+  // lastPlayedDayId backwards: otherwise the next real night would see a big gap and reset
+  // the streak to 1. Its score still counts for that night's own leaderboard.
+  if (last !== null) {
+    const back = diffDays(last, todayDayId);
+    if (back !== undefined && back < 0) {
+      return {
+        player,
+        freezeUsed: false,
+        streakMilestone: undefined,
+        tipsMultiplier: 1 + Math.min(player.streak, MAX_TIPS_BONUS_NIGHTS) / 100,
+      };
+    }
+  }
+
   let streak: number;
   let freezes = player.streakFreezes;
   let freezeUsed = false;

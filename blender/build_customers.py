@@ -32,6 +32,11 @@ ONLY = os.environ.get("AGUAMESA_ONLY")  # optional: comma-separated ids, to rebu
 # Height (metres) of each size class. "tall" stands on the back-bar floor behind the counter,
 # "small" stands ON the counter next to the glass, "floater" hovers behind the counter.
 HEIGHT = {"tall": 0.74, "small": 0.2, "floater": 0.46}
+HEAD_BOOST = 1.22
+
+# Faces that get the expressive treatment (big glossy eyes that blink, eyebrows, smile, blush).
+# Robots, visors, glowing eyes and stalks keep their own look.
+EXPRESSIVE = {"dot", "big", "sleepy", "closed", "three", "mask", "patch", "cyclops"}
 
 
 def log(msg):
@@ -89,9 +94,22 @@ def material(kind, hexv=None):
 
 
 def paint(o, hexv):
+    """Vertex colour with a soft vertical gradient: a little darker at the bottom of each part,
+    a little lighter at the top. Cheap fake light + occlusion: the shapes read as volumes
+    instead of flat plastic (no texture, no extra draw call)."""
     me = o.data
+    base = lin(hexv)
+    zs = [v.co.z for v in me.vertices]
+    lo, hi = (min(zs), max(zs)) if zs else (0.0, 0.0)
+    span = hi - lo
+    lum = 0.2126 * base[0] + 0.7152 * base[1] + 0.0722 * base[2]
+    graded = span > 0.03 and 0.004 < lum < 0.95  # skip tiny bits, near-black eyes, pure highlights
+    cols = []
+    for z in zs:
+        k = 0.8 + 0.3 * ((z - lo) / span) if graded else 1.0
+        cols += [min(1.0, base[0] * k), min(1.0, base[1] * k), min(1.0, base[2] * k), 1.0]
     a = me.color_attributes.new("Col", 'FLOAT_COLOR', 'POINT')
-    a.data.foreach_set("color", list(lin(hexv)) * len(me.vertices))
+    a.data.foreach_set("color", cols)
     me.color_attributes.active_color = a
 
 
@@ -130,7 +148,7 @@ def cut(o, co, no):
     bm.free()
 
 
-def sph(name, r, loc, col, parent, scale=None, rot=(0, 0, 0), kind="toon", seg=14, rings=9, cutp=None):
+def sph(name, r, loc, col, parent, scale=None, rot=(0, 0, 0), kind="toon", seg=18, rings=12, cutp=None):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=loc, rotation=rot, segments=seg, ring_count=rings)
     o = bpy.context.active_object
     _apply(o, scale)
@@ -285,6 +303,29 @@ def head(rig, B, sp, hr):
     return G
 
 
+def join_eyes(objs, hp, ez):
+    """Joins the eye parts into one object whose origin sits between the eyes, at eye height,
+    so scaling it on Z closes/opens both eyes around their centre."""
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    if len(objs) > 1:
+        bpy.ops.object.join()
+    eyes = bpy.context.view_layer.objects.active
+    eyes.name = "Eyes"
+    # move the origin to (0, y, ez) in the head's space without moving the geometry
+    ys = [v.co.y + eyes.location.y for v in eyes.data.vertices]
+    target = (0.0, sum(ys) / len(ys), ez)
+    d = (target[0] - eyes.location.x, target[1] - eyes.location.y, target[2] - eyes.location.z)
+    for v in eyes.data.vertices:
+        v.co.x -= d[0]
+        v.co.y -= d[1]
+        v.co.z -= d[2]
+    eyes.location = target
+    return eyes
+
+
 def surf(G, x, z):
     if G["box"]:
         return G["hy"]
@@ -296,28 +337,60 @@ def face(G, sp):
     hp, hr, cz, hx, hz = G["hp"], G["hr"], G["cz"], G["hx"], G["hz"]
     style = sp.get("eyes", "dot")
     ec = sp.get("eye_col", "#1A1410")
-    ez = cz + hz * (0.12 + sp.get("eye_z", 0))
+    # Readability: dark eyes vanish on a dark face (black cats, crows, spiders...). A very dark
+    # skin gets eyes with a white sclera, so the face always reads at a glance.
+    sl = lin(sp["skin"])
+    if style == "dot" and 0.2126 * sl[0] + 0.7152 * sl[1] + 0.0722 * sl[2] < 0.03:
+        style = "big"
+        if "eye_col" in sp and sp["eye_col"].upper() not in ("#1A1410", "#141414"):
+            sp = {**sp, "iris_col": sp["eye_col"]}
+            ec = "#141018"
+    # Appeal: eyes a bit lower and wider apart, bigger, glossy (cute-design rule of thumb).
+    ez = cz + hz * (0.06 + sp.get("eye_z", 0))
     G["ez"] = ez
-    ex = hx * 0.36 * sp.get("spread", 1)
+    ex = hx * 0.4 * sp.get("spread", 1)
+    eye_objs = []  # joined into one "Eyes" object (it blinks / squints in the clips)
 
-    def dot(x, r=0.11, col=ec):
-        y = surf(G, x, ez) - hr * 0.02
-        sph(f"Eye{x:.3f}", hr * r, (x, y, ez), col, hp, scale=(1, 0.6, 1.1))
-        sph(f"Shine{x:.3f}", hr * r * 0.36, (x + hr * 0.03, y + hr * r * 0.5, ez + hr * r * 0.4), "#FFFFFF", hp)
+    def dot(x, r=0.15, col=ec):
+        y = surf(G, x, ez) - hr * 0.03
+        eye_objs.append(sph(f"Eye{x:.3f}", hr * r, (x, y, ez), col, hp, scale=(1, 0.55, 1.3)))
+        # two catch-lights: a big one up-out, a small one down-in. They make the eye "wet".
+        so = 1 if x >= 0 else -1
+        eye_objs.append(sph(f"Shine{x:.3f}", hr * r * 0.36, (x + so * hr * r * 0.3, y + hr * r * 0.5, ez + hr * r * 0.45), "#FFFFFF", hp,
+                            seg=10, rings=6))
+        eye_objs.append(sph(f"Shine2{x:.3f}", hr * r * 0.16, (x - so * hr * r * 0.32, y + hr * r * 0.5, ez - hr * r * 0.5), "#FFFFFF", hp,
+                            seg=8, rings=5))
 
-    def big(x, r=0.17):
-        y = surf(G, x, ez) - hr * 0.04
-        sph(f"Sclera{x:.3f}", hr * r, (x, y, ez), "#FBFBF6", hp, scale=(1, 0.55, 1.15))
-        sph(f"Pupil{x:.3f}", hr * r * 0.6, (x, y + hr * r * 0.42, ez - hr * 0.01), ec, hp, scale=(1, 0.6, 1.1))
-        sph(f"Shine{x:.3f}", hr * r * 0.2, (x + hr * 0.04, y + hr * r * 0.7, ez + hr * 0.05), "#FFFFFF", hp)
+    def big(x, r=0.19):
+        y = surf(G, x, ez) - hr * 0.045
+        so = 1 if x >= 0 else -1
+        eye_objs.append(sph(f"Sclera{x:.3f}", hr * r, (x, y, ez), "#FBFBF6", hp, scale=(1, 0.55, 1.18)))
+        iris = sp.get("iris_col")
+        if iris:
+            eye_objs.append(sph(f"Iris{x:.3f}", hr * r * 0.72, (x, y + hr * r * 0.36, ez - hr * 0.01), iris, hp, scale=(1, 0.55, 1.12)))
+        eye_objs.append(sph(f"Pupil{x:.3f}", hr * r * (0.45 if iris else 0.64), (x, y + hr * r * 0.44, ez - hr * 0.01), ec, hp,
+                            scale=(1, 0.6, 1.12)))
+        eye_objs.append(sph(f"Shine{x:.3f}", hr * r * 0.24, (x + so * hr * r * 0.25, y + hr * r * 0.72, ez + hr * r * 0.38), "#FFFFFF", hp,
+                            seg=10, rings=6))
+        eye_objs.append(sph(f"Shine2{x:.3f}", hr * r * 0.11, (x - so * hr * r * 0.25, y + hr * r * 0.7, ez - hr * r * 0.4), "#FFFFFF", hp,
+                            seg=8, rings=5))
+
+    def brows(lift=0.0):
+        """Small soft eyebrows: the cheapest way to give a face an expression."""
+        bc = sp.get("brow_col", sp.get("hair_col", shade(sp["skin"], 0.5)))
+        bz = ez + hr * (0.27 + lift)
+        for s in (-1, 1):
+            x = s * ex
+            sph(f"Brow{s}", hr * 0.075, (x, surf(G, x, bz) + hr * 0.005, bz), bc, hp, scale=(1.9, 0.5, 0.5),
+                rot=(0, s * 0.12, 0), seg=12, rings=6)
 
     if style in ("dot", "sleepy"):
         dot(-ex)
         dot(ex)
         if style == "sleepy":
             for x in (-ex, ex):
-                sph(f"Lid{x:.3f}", hr * 0.14, (x, surf(G, x, ez) - hr * 0.01, ez + hr * 0.045), sp["skin"], hp,
-                    scale=(1.05, 0.6, 0.6))
+                eye_objs.append(sph(f"Lid{x:.3f}", hr * 0.18, (x, surf(G, x, ez) - hr * 0.01, ez + hr * 0.07), sp["skin"], hp,
+                                    scale=(1.05, 0.6, 0.62)))
     elif style == "big":
         big(-ex)
         big(ex)
@@ -352,6 +425,13 @@ def face(G, sp):
             tor(f"Closed{x:.3f}", hr * 0.09, hr * 0.022, (x, surf(G, x, ez) - hr * 0.01, ez), ec, hp,
                 rot=(math.pi / 2, 0, 0), scale=(1, 1, 0.5))
 
+    if style in EXPRESSIVE and not sp.get("no_brows") and sp["body"] not in ("sheet", "blob"):
+        brows(0.06 if style in ("big", "cyclops") else 0.0)
+
+    # One "Eyes" object, origin at eye height: the clips scale it to blink, squint and widen.
+    if eye_objs and not sp.get("eyewear") == "shades":
+        G["eyes"] = join_eyes(eye_objs, hp, ez)
+
     # eyewear
     ew = sp.get("eyewear")
     if ew in ("glasses", "monocle"):
@@ -379,8 +459,8 @@ def face(G, sp):
     # nose / snout / beak
     n = sp.get("nose")
     nc = sp.get("nose_col", shade(sp["skin"], 0.82))
-    nz = cz - hz * 0.1
-    mz = cz - hz * 0.4
+    nz = cz - hz * 0.14
+    mz = cz - hz * 0.42
     my_extra = 0.0
     if n == "round":
         sph("Nose", hr * 0.13, (0, surf(G, 0, nz) + hr * 0.04, nz), nc, hp)
@@ -393,7 +473,7 @@ def face(G, sp):
     elif n in ("snout", "long_snout"):
         mc = sp.get("muzzle", shade(sp["skin"], 1.25))
         L = 1.6 if n == "long_snout" else 1.0
-        sz_ = cz - hz * 0.22
+        sz_ = cz - hz * 0.26
         y = surf(G, 0, sz_) - hr * 0.08
         sph("Snout", hr * 0.3, (0, y + hr * 0.12 * L, sz_), mc, hp, scale=(1.05, 0.85 * L, 0.72))
         sph("NoseTip", hr * 0.09, (0, y + hr * 0.38 * L, sz_ + hr * 0.12), sp.get("nose_col", "#2A1F1C"), hp, scale=(1.2, 0.8, 0.8))
@@ -416,11 +496,15 @@ def face(G, sp):
 
     # mouth (separate object: the clips scale it)
     my = surf(G, 0, mz) - hr * 0.015 + my_extra
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=hr * 0.15, location=(0, my, mz), segments=12, ring_count=8)
+    # A "D" smile (the lower half of a sphere) instead of a bean: it reads as a grin at rest,
+    # and the clips scale it so it opens wide (happy, splashed) or flattens (meh).
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=hr * 0.15, location=(0, my, mz + hr * 0.03), segments=16, ring_count=10)
     m = bpy.context.active_object
-    m.scale = (1.4, 0.35, 0.5)
-    fin(m, "Mouth", sp.get("mouth_col", "#6A2A2A"), hp)
-    if sp.get("blush"):
+    cut(m, (0, my, mz + hr * 0.03), (0, 0, 1))
+    m.scale = (1.35, 0.4, 0.75)
+    fin(m, "Mouth", sp.get("mouth_col", "#5A1E24"), hp)
+    blush_default = style in EXPRESSIVE and not G["box"] and sp["body"] not in ("box",)
+    if sp.get("blush", blush_default):
         for s in (-1, 1):
             sph(f"Blush{s}", hr * 0.11, (s * hx * 0.56, surf(G, s * hx * 0.56, cz - hz * 0.12) - hr * 0.02, cz - hz * 0.12),
                 sp.get("blush_col", "#F29BAA"), hp, scale=(1.2, 0.3, 0.7))
@@ -937,6 +1021,14 @@ def animate(root, parts, s, hover=False, tempo=1.0):
         elif n == "Mouth":
             kf(o, 0, scale=S)
             kf(o, T, scale=S)
+        elif n == "Eyes":
+            # one quick blink per loop (even frames: the export samples every 2nd frame)
+            b = (int(T * 0.62) // 2) * 2
+            kf(o, 0, scale=S)
+            kf(o, b, scale=S)
+            kf(o, b + 2, scale=(S[0], S[1], S[2] * 0.1))
+            kf(o, b + 4, scale=S)
+            kf(o, T, scale=S)
 
     def happy(n, o, L, R, S):
         if o is root:
@@ -967,6 +1059,11 @@ def animate(root, parts, s, hover=False, tempo=1.0):
             kf(o, 0, scale=S)
             kf(o, 8, scale=(S[0] * 1.6, S[1], S[2] * 2.2))
             kf(o, 24, scale=(S[0] * 1.6, S[1], S[2] * 2.2))
+            kf(o, 28, scale=S)
+        elif n == "Eyes":  # joyful squint
+            kf(o, 0, scale=S)
+            kf(o, 6, scale=(S[0] * 1.06, S[1], S[2] * 0.3))
+            kf(o, 22, scale=(S[0] * 1.06, S[1], S[2] * 0.3))
             kf(o, 28, scale=S)
 
     def meh(n, o, L, R, S):
@@ -1000,6 +1097,11 @@ def animate(root, parts, s, hover=False, tempo=1.0):
             kf(o, 0, scale=S)
             kf(o, 8, scale=(S[0] * 1.2, S[1], S[2] * 0.35))
             kf(o, T - 6, scale=(S[0] * 1.2, S[1], S[2] * 0.35))
+            kf(o, T, scale=S)
+        elif n == "Eyes":  # unimpressed, heavy lids
+            kf(o, 0, scale=S)
+            kf(o, 8, scale=(S[0], S[1], S[2] * 0.5))
+            kf(o, T - 6, scale=(S[0], S[1], S[2] * 0.5))
             kf(o, T, scale=S)
 
     def splashed(n, o, L, R, S):
@@ -1037,6 +1139,13 @@ def animate(root, parts, s, hover=False, tempo=1.0):
             kf(o, 3, scale=(S[0] * 0.9, S[1], S[2] * 2.6))
             kf(o, 20, scale=(S[0] * 0.9, S[1], S[2] * 2.0))
             kf(o, 30, scale=S)
+        elif n == "Eyes":  # wide with shock, then a stunned blink
+            kf(o, 0, scale=S)
+            kf(o, 4, scale=(S[0] * 1.15, S[1], S[2] * 1.3))
+            kf(o, 14, scale=(S[0] * 1.1, S[1], S[2] * 1.2))
+            kf(o, 18, scale=(S[0], S[1], S[2] * 0.12))
+            kf(o, 22, scale=S)
+            kf(o, 30, scale=S)
 
     for clip_name, fn in (("idle", idle), ("happy", happy), ("meh", meh), ("splashed", splashed)):
         for o in objs:
@@ -1058,7 +1167,7 @@ def animate(root, parts, s, hover=False, tempo=1.0):
 def join_parts():
     groups = {}
     for o in list(bpy.context.scene.objects):
-        if o.type != 'MESH' or o.name == "Mouth":
+        if o.type != 'MESH' or o.name in ("Mouth", "Eyes"):
             continue
         groups.setdefault((o.parent.name if o.parent else "", o.data.materials[0].name), []).append(o)
     for (pname, mname), objs in groups.items():
@@ -1080,7 +1189,8 @@ def build(sp):
     bpy.context.collection.objects.link(root)
     rig = pivot("Rig", (0, 0, 0), root)
     rig.scale = (H, H, H)
-    hr = sp.get("hr", {"tall": 0.21, "small": 0.27, "floater": 0.22}[cls])
+    # Appeal: a big head on a small body (cute proportions: head ≈ body). +22 % on every head.
+    hr = sp.get("hr", {"tall": 0.21, "small": 0.27, "floater": 0.22}[cls]) * HEAD_BOOST
     B = body(rig, sp)
     G = head(rig, B, sp, hr)
     face(G, sp)
@@ -1090,7 +1200,7 @@ def build(sp):
     feet(rig, B, sp)
     al, ar = arms(rig, B, sp, H)
     held(ar, sp)
-    parts = {"Head": G["hp"], "ArmL": al, "ArmR": ar, "Mouth": bpy.data.objects["Mouth"]}
+    parts = {"Head": G["hp"], "ArmL": al, "ArmR": ar, "Mouth": bpy.data.objects["Mouth"], "Eyes": G.get("eyes")}
     parts.update(extras(rig, B, sp, G["hp"]))
     join_parts()
     hover = cls == "floater" or bool({"wings_fairy", "wings_moth"} & set(sp.get("extras", [])))

@@ -1,7 +1,6 @@
 import { Hono } from 'hono';
 import type { UiResponse } from '@devvit/web/shared';
 import { context, redis } from '@devvit/web/server';
-import { createPost } from '../core/post';
 import { publishNight } from '../daily';
 import { todayDayId } from '../dates';
 import { pickAndStoreDrink } from '../drink';
@@ -15,29 +14,8 @@ const store: Store = redis;
 const poster = createNightPoster();
 const drinkComments = createDrinkComments();
 
-menu.post('/post-create', async (c) => {
-  try {
-    const post = await createPost();
-
-    return c.json<UiResponse>(
-      {
-        navigateTo: `https://reddit.com/r/${context.subredditName}/comments/${post.id}`,
-      },
-      200
-    );
-  } catch (error) {
-    console.error(`Error creating post: ${error}`);
-    return c.json<UiResponse>(
-      {
-        showToast: 'Failed to create post',
-      },
-      400
-    );
-  }
-});
-
 menu.post('/publish-now', async (c) => {
-  // Mod-only "Publier la nuit maintenant" (brief T3 piège): never wait for
+  // Mod-only "Publish tonight's night now" (brief T3 piège): never wait for
   // midnight to test the nightly post.
   const dayId = todayDayId();
   const outcome = await publishNight(store, poster, context.subredditName, dayId);
@@ -57,7 +35,7 @@ menu.post('/publish-now', async (c) => {
 });
 
 menu.post('/drink-pick', async (c) => {
-  // Mod-only, on a nightly post: validate the top !boisson proposal as
+  // Mod-only, on a nightly post: validate the top !drink proposal as
   // the next day's drink (brief T5.2). Run it on yesterday's post before
   // (or after — the overlay applies on read) today's publish.
   const postId = context.postId;
@@ -69,22 +47,7 @@ menu.post('/drink-pick', async (c) => {
     return c.json<UiResponse>({ showToast: outcome.error }, 200);
   }
   return c.json<UiResponse>(
-    { showToast: `Boisson du jour : ${outcome.candidate.text} (+${outcome.candidate.score})` },
-    200
-  );
-});
-
-menu.post('/example-form', async (c) => {
-  return c.json<UiResponse>(
-    {
-      showForm: {
-        name: 'exampleForm',
-        form: {
-          title: 'Example form',
-          fields: [{ name: 'message', label: 'Message', type: 'string' }],
-        },
-      },
-    },
+    { showToast: `Drink of the day: ${outcome.candidate.text} (+${outcome.candidate.score})` },
     200
   );
 });

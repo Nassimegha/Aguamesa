@@ -13,16 +13,20 @@ export interface LeaderboardActions {
   onClose(): void;
 }
 
-function renderRows(rows: LeaderboardRow[], currentUsername: string): string {
+const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+function renderRows(rows: LeaderboardRow[], currentUsername: string, scope: 'day' | 'all'): string {
   if (rows.length === 0) {
-    return '<div class="leaderboard__empty">Nobody has played yet tonight. Be the first.</div>';
+    return `<div class="leaderboard__empty">${
+      scope === 'day' ? 'Nobody has served tonight yet. Be the first!' : 'No nights served yet. The first name here could be yours.'
+    }</div>`;
   }
   return rows
     .map(
       (r) => `
       <div class="leaderboard__row ${r.username === currentUsername ? 'leaderboard__row--me' : ''}">
         <span class="leaderboard__rank">#${r.rank}</span>
-        <span class="leaderboard__name">${r.username}</span>
+        <span class="leaderboard__name">${esc(r.username)}</span>
         <span class="leaderboard__streak">🔥${r.streak}</span>
         <span class="leaderboard__total">${r.total}</span>
       </div>`,
@@ -39,19 +43,18 @@ export function showLeaderboard(data: LeaderboardData, actions: LeaderboardActio
         <button class="btn leaderboard__tab leaderboard__tab--on" data-tab="day">Tonight</button>
         <button class="btn leaderboard__tab" data-tab="all">All Time</button>
       </div>
-      <div class="leaderboard__list" data-list>${renderRows(data.day, data.currentUsername)}</div>
+      <div class="leaderboard__list" data-list>${renderRows(data.day, data.currentUsername, 'day')}</div>
     </div>
     `,
     'leaderboard-screen',
   );
 
   const list = screen.el.querySelector('[data-list]') as HTMLDivElement;
-  const tabs = screen.el.querySelectorAll('.leaderboard__tab');
-  tabs.forEach((tab) =>
+  screen.el.querySelectorAll<HTMLButtonElement>('.leaderboard__tab').forEach((tab, _i, all) =>
     tab.addEventListener('click', () => {
-      const scope = (tab as HTMLElement).dataset.tab as 'day' | 'all';
-      tabs.forEach((t) => t.classList.toggle('leaderboard__tab--on', t === tab));
-      list.innerHTML = renderRows(data[scope], data.currentUsername);
+      const scope = tab.dataset.tab === 'all' ? 'all' : 'day';
+      all.forEach((t) => t.classList.toggle('leaderboard__tab--on', t === tab));
+      list.innerHTML = renderRows(data[scope], data.currentUsername, scope);
     }),
   );
 

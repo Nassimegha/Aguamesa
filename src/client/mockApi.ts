@@ -54,6 +54,8 @@ export const mockToday: DailyService = {
   dayId: '2026-11-24',
   night: 24,
   location: 'cafe',
+  // not in §10.1: a sample community pick, so local dev shows the drink of the day
+  drinkOfTheDay: 'Midnight Mocha',
   glasses: [
     { model: 'mug_giant', line: 0.78, flow: 1.0, twist: 'none', customer: 'giant' },
     { model: 'thimble', line: 0.6, flow: 0.6, twist: 'none', customer: 'fairy' },
@@ -75,7 +77,7 @@ export const mockPourResult: PourResult = {
 /**
  * DERIVED stub (no §10 example exists for /api/night/finish).
  * Scores/total/shareText match the §6.1 shareText example:
- * "☕ Nuit #24 🍺98 🧚100 👻71 ⛵88 🧙94 = 451 · 🔥12".
+ * "☕ Night #24 🍺98 🧚100 👻71 ⛵88 🧙94 = 451 · 🔥12".
  * `tips` (135) and `rank` (3) are stub values.
  */
 export const mockNightSummary: NightSummary = {
@@ -86,7 +88,7 @@ export const mockNightSummary: NightSummary = {
   streak: 12,
   freezeUsed: false,
   rank: 3,
-  shareText: '☕ Nuit #24 🍺98 🧚100 👻71 ⛵88 🧙94 = 451 · 🔥12',
+  shareText: '☕ Night #24 🍺98 🧚100 👻71 ⛵88 🧙94 = 451 · 🔥12',
 };
 
 /** DERIVED stub (no §10 example exists for /api/leaderboard). */
@@ -150,7 +152,7 @@ export const mockApi: GameApi = {
       scores,
       total,
       tips: Math.round(total * 0.3 * (1 + Math.min(playerState.streak, 30) / 100)),
-      shareText: `☕ Nuit #${mockToday.night} ${scores.map((s, i) => `${emojis[i] ?? '🥤'}${s}`).join(' ')} = ${total} · 🔥${playerState.streak}`,
+      shareText: `☕ Night #${mockToday.night} ${scores.map((s, i) => `${emojis[i] ?? '🥤'}${s}`).join(' ')} = ${total} · 🔥${playerState.streak}`,
     };
   },
 

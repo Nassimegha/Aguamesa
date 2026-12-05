@@ -19,6 +19,17 @@ describe('streak', () => {
     assert.equal(outcome.freezeUsed, false);
   });
 
+  test('playing an OLD night keeps the streak and never moves lastPlayed backwards', () => {
+    const before = playerWith({ streak: 10, bestStreak: 10, lastPlayedDayId: '2026-12-05' });
+    const old = applyStreak(before, '2026-12-02'); // an old post from 3 days ago
+    assert.equal(old.player.streak, 10);
+    assert.equal(old.player.lastPlayedDayId, '2026-12-05');
+    assert.equal(old.streakMilestone, undefined);
+    // ...so the next real night still continues the streak (it used to reset to 1)
+    const next = applyStreak(old.player, '2026-12-06');
+    assert.equal(next.player.streak, 11);
+  });
+
   test('case 1/4: consecutive night continues (+1)', () => {
     const outcome = applyStreak(
       playerWith({ streak: 11, bestStreak: 15, lastPlayedDayId: '2026-11-23' }),

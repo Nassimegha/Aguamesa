@@ -34,6 +34,12 @@ describe('drink', () => {
     assert.equal(parseDrinkProposal('I love !boisson Chocolat'), undefined);
   });
 
+  test('!drink (English) works too, any case', () => {
+    assert.equal(parseDrinkProposal('!drink Midnight Mocha'), 'Midnight Mocha');
+    assert.equal(parseDrinkProposal('!Drink  Kraken Ink Tea '), 'Kraken Ink Tea');
+    assert.equal(parseDrinkProposal('!drink'), undefined);
+  });
+
   test('top score wins, ties break toward the earliest', () => {
     const comments = [
       { id: 'c1', body: '!boisson Thé', score: 5 },

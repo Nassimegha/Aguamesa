@@ -1,86 +1,258 @@
+/* The inline post in the Reddit feed: a warm midnight café card, paper + chalk + amber light,
+   same palette as the game (ui/styles.css). Light and fast: no images, no 3D. */
+:root {
+  --night: #17111f;
+  --night-2: #2a1c2e;
+  --paper: #fbf1dc;
+  --paper-dark: #efe2c2;
+  --ink: #3b2a1e;
+  --accent: #e0703c;
+  --accent-dark: #a94f28;
+  --chalk: #f3ecd0;
+  --chalkboard: #2f3b36;
+  --gold: #e0a93c;
+  --liquid: #e8a23c;
+  --font: "Trebuchet MS", "Segoe UI", sans-serif;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
-    Arial, sans-serif;
-  color: #000000;
 }
 
-.app {
-  display: flex;
+html,
+body {
+  height: 100%;
+  background: var(--night);
+  color: var(--chalk);
+  font-family: var(--font);
+  overflow: hidden;
+}
+
+.splash {
   position: relative;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  height: 100vh;
-  margin: 0;
-  gap: 16px;
-}
-
-.snoo {
-  object-fit: contain;
-  width: 50%;
-  max-width: 250px;
-  margin: 0 auto;
-}
-
-.content {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-}
-
-.title {
-  font-size: 1.5em;
-  font-weight: bold;
-  text-align: center;
-}
-
-.description {
-  font-size: 1em;
-  text-align: center;
-  color: #5c6c74;
-}
-
-.code {
-  background-color: #e5ebee;
-  padding: 2px 4px;
-  border-radius: 4px;
-}
-
-.start-button {
-  background-color: #d93900;
-  color: #ffffff;
-  display: flex;
-  align-items: center;
   justify-content: center;
-  line-height: 1;
-  border: none;
-  padding: 6px 16px;
-  height: 28px;
-  font-size: 1.1em;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
+  gap: 10px;
+  height: 100%;
+  padding: 14px 16px;
+  background: radial-gradient(120% 80% at 50% 0%, var(--night-2), var(--night) 70%);
+  text-align: center;
 }
 
-.footer {
+/* a warm lamp glow behind the glass */
+.splash__glow {
   position: absolute;
-  bottom: 16px;
   left: 50%;
-  transform: translateX(-50%);
+  top: 46%;
+  width: 260px;
+  height: 260px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(255, 176, 90, 0.28), rgba(255, 176, 90, 0) 65%);
+  pointer-events: none;
+}
+
+.splash__head {
+  position: relative;
+}
+
+.splash__night {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--gold);
+}
+
+.splash__title {
+  font-size: clamp(30px, 9vw, 42px);
+  line-height: 1.05;
+  font-weight: 800;
+  color: var(--paper);
+  text-shadow: 0 3px 0 var(--accent-dark), 0 0 22px rgba(224, 112, 60, 0.45);
+}
+
+.splash__tagline {
+  margin-top: 2px;
+  font-size: 14px;
+  opacity: 0.85;
+}
+
+/* --- the glass that fills to the line, on a loop --- */
+.splash__glass {
+  position: relative;
+  height: clamp(86px, 24vh, 150px);
+}
+
+.splash__glass svg {
+  height: 100%;
+  width: auto;
+  overflow: visible;
+}
+
+.splash__liquid {
+  fill: var(--liquid);
+  transform: translateY(150px);
+  animation: fill 3.6s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+}
+
+.splash__foam {
+  fill: #fff4d8;
+  transform: translateY(150px);
+  animation: fill 3.6s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+}
+
+.splash__rim {
+  fill: rgba(255, 255, 255, 0.08);
+  stroke: rgba(255, 244, 220, 0.85);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.splash__line {
+  stroke: #fff;
+  stroke-width: 2.5;
+  stroke-dasharray: 6 5;
+  animation: line 3.6s ease infinite;
+}
+
+.splash__drop {
+  fill: var(--liquid);
+  animation: drop 3.6s ease-in infinite;
+}
+
+@keyframes fill {
+  0%,
+  8% {
+    transform: translateY(150px);
+  }
+  62% {
+    transform: translateY(54px); /* lands right on the line */
+  }
+  90% {
+    transform: translateY(54px);
+  }
+  100% {
+    transform: translateY(150px);
+  }
+}
+
+@keyframes line {
+  0%,
+  60% {
+    stroke: #fff;
+  }
+  66%,
+  86% {
+    stroke: #8cffb0; /* perfect! */
+  }
+  100% {
+    stroke: #fff;
+  }
+}
+
+@keyframes drop {
+  0%,
+  10% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  58% {
+    transform: translateY(40px);
+    opacity: 1;
+  }
+  64%,
+  100% {
+    transform: translateY(46px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash__liquid,
+  .splash__foam {
+    animation: none;
+    transform: translateY(54px);
+  }
+  .splash__line,
+  .splash__drop {
+    animation: none;
+  }
+}
+
+/* --- tonight, on a chalk slate --- */
+.splash__card {
+  position: relative;
   display: flex;
-  gap: 12px;
-  font-size: 0.8em;
-  color: #666666;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  max-width: 380px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--chalkboard);
+  border: 3px solid #5a3a24;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  font-size: 14px;
+  line-height: 1.35;
 }
 
-.docs-link {
+.splash__where {
+  font-weight: 700;
+}
+
+.splash__special {
+  color: #ffd27a;
+}
+
+.splash__drink,
+.splash__me {
+  font-size: 13px;
+  opacity: 0.92;
+}
+
+.splash__me {
+  color: #ffb45a;
+}
+
+.splash__play {
+  position: relative;
+  min-height: 48px;
+  width: 100%;
+  max-width: 380px;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font: 800 17px/1 var(--font);
+  box-shadow: 0 4px 0 var(--accent-dark), 0 10px 22px rgba(224, 112, 60, 0.35);
   cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
 
-.divider {
-  color: rgba(0, 0, 0, 0.1);
+.splash__play:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--accent-dark), 0 6px 14px rgba(224, 112, 60, 0.3);
+}
+
+.splash__fine {
+  position: relative;
+  font-size: 11.5px;
+  opacity: 0.65;
+  max-width: 360px;
+}
+
+/* very short inline frames: keep the essentials */
+@media (max-height: 360px) {
+  .splash__glass,
+  .splash__tagline,
+  .splash__fine {
+    display: none;
+  }
 }

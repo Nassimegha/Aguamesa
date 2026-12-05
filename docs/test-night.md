@@ -25,7 +25,7 @@ fluidité, bug éventuel, capture si possible.
 ## 2. Nuit de test : zéro erreur dans les logs
 
 1. `devvit playtest` sur le subreddit de test, la veille au soir.
-2. Minuit UTC : vérifier que le post « Service de la nuit #N » apparaît
+2. Minuit UTC : vérifier que le post « Night #N at … » apparaît
    seul et épinglé, avec les 5 verres du jour.
 3. Jouer la nuit sur 2 comptes + faire jouer 2 amis (4 joueurs min :
    ligne de la foule, classement, partage, flair).
@@ -39,9 +39,9 @@ fluidité, bug éventuel, capture si possible.
 
 - [ ] Créer r/LastDropGame (ou le nom choisi), public.
 - [ ] Description + bannière de P2 en place.
-- [ ] Installer l'app dessus, menu mod visible (« Publier la nuit
-      maintenant », « Choisir la boisson du jour »).
+- [ ] Installer l'app dessus, menu mod visible (« Aguamesa: publish tonight's night »,
+      « Aguamesa: pick tomorrow's drink »).
 - [ ] Publier une nuit via le menu, la jouer de bout en bout sur
       téléphone, vérifier post + commentaire + flair.
-- [ ] Épingler les règles : 1 essai/jour, `!boisson <idée>` pour proposer
+- [ ] Épingler les règles : 1 essai/jour, `!drink <idée>` pour proposer
       la boisson du lendemain.

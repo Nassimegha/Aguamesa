@@ -6,7 +6,7 @@ The video shows the game. Playing it shows the feel: the pour, the last drops af
 
 ## The 2-minute path (on a phone, in the Reddit app)
 
-1. **Open the nightly post.** The first time, a 4-card **How it works** tour opens by itself. It can be reopened from the home screen at any time.
+1. **Open the nightly post.** In the feed, its card already shows tonight: the night number and place, the week's special, the drink of the day and your streak. The first time, a 4-card **How it works** tour opens by itself. It can be reopened from the home screen at any time.
 2. **Tap "Try a practice pour"** on the last card. An animated hand shows the gesture on the first glass. This is Free Play: it doesn't use your one real try.
 3. **Play Tonight's Shift** from the home screen. That is the real game: 5 glasses, scored by the server, your 🔥 streak and the leaderboard. When the night ends you see:
    - your total;
@@ -26,7 +26,7 @@ You are never locked out: after Tonight's Shift, Free Play and Levels stay open 
 |---|---|
 | **Delightful UX** | The pour itself (last drops after release), customer reactions, the twists (spinning glass, tilting deck, steam, hidden line, layered cocktails), the tutorial hand. |
 | **Polish** | Six hand-built 3D bars, 180 animated customers, the bar that grows with your level, phone-first framing. |
-| **Reddit-y** | One shared night per day for the whole subreddit, the crowd line, "beat X%", 1-tap share comment, server flair, drink of the day chosen in the comments (`!boisson`). |
+| **Reddit-y** | One shared night per day for the whole subreddit, the crowd line, "beat X%", 1-tap share comment, server flair, drink of the day chosen in the comments (`!drink your idea`), shown on the splash, the home screen and every chalkboard. |
 | **Daily content** | A new post every midnight by the scheduler; the week has specials: Friday blind (lines hide), Saturday rush (7 glasses), Sunday boss (3-layer cocktail). 🔥 streak with freezes and 3/7/14/30 milestones. |
 
 ## Is the video enough?

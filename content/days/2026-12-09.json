@@ -2,7 +2,7 @@
   "dayId": "2026-12-09",
   "night": 39,
   "location": "chalet",
-  "drinkOfTheDay": "Chocolat aux marshmallows",
+  "drinkOfTheDay": "Marshmallow Hot Chocolate",
   "glasses": [
     { "model": "teacup", "line": 0.68, "flow": 0.9, "twist": "none", "customer": "barista" },
     { "model": "goblet", "line": 0.76, "flow": 1.0, "twist": "ice", "customer": "owl" },

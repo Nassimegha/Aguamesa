@@ -9,7 +9,7 @@
 //     so the game never has an empty day
 //   - publishing is idempotent per day: a second call returns the stored
 //     post id without creating another post
-import type { DailyService } from '../shared/types';
+import type { DailyService, LocationId } from '../shared/types';
 import { getDay } from './content';
 import { addDays } from './dates';
 import { fallbackDay } from './fallback';
@@ -19,8 +19,26 @@ export { fallbackDay, fallbackNight } from './fallback';
 import { dayDrinkKey, pickedDrinkForPost } from './drink';
 import type { Store } from './redis';
 
-export function nightPostTitle(night: number): string {
-  return `Service de la nuit #${night}`;
+const PLACE_NAMES: Record<LocationId, string> = {
+  cafe: 'the Midnight Café',
+  beach: 'the Beach Bar',
+  chalet: 'the Mountain Chalet',
+  fair: 'the Funfair',
+  pirate: 'the Pirate Ship',
+  castle: 'the Haunted Castle',
+};
+
+const SPECIAL_TAGS: Record<NonNullable<DailyService['special']>, string> = {
+  blind_friday: ' · Blind Friday',
+  saturday_rush: ' · Saturday Rush',
+  sunday_boss: ' · Sunday Boss',
+};
+
+/** `Night #37 at the Midnight Café · Saturday Rush` (English: the feed, the judges, everyone). */
+export function nightPostTitle(night: number, location?: LocationId, special?: DailyService['special']): string {
+  const where = location ? ` at ${PLACE_NAMES[location]}` : '';
+  const tag = special ? SPECIAL_TAGS[special] : '';
+  return `Night #${night}${where}${tag} · one pour each, stop on the line`;
 }
 
 export function nightPostKey(dayId: string): string {
@@ -34,6 +52,10 @@ export type NightPoster = {
     title: string;
     dayId: string;
     night: number;
+    /** Pinned in postData too, so the inline splash paints tonight with no request. */
+    location?: LocationId;
+    special?: DailyService['special'];
+    glasses?: number;
   }): Promise<{ postId: string }>;
 };
 
@@ -80,9 +102,12 @@ export async function publishNight(
   try {
     const posted = await poster.submitNightPost({
       subredditName,
-      title: nightPostTitle(day.night),
+      title: nightPostTitle(day.night, day.location, day.special),
       dayId: day.dayId,
       night: day.night,
+      location: day.location,
+      ...(day.special ? { special: day.special } : {}),
+      glasses: day.glasses.length,
     });
     postId = posted.postId;
   } catch (error) {

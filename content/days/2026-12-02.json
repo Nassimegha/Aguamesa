@@ -2,7 +2,7 @@
   "dayId": "2026-12-02",
   "night": 32,
   "location": "beach",
-  "drinkOfTheDay": "Jus de coco glacé",
+  "drinkOfTheDay": "Iced Coconut Water",
   "glasses": [
     { "model": "coconut", "line": 0.68, "flow": 1.0, "twist": "none", "customer": "sailor" },
     { "model": "pint", "line": 0.74, "flow": 1.1, "twist": "ice", "customer": "giant" },

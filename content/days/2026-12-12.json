@@ -3,7 +3,7 @@
   "night": 42,
   "location": "castle",
   "special": "saturday_rush",
-  "drinkOfTheDay": "Hydromel hanté",
+  "drinkOfTheDay": "Haunted Honey Brew",
   "glasses": [
     { "model": "goblet", "line": 0.78, "flow": 1.1, "twist": "steam", "customer": "ghost" },
     { "model": "pint", "line": 0.8, "flow": 1.1, "twist": "tilt", "customer": "pirate" },

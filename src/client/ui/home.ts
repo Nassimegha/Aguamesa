@@ -21,7 +21,13 @@ export interface HomeActions {
 export interface HomeOptions {
   /** Where tonight's real shift takes place, e.g. "Haunted Castle". */
   shiftPlace?: string;
+  /** The week's special tonight, in words ("Blind Friday: lines vanish…"). */
+  special?: string | undefined;
+  /** The community's drink of the day (from `!drink` comments). */
+  drink?: string | undefined;
 }
+
+const escHtml = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 export function showHome(player: PlayerState, actions: HomeActions, options: HomeOptions = {}): Screen {
   const done = player.playedToday.length > 0 && player.playedToday.every(Boolean);
@@ -40,6 +46,12 @@ export function showHome(player: PlayerState, actions: HomeActions, options: Hom
         done
           ? 'Shift served! The next one opens at midnight (UTC).'
           : `${where}1 try per night · grows your 🔥 streak · counts for the leaderboard`
+      }</div>
+      ${options.special ? `<div class="home__special">${escHtml(options.special)}</div>` : ''}
+      <div class="home__drink">${
+        options.drink
+          ? `🍹 Drink of the day: <b>${escHtml(options.drink)}</b><br><span>Pick tomorrow's: comment <code>!drink your idea</code></span>`
+          : `🍹 Suggest tomorrow's drink: comment <code>!drink your idea</code> under the post`
       }</div>
       <button class="btn home__free" data-carte>🎮 Free Play <span>· unlimited, 5 places</span></button>
       <button class="btn home__levels" data-levels>⭐ Levels</button>

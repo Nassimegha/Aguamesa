@@ -1,30 +1,50 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <link rel="stylesheet" type="text/css" href="splash.css" />
     <meta charset="UTF-8" />
     <meta
       name="viewport"
       content="initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, width=device-width, height=device-height, user-scalable=0"
     />
-    <title>devvit</title>
+    <title>Aguamesa</title>
+    <link rel="stylesheet" type="text/css" href="splash.css" />
   </head>
-  <body class="app">
-    <img class="snoo" src="/snoo.png" alt="Snoo" />
-    <div class="content">
-      <h1 class="title" id="title"></h1>
-      <p class="description">Edit <span class="code">src/client/splash.ts</span> to get started.</p>
-    </div>
-    <div>
-      <button class="start-button" id="start-button">Start</button>
-    </div>
-    <footer class="footer">
-      <div class="docs-link" tabindex="0" id="docs-link">Docs</div>
-      <span class="divider">|</span>
-      <div class="docs-link" tabindex="0" id="playtest-link">r/Devvit</div>
-      <span class="divider">|</span>
-      <div class="docs-link" tabindex="0" id="discord-link">Discord</div>
-    </footer>
-    <script type="module" src="splash.ts" defer></script>
+  <body>
+    <main class="splash" id="splash">
+      <div class="splash__glow" aria-hidden="true"></div>
+
+      <header class="splash__head">
+        <p class="splash__night" id="night">Tonight's shift</p>
+        <h1 class="splash__title">Aguamesa</h1>
+        <p class="splash__tagline">Hold to pour. Let go on the line.</p>
+      </header>
+
+      <!-- A glass that fills up to the line, on loop: the whole game in one look. -->
+      <div class="splash__glass" aria-hidden="true">
+        <svg viewBox="0 0 120 150" width="120" height="150">
+          <defs>
+            <clipPath id="inside"><path d="M24 18 L96 18 L88 136 Q60 144 32 136 Z" /></clipPath>
+          </defs>
+          <g clip-path="url(#inside)">
+            <rect class="splash__liquid" x="0" y="0" width="120" height="150" />
+            <rect class="splash__foam" x="0" y="0" width="120" height="7" />
+          </g>
+          <line class="splash__line" x1="18" y1="54" x2="102" y2="54" />
+          <path class="splash__rim" d="M24 18 L96 18 L88 136 Q60 144 32 136 Z" />
+          <circle class="splash__drop" cx="60" cy="6" r="3.2" />
+        </svg>
+      </div>
+
+      <section class="splash__card" id="card">
+        <div class="splash__where" id="where">5 strange customers · 5 tricky glasses</div>
+        <div class="splash__special" id="special" hidden></div>
+        <div class="splash__drink" id="drink" hidden></div>
+        <div class="splash__me" id="me" hidden></div>
+      </section>
+
+      <button class="splash__play" id="play" type="button">Pour tonight's glasses</button>
+      <p class="splash__fine" id="fine">One try per night · same night for everyone · new post at midnight UTC</p>
+    </main>
+    <script type="module" src="splash.ts"></script>
   </body>
 </html>
