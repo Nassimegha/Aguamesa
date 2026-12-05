@@ -38,7 +38,16 @@ export function customerInfo(id: string): CustomerInfo | undefined {
  * tall ones behind the bar on the back-bar floor, small ones ON the counter beside the glass,
  * floaters hovering behind the counter. All on the left of the glass, so it stays visible.
  */
-export function spotFor(size: CustomerSize): THREE.Vector3 {
+export function spotFor(size: CustomerSize, layout: 'portrait' | 'landscape' = 'landscape'): THREE.Vector3 {
+  if (layout === 'portrait') {
+    // Phones: the customer faces you right behind the glass (bartender's view), so a narrow
+    // screen shows customer, glass and chalkboard together. Small ones sit on the counter
+    // just beside the glass, still inside the frame.
+    // Offset to the left of the glass, so the fill line reads against the wall, not a body.
+    if (size === 'small') return new THREE.Vector3(0.17, 0.0, 0.08);
+    if (size === 'floater') return new THREE.Vector3(0.17, -0.08, 0.56);
+    return new THREE.Vector3(0.18, -0.34, 0.6);
+  }
   if (size === 'small') return new THREE.Vector3(0.22, 0.0, 0.05);
   // z ≈ 0.58: in front of the back-wall props (shelves, fireplace, barrels) of every location
   if (size === 'floater') return new THREE.Vector3(0.3, -0.1, 0.56);

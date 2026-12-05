@@ -65,6 +65,8 @@ const LOCATION_INFO: Record<LocationId, { name: string; blurb: string; specials:
 const canvas = document.getElementById('bg') as HTMLCanvasElement;
 const game = createScene(canvas);
 game.start();
+// Local dev only: lets the browser console / Playwright inspect the 3D scene (framing work).
+if (isLocal) Object.assign(window, { __aguamesa: { game, THREE } });
 
 let activeScreen: Screen | null = null;
 let player: PlayerState | null = null;
@@ -148,18 +150,35 @@ function openUrl(url: string): void {
     .catch((err: unknown) => console.error('[aguamesa] navigateTo:', err));
 }
 
-/** Cadrage portrait : comptoir en bas, verre au centre, client derrière, bien visible. */
+/**
+ * Counter framing.
+ * - Portrait (phones, the main target): a bartender's view. The customer stands right
+ *   BEHIND the glass, facing you; the glass sits low in the middle, in reach of the thumb;
+ *   the chalkboard stays whole at the top right. The field of view is computed from the
+ *   screen's aspect ratio so the back bar (≈ 1 m wide) fits every phone, narrow or wide.
+ * - Landscape (desktop): customer beside the glass, as the decor was built.
+ */
+const PORTRAIT_TARGET = new THREE.Vector3(-0.03, 0.2, 0.5);
+const LANDSCAPE_TARGET = new THREE.Vector3(0.08, 0.12, 0.3);
+const isPortrait = (): boolean => game.camera.aspect < 1;
+
+function cameraTarget(): THREE.Vector3 {
+  return (isPortrait() ? PORTRAIT_TARGET : LANDSCAPE_TARGET).clone();
+}
+
 function frameGameplayCamera(): void {
-  const portrait = game.camera.aspect < 1;
-  game.camera.fov = portrait ? 62 : 45;
-  game.camera.updateProjectionMatrix();
-  if (portrait) {
-    game.camera.position.set(0, 0.38, -0.92);
-    game.camera.lookAt(0.02, 0.1, 0.4);
+  const cam = game.camera;
+  if (isPortrait()) {
+    // Half-width of the view at the back wall (≈ 1.6 m away) ≈ 0.5 m.
+    const halfWidthTan = 0.33;
+    cam.fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(2 * Math.atan(halfWidthTan / cam.aspect)), 50, 76);
+    cam.position.set(-0.03, 0.4, -0.78);
   } else {
-    game.camera.position.set(0, 0.3, -0.5);
-    game.camera.lookAt(0.08, 0.12, 0.3);
+    cam.fov = 45;
+    cam.position.set(0, 0.3, -0.5);
   }
+  cam.updateProjectionMatrix();
+  cam.lookAt(cameraTarget());
 }
 
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -227,7 +246,7 @@ function createCounter(loc: LoadedLocation): Counter {
       active?.dispose();
       active = null;
       bx = by = -1;
-      spawnCustomer(game, info.id, spotFor(info.size))
+      spawnCustomer(game, info.id, spotFor(info.size, isPortrait() ? 'portrait' : 'landscape'))
         .then((c) => {
           if (t !== token) c.dispose();
           else active = c;
@@ -592,7 +611,7 @@ async function visitLocation(id: LocationId): Promise<void> {
 
   // Caméra libre mais bornée : on tourne autour du comptoir sans sortir du décor.
   const controls = new OrbitControls(game.camera, canvas);
-  controls.target.set(0.02, 0.12, 0.4);
+  controls.target.copy(cameraTarget());
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.enablePan = false;
