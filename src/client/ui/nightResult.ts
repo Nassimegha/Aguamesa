@@ -9,11 +9,17 @@ import { createStreakWidget } from './streak';
 import type { NightSummary } from '../../shared/types';
 
 export interface NightResultActions {
-  onShare(): void;
+  /** Posts the share comment; resolves with its URL (the button shows the state). */
+  onShare(): Promise<{ commentUrl: string }>;
+  /** Opens the posted comment (Reddit navigateTo). */
+  onOpenComment?(url: string): void;
   onClose(): void;
   /** Keep playing after the real shift: Free Play (unlimited, not counted). */
   onPlayMore?(): void;
 }
+
+const escapeHtml = (s: string): string =>
+  s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 function scoreClass(score: number): string {
   if (score === 0) return 'score-chip--overflow';
@@ -29,11 +35,13 @@ function chips(scores: number[]): string {
 }
 
 export function showNightResult(summary: NightSummary, actions: NightResultActions): Screen {
+  // 5 glasses on a normal night, 7 on Saturday rush: the maximum follows the night.
+  const max = summary.scores.length * 100;
   const screen = mountScreen(
     `
     ${header("Tonight's Shift", actions.onClose)}
     <div class="card night-result">
-      <div class="night-result__total">${summary.total}<span>/500</span></div>
+      <div class="night-result__total">${summary.total}<span>/${max}</span></div>
       <div class="score-row">${chips(summary.scores)}</div>
       <div class="night-result__stats">
         <div>💰 <b>${summary.tips}</b> tips</div>
@@ -41,7 +49,8 @@ export function showNightResult(summary: NightSummary, actions: NightResultActio
         <div>🏅 Rank <b>#${summary.rank}</b></div>
       </div>
       ${summary.freezeUsed ? '<div class="night-result__note">🧊 A streak freeze saved last night.</div>' : ''}
-      <button class="btn btn--primary night-result__share" data-share>Share</button>
+      <div class="night-result__sharetext">${escapeHtml(summary.shareText)}</div>
+      <button class="btn btn--primary night-result__share" data-share>💬 Share in the comments</button>
       ${
         actions.onPlayMore
           ? `<button class="btn night-result__more" data-more>🎮 Keep playing · Free Play</button>
@@ -64,7 +73,34 @@ export function showNightResult(summary: NightSummary, actions: NightResultActio
     setTimeout(() => streakWidget.playFreezeUsed(), 1200);
   }
 
-  screen.el.querySelector('[data-share]')?.addEventListener('click', actions.onShare);
+  const shareBtn = screen.el.querySelector<HTMLButtonElement>('[data-share]')!;
+  let commentUrl: string | null = null;
+  let busy = false;
+  shareBtn.addEventListener('click', () => {
+    if (busy) return;
+    if (commentUrl) {
+      actions.onOpenComment?.(commentUrl);
+      return;
+    }
+    busy = true;
+    shareBtn.disabled = true;
+    shareBtn.textContent = 'Posting…';
+    actions
+      .onShare()
+      .then((res) => {
+        commentUrl = res.commentUrl;
+        shareBtn.classList.add('night-result__share--done');
+        shareBtn.textContent = actions.onOpenComment ? '✓ Shared · View my comment' : '✓ Shared in the comments';
+      })
+      .catch((err: unknown) => {
+        console.error('[aguamesa] share:', err);
+        shareBtn.textContent = "Couldn't post · Tap to retry";
+      })
+      .finally(() => {
+        busy = false;
+        shareBtn.disabled = false;
+      });
+  });
   if (actions.onPlayMore) screen.el.querySelector('[data-more]')?.addEventListener('click', actions.onPlayMore);
   bindBack(screen, actions.onClose);
 

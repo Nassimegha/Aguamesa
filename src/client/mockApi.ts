@@ -23,13 +23,14 @@ import type {
   LeaderboardRow,
   NightSummary,
   PlayerState,
-  PourRequest,
   PourResult,
 } from '../shared/types';
+import { pourSequence } from '../shared/pour';
 import type {
   GameApi,
   InitResponse,
   LevelCompleteResponse,
+  PourRequestWithHolds,
   ShareResponse,
 } from './api';
 
@@ -110,6 +111,8 @@ const playerState: PlayerState = {
   decor: [...mockPlayer.decor],
   playedToday: [...mockPlayer.playedToday],
 };
+/** Local pours of tonight's glasses (resets on reload). */
+const localPours = new Map<number, PourResult>();
 
 export const mockApi: GameApi = {
   init: async (): Promise<InitResponse> => ({
@@ -117,21 +120,39 @@ export const mockApi: GameApi = {
     today: mockToday,
   }),
 
-  pour: async (request: PourRequest): Promise<PourResult> => {
-    // Stub: always the §10.2 example. Mark the glass played locally so
-    // the UI can show it; the server-side one-try rule is Task 2.
-    const played = playerState.playedToday[request.glassIndex];
-    if (played !== undefined) {
-      playerState.playedToday[request.glassIndex] = true;
-    }
-    void request; // holdMs is ignored in Task 1 — see header comment.
-    return { ...mockPourResult };
+  pour: async (request: PourRequestWithHolds): Promise<PourResult> => {
+    // Scored for real with shared/pour.ts (same presses as the server), so
+    // local play shows true numbers; crowd numbers stay the §10.2 example.
+    const spec = mockToday.glasses[request.glassIndex];
+    if (spec === undefined) return { ...mockPourResult };
+    const stored = localPours.get(request.glassIndex);
+    if (stored) return { ...stored }; // one try per glass, like the server
+    const detail = pourSequence(spec, request.holds ?? [request.holdMs]);
+    const result: PourResult = {
+      ...mockPourResult,
+      score: detail.score,
+      level: Math.min(detail.level, 1),
+      overflow: detail.overflow,
+    };
+    localPours.set(request.glassIndex, result);
+    playerState.playedToday[request.glassIndex] = true;
+    return { ...result };
   },
 
-  finishNight: async (dayId: string): Promise<NightSummary> => ({
-    ...mockNightSummary,
-    dayId,
-  }),
+  finishNight: async (dayId: string): Promise<NightSummary> => {
+    if (localPours.size < mockToday.glasses.length) return { ...mockNightSummary, dayId };
+    const scores = mockToday.glasses.map((_, i) => localPours.get(i)?.score ?? 0);
+    const total = scores.reduce((a, b) => a + b, 0);
+    const emojis = ['🍺', '🧚', '👻', '⛵', '🧙'];
+    return {
+      ...mockNightSummary,
+      dayId,
+      scores,
+      total,
+      tips: Math.round(total * 0.3 * (1 + Math.min(playerState.streak, 30) / 100)),
+      shareText: `☕ Nuit #${mockToday.night} ${scores.map((s, i) => `${emojis[i] ?? '🥤'}${s}`).join(' ')} = ${total} · 🔥${playerState.streak}`,
+    };
+  },
 
   share: async (): Promise<ShareResponse> => ({ ...mockShareResponse }),
 

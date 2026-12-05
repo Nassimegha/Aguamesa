@@ -120,7 +120,10 @@ async function main(): Promise<void> {
   }
   if (uiScreen === 'night') {
     showNightResult(MOCK_NIGHT, {
-      onShare: () => console.log('✅ onShare', MOCK_NIGHT.shareText),
+      onShare: async () => {
+        console.log('✅ onShare', MOCK_NIGHT.shareText);
+        return { commentUrl: 'https://www.reddit.com/r/aguamesa_dev/' };
+      },
       onClose: () => console.log('✅ onClose'),
     });
     return;

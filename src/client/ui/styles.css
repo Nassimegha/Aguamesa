@@ -326,6 +326,28 @@
   width: 100%;
 }
 
+/* The exact comment Share will post, written in chalk on a mini slate. */
+.night-result__sharetext {
+  margin: 4px 0 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--chalkboard);
+  color: var(--chalk);
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: center;
+  word-break: break-word;
+}
+
+.night-result__share--done {
+  background: #3f7d5c;
+  color: #fff;
+}
+
+.night-result__share:disabled {
+  opacity: 0.75;
+}
+
 .night-result__more {
   width: 100%;
   margin-top: 10px;

@@ -29,6 +29,7 @@ import { playNight, playRound } from './game/round';
 import { playLevel } from './game/levelPlayer';
 import { levelIds, loadLevel } from './game/levels';
 import { createGameAudio } from './game/audio';
+import { glassScreenPoint, showTutorialIfFirstTime, type Tutorial } from './game/tutorial';
 import type { DailyService, GlassSpec, Level, PlayerState } from '../shared/types';
 
 const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
@@ -104,10 +105,7 @@ function showFatalLoadError(
   const retry = options.retry;
   const message = err instanceof Error && err.message ? err.message : String(err);
   activeScreen = showLoadError(title, message, {
-    onHome: () => {
-      closeScreen();
-      boot().catch((bootErr: unknown) => console.error('[aguamesa] boot:', bootErr));
-    },
+    onHome: () => goHome(),
     ...(retry
       ? {
           onRetry: () => {
@@ -128,6 +126,26 @@ function showFatalLoadError(
         }
       : {}),
   });
+}
+
+/**
+ * Back to the home screen. If the server can't be reached (init fails), show a
+ * message with "Try Again" instead of a black screen.
+ */
+function goHome(): void {
+  closeScreen();
+  boot().catch((err: unknown) => showFatalLoadError("Couldn't reach the café", err, { retry: () => goHome() }));
+}
+
+/** Opens a Reddit URL (the shared comment) inside the app; a new tab in local dev. */
+function openUrl(url: string): void {
+  if (isLocal) {
+    window.open(url, '_blank', 'noopener');
+    return;
+  }
+  import('@devvit/web/client')
+    .then((m) => m.navigateTo(url))
+    .catch((err: unknown) => console.error('[aguamesa] navigateTo:', err));
 }
 
 /** Cadrage portrait : comptoir en bas, verre au centre, client derrière, bien visible. */
@@ -280,6 +298,8 @@ async function openCafe(
   loc.setChalkboard({ night: options.chalkNight, streak, specials: LOCATION_INFO[location].specials });
   const counter = createCounter(loc);
   let current: CustomerInfo | null = null;
+  let tutorial: Tutorial | null = null;
+  let tutorialShown = false;
 
   return {
     loc,
@@ -292,6 +312,21 @@ async function openCafe(
       // Le premier client remarque la série (00 §1), les suivants disent leur réplique.
       const talk = index === 0 ? streakLine(streak) : null;
       counter.say(current.name, talk ?? current.line);
+      // First time ever (or ?tutorial=1): the animated hand shows "hold to pour" on the first
+      // glass. It points at the glass once it is on the counter, and leaves on the first press.
+      if (!tutorialShown) {
+        tutorialShown = true;
+        tutorial = showTutorialIfFirstTime({
+          inputElement: canvas,
+          anchor: () => {
+            const g = stage.current?.glass;
+            if (g) return glassScreenPoint(g, game.camera, canvas);
+            const r = canvas.getBoundingClientRect();
+            return { x: r.left + r.width / 2, y: r.top + r.height * 0.6 };
+          },
+          force: new URLSearchParams(window.location.search).has('tutorial'),
+        });
+      }
     },
     onPourEnd(_index, outcome) {
       counter.react(outcome);
@@ -299,6 +334,7 @@ async function openCafe(
       if (current) counter.say(current.name, REACTION(outcome), 2.2);
     },
     close() {
+      tutorial?.dismiss();
       counter.dispose();
       hud.dispose();
       stage.clear();
@@ -319,38 +355,54 @@ async function playTonight(night: DailyService): Promise<void> {
     tips: true,
     seed: night.dayId,
   });
-  await playNight({
-    today: night,
-    api: gameApi,
-    // Un seul essai par jour (00 §1) : les verres déjà versés sont sautés.
-    playedToday: player?.playedToday ?? [],
-    playGlass: s.stage.playGlass,
-    events: {
-      onGlassStart: s.onGlassStart,
-      onPourEnd: s.onPourEnd,
-      onServerResult: (index, result) => {
-        s.stage.showCrowd(index, result);
-        s.hud.showServer(result);
+  let ended = false;
+  try {
+    await playNight({
+      today: night,
+      api: gameApi,
+      // Un seul essai par jour (00 §1) : les verres déjà versés sont sautés.
+      playedToday: player?.playedToday ?? [],
+      playGlass: s.stage.playGlass,
+      events: {
+        onGlassStart: s.onGlassStart,
+        onPourEnd: s.onPourEnd,
+        onServerResult: (index, result) => {
+          s.stage.showCrowd(index, result);
+          s.hud.showServer(result);
+        },
+        onGlassSkipped: (index) => console.log(`[aguamesa] glass ${index + 1} already played today`),
+        onError: (err) => console.error('[aguamesa] night:', err),
+        onNightEnd: (summary) => {
+          ended = true;
+          s.close();
+          closeScreen();
+          activeScreen = showNightResult(summary, {
+            onShare: () => gameApi.share(summary.dayId),
+            onOpenComment: (url) => openUrl(url),
+            onClose: () => goHome(),
+            // jamais bloqué jusqu'au lendemain : on continue en Free Play
+            onPlayMore: () => openMap(),
+          });
+        },
       },
-      onGlassSkipped: (index) => console.log(`[aguamesa] glass ${index + 1} already played today`),
-      onError: (err) => console.error('[aguamesa] night:', err),
-      onNightEnd: (summary) => {
-        s.close();
-        closeScreen();
-        activeScreen = showNightResult(summary, {
-          onShare: () => {
-            void gameApi.share(summary.dayId).catch((err: unknown) => console.error('share:', err));
-          },
-          onClose: () => {
-            closeScreen();
-            void boot();
-          },
-          // jamais bloqué jusqu'au lendemain : on continue en Free Play
-          onPlayMore: () => openMap(),
-        });
+    });
+  } catch (err: unknown) {
+    // The night summary failed even after retries (network, server). Never leave the player
+    // stuck at the counter: the pours already sent are saved server-side, so "Try Again"
+    // reopens the night, skips them and asks for the summary again.
+    if (!ended) s.close();
+    showFatalLoadError("Your shift couldn't be saved yet", err, {
+      retry: async () => {
+        await boot();
+        const latest = today;
+        if (latest) {
+          closeScreen();
+          await fadeOut();
+          await playTonight(latest);
+        }
       },
-    },
-  });
+    });
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -401,7 +453,7 @@ async function playFreePlay(location: LocationId): Promise<void> {
         void fadeOut().then(() => playFreePlay(location).catch((err: unknown) => console.error('[aguamesa] free play:', err)));
       },
       onMap: () => openMap(),
-      onHome: () => void boot(),
+      onHome: () => goHome(),
     },
   );
 }
@@ -450,7 +502,7 @@ async function openLevelSelect(location: LocationId = 'cafe'): Promise<void> {
       onTab: (loc) => {
         if (isLocation(loc)) void openLevelSelect(loc);
       },
-      onClose: () => void boot(),
+      onClose: () => goHome(),
     },
     LEVEL_LOCATIONS.map((l) => ({ id: l, label: LOCATION_INFO[l].name, active: l === location })),
   );
@@ -666,7 +718,7 @@ function openMap(): void {
     backBtn.addEventListener('click', () => {
       map.dispose();
       backBtn?.remove();
-      void boot();
+      goHome();
     });
     document.body.appendChild(backBtn);
   }).catch((err: unknown) => {
@@ -718,17 +770,19 @@ async function boot(): Promise<void> {
     onCarte: () => openMap(),
     onClassement: () => {
       closeScreen();
-      void gameApi.leaderboard('day').then((day) => {
-        void gameApi.leaderboard('all').then((all) => {
-          activeScreen = showLeaderboard({ day, all, currentUsername: me.username }, { onClose: () => void boot() });
-        });
-      });
+      Promise.all([gameApi.leaderboard('day'), gameApi.leaderboard('all')])
+        .then(([day, all]) => {
+          activeScreen = showLeaderboard({ day, all, currentUsername: me.username }, { onClose: () => goHome() });
+        })
+        .catch((err: unknown) =>
+          showFatalLoadError("The leaderboard didn't load", err, { retry: () => goHome() }),
+        );
     },
     onEtagere: () => {
       closeScreen();
-      activeScreen = showShelf(me.collection, { onClose: () => void boot() });
+      activeScreen = showShelf(me.collection, { onClose: () => goHome() });
     },
   }, { shiftPlace: LOCATION_INFO[night.location].name });
 }
 
-boot().catch((err: unknown) => console.error('[aguamesa] boot:', err));
+goHome();
