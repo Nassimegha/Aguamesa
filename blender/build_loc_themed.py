@@ -412,15 +412,16 @@ def beach_dressing():
     for k, x in enumerate((-0.5, -0.43)):
         sphere(f"CabCoconut{k}", 0.034, (x, y, tz + 0.034), "coconut")
     cyl("CabStraw", 0.003, 0.1, (-0.5, y + 0.01, tz + 0.08), "surf_stripe", rot=(0.3, 0, 0), verts=6)
-    for k in range(3):
-        sphere(f"CabShell{k}", 0.02, (-0.3 + k * 0.05, y + 0.04, tz + 0.008), "shell_pink", scale=(1.2, 1, 0.45), seg=10, rings=6)
+    for k in range(3):  # shells along the front edge
+        sphere(f"CabShell{k}", 0.018, (-0.47 + k * 0.05, y + 0.09, tz + 0.008), "shell_pink", scale=(1.2, 1, 0.45), seg=10, rings=6)
     net_with_floats(-0.52, -0.13, 0.8, 1.3)
-    with tier(2):
-        plant("T2Cactus", -0.18, -0.76, tz, pot="pot_terracotta", kind="cactus")
-        sphere("T2Pineapple", 0.04, (-0.36, -0.22, 0.05), "pineapple", scale=(1, 1, 1.3), seg=12, rings=8)
+    with tier(2):  # on the back cabinet: the counter in front of the glass stays clear
+        plant("T2Cactus", -0.17, -0.76, tz, pot="pot_terracotta", kind="cactus")
+        px, py, pz = -0.3, -0.78, tz
+        sphere("T2Pineapple", 0.038, (px, py, pz + 0.045), "pineapple", scale=(1, 1, 1.3), seg=12, rings=8)
         for k in range(6):
             a = k / 6 * math.tau
-            cone(f"T2PineLeaf{k}", 0.012, 0.0, 0.07, (-0.36 + math.cos(a) * 0.012, -0.22 + math.sin(a) * 0.012, 0.13), "leaf",
+            cone(f"T2PineLeaf{k}", 0.012, 0.0, 0.07, (px + math.cos(a) * 0.012, py + math.sin(a) * 0.012, pz + 0.12), "leaf",
                  rot=(math.cos(a) * 0.4, math.sin(a) * 0.4, 0), verts=4)
     with tier(3):
         mirror("T3Mirror", -0.3, 1.05, 0.085, 0.085, frame="gold_frame", y=-0.85)
@@ -428,9 +429,9 @@ def beach_dressing():
             a = k / 10 * math.tau
             sphere(f"T3MirrorShell{k}", 0.014, (-0.3 + math.cos(a) * 0.1, -0.83, 1.05 + math.sin(a) * 0.1), "shell_pink",
                    scale=(1.2, 0.5, 1), seg=8, rings=5)
-        picture("T3Photo", -0.45, tz + 0.055, 0.09, 0.07, "sea", frame="frame_wood", y=-0.74)
-    with tier(4):
-        crab("T4Crab", -0.16, -0.1, 0.0, s=1.2)
+        picture("T3Photo", -0.42, tz + 0.055, 0.09, 0.07, "sea", frame="frame_wood", y=-0.82)
+    with tier(4):  # back right of the counter, clear of the glass
+        crab("T4Crab", -0.26, -0.28, 0.0, s=1.25)
     with tier(5):
         neon("T5Neon", -0.15, 0.09, 0.08, "sun", "neon_amber", y=-0.585)
         string_lights("T5Lights", -0.62, 0.62, 1.22, 0.09, -0.72, ("fairy_pink", "fairy_teal", "fairy_warm"), n=13)
@@ -445,16 +446,16 @@ def chalet_dressing():
     cyl("Kettle", 0.045, 0.07, (-0.22, y, tz + 0.035), "hoop", verts=14)
     sphere("KettleLid", 0.04, (-0.22, y, tz + 0.07), "hoop", scale=(1, 1, 0.5), seg=12, rings=6)
     tube("KettleSpout", (-0.18, y, tz + 0.04), (-0.15, y, tz + 0.07), 0.007, "hoop")
-    with tier(2):
-        plant("T2Pine", -0.36, -0.22, 0.0, pot="pot_white", kind="pine", s=1.1)
-        cyl("T2Cocoa", 0.03, 0.07, (-0.14, y, tz + 0.035), "wool_red", verts=14)
-        sphere("T2Mallow", 0.012, (-0.14, y, tz + 0.075), "snow", seg=8, rings=6)
+    with tier(2):  # on the back cabinet
+        plant("T2Pine", -0.31, y, tz, pot="pot_white", kind="pine", s=0.95)
+        cyl("T2Cocoa", 0.03, 0.07, (-0.13, y, tz + 0.035), "wool_red", verts=14)
+        sphere("T2Mallow", 0.012, (-0.13, y, tz + 0.075), "snow", seg=8, rings=6)
     with tier(3):
-        picture("T3Photo", -0.42, tz + 0.06, 0.1, 0.075, "mountain", frame="pine", y=-0.64)
+        picture("T3Photo", -0.43, tz + 0.1, 0.1, 0.075, "mountain", frame="pine", y=-0.72)
         wall_clock("T3Clock", -0.05, 1.0, 0.055, rim="pine", y=-0.79)
     with tier(4):
-        box("T4Cushion", (0.19, 0.14, 0.035), (-0.17, -0.12, 0.0175), "cushion_red", bevel=0.014)
-        cat("T4Cat", -0.16, -0.12, 0.035, fur="fur_orange", dark="fur_orange_dark", belly="fur_cream", sleeping=True, s=1.05)
+        box("T4Cushion", (0.19, 0.14, 0.035), (-0.27, -0.3, 0.0175), "cushion_red", bevel=0.014)
+        cat("T4Cat", -0.26, -0.3, 0.035, fur="fur_orange", dark="fur_orange_dark", belly="fur_cream", sleeping=True, s=1.05)
     with tier(5):
         neon("T5Neon", -0.15, 0.09, 0.08, "snowflake", "neon_cyan", y=-0.545)
         string_lights("T5Lights", -0.62, 0.62, 1.22, 0.09, -0.7, ("fairy_warm",), n=15)
@@ -471,20 +472,21 @@ def fair_dressing():
     torus("TossRing", 0.022, 0.004, (-0.44, y + 0.03, tz + 0.06), "marquee", rot=(0.5, 0, 0))
     for k, (r, c) in enumerate(((0.11, "stripe_red"), (0.08, "stripe_cream"), (0.05, "stripe_red"), (0.022, "stripe_cream"))):
         cyl(f"Target{k}", r, 0.01, (-0.33, -0.9 + k * 0.004, 1.06), c, rot=(math.pi / 2, 0, 0), verts=24)
-    with tier(2):
+    with tier(2):  # on the back cabinet
         cyl("T2Jar", 0.04, 0.11, (-0.2, y, tz + 0.055), "jar_glass", verts=16)
         for k in range(7):
             sphere(f"T2Candy{k}", 0.016, (-0.2 + ((k * 13) % 5 - 2) * 0.012, y + ((k * 7) % 3 - 1) * 0.012, tz + 0.02 + (k // 3) * 0.025),
                    ("candy_pink", "petal_yellow", "balloon_teal")[k % 3], seg=8, rings=6)
-        flower_vase("T2Flowers", -0.36, -0.22, 0.0, vase="stripe_red", petals=("petal_yellow", "candy_pink", "petal_white"))
+        flower_vase("T2Flowers", -0.12, y, tz, vase="stripe_red", petals=("petal_yellow", "candy_pink", "petal_white"))
     with tier(3):
         mirror("T3Mirror", 0.02, 0.98, 0.07, 0.13, frame="gold_frame", y=-0.86)
-        cone("T3TrophyCup", 0.035, 0.015, 0.05, (-0.45, y, tz + 0.07), "trophy", verts=14, rot=(math.pi, 0, 0))
-        cyl("T3TrophyStem", 0.008, 0.035, (-0.45, y, tz + 0.03), "trophy", verts=8)
-        box("T3TrophyBase", (0.05, 0.04, 0.015), (-0.45, y, tz + 0.008), "frame_black")
-        box("T3Ribbon", (0.03, 0.004, 0.06), (-0.45, y + 0.025, tz + 0.04), "ribbon_blue")
-    with tier(4):
-        fishbowl("T4Bowl", -0.17, -0.1, 0.0, s=1.0)
+        tx = -0.3  # the trophy stands between the ring toss and the candy jar
+        cone("T3TrophyCup", 0.035, 0.015, 0.05, (tx, y, tz + 0.07), "trophy", verts=14, rot=(math.pi, 0, 0))
+        cyl("T3TrophyStem", 0.008, 0.035, (tx, y, tz + 0.03), "trophy", verts=8)
+        box("T3TrophyBase", (0.05, 0.04, 0.015), (tx, y, tz + 0.008), "frame_black")
+        box("T3Ribbon", (0.03, 0.004, 0.06), (tx, y + 0.025, tz + 0.04), "ribbon_blue")
+    with tier(4):  # back right of the counter, well apart from the glass (a bowl is glassy too)
+        fishbowl("T4Bowl", -0.27, -0.3, 0.0, s=1.05)
     with tier(5):
         neon("T5Neon", -0.15, 0.09, 0.08, "star", "neon_violet", y=-0.585)
         bunting("T5Bunting", -0.62, 0.62, 1.24, 0.1, -0.72, ("pennant_red", "pennant_yellow", "pennant_teal", "pennant_white"), n=12)
@@ -494,10 +496,10 @@ def pirate_dressing():
     tz = cabinet(-0.56, -0.08, body="hull", top="deck", knob="gold")
     y = -0.76
     for k in range(3):  # rolled sea charts
-        cyl(f"Chart{k}", 0.018, 0.16, (-0.48 + k * 0.02, y + k * 0.03, tz + 0.018 + (k % 2) * 0.03), "parchment",
+        cyl(f"Chart{k}", 0.018, 0.14, (-0.35 + k * 0.02, y + k * 0.03, tz + 0.018 + (k % 2) * 0.03), "parchment",
             rot=(0, math.pi / 2, 0.3 * k), verts=10)
-    cyl("Spyglass", 0.014, 0.18, (-0.25, y + 0.02, tz + 0.016), "brass", rot=(0, math.pi / 2, 0.2), verts=10)
-    cyl("SpyglassEye", 0.02, 0.05, (-0.17, y + 0.035, tz + 0.02), "brass", rot=(0, math.pi / 2, 0.2), verts=10)
+    cyl("Spyglass", 0.014, 0.16, (-0.44, y + 0.1, tz + 0.016), "brass", rot=(0, math.pi / 2, 0.15), verts=10)
+    cyl("SpyglassEye", 0.02, 0.045, (-0.36, y + 0.11, tz + 0.02), "brass", rot=(0, math.pi / 2, 0.15), verts=10)
     for s in (-1, 1):  # crossed oars on the wall gap
         box(f"Oar{s}", (0.025, 0.012, 0.5), (-0.04, -0.88, 1.0), "deck", rot=(0, s * 0.45, 0), bevel=0.004)
     with tier(2):
@@ -505,12 +507,12 @@ def pirate_dressing():
         box("T2ShipHull", (0.06, 0.02, 0.012), (-0.2, y, tz + 0.02), "hull")
         box("T2ShipSail", (0.025, 0.004, 0.035), (-0.2, y, tz + 0.04), "sail")
         cyl("T2ShipStand", 0.02, 0.012, (-0.2, y, tz + 0.006), "deck", verts=10)
-        plant("T2Palm", -0.36, -0.22, 0.0, pot="hull", kind="fern", s=1.05)
+        plant("T2Palm", -0.11, y, tz, pot="hull", kind="fern", s=0.85)
     with tier(3):
-        picture("T3Map", -0.45, tz + 0.06, 0.1, 0.075, "map", frame="deck", y=-0.74)
+        picture("T3Map", -0.48, tz + 0.06, 0.1, 0.075, "map", frame="deck", y=-0.82)
         mirror("T3Mirror", 0.04, 1.32, 0.06, 0.06, frame="gold_frame", y=-0.86)
     with tier(4):
-        parrot("T4Parrot", -0.18, -0.16, 0.0, s=1.0)
+        parrot("T4Parrot", -0.27, -0.3, 0.0, s=1.0)
     with tier(5):
         neon("T5Neon", -0.15, 0.09, 0.08, "anchor", "neon_cyan", y=-0.585)
         string_lights("T5Lights", -0.62, 0.62, 1.22, 0.09, -0.72, ("lantern",), n=9)
@@ -520,30 +522,32 @@ def castle_dressing():
     tz = cabinet(-0.56, -0.08, body="stone_dark", top="oak", knob="hoop")
     y = -0.76
     books("CabBooks", -0.52, y, tz, n=5)
-    sphere("CabSkull", 0.035, (-0.25, y, tz + 0.035), "bone", scale=(1, 1.1, 0.95))
+    sk = -0.23
+    sphere("CabSkull", 0.035, (sk, y, tz + 0.035), "bone", scale=(1, 1.1, 0.95))
     for s in (-1, 1):
-        sphere(f"CabSkullEye{s}", 0.009, (-0.25 + s * 0.014, y + 0.03, tz + 0.04), "iron")
-    cyl("CabSkullCandle", 0.01, 0.05, (-0.25, y, tz + 0.09), "wax", verts=8)
-    sphere("CabSkullFlame", 0.008, (-0.25, y, tz + 0.125), "flame", scale=(1, 1, 1.8), seg=6, rings=4)
+        sphere(f"CabSkullEye{s}", 0.009, (sk + s * 0.014, y + 0.03, tz + 0.04), "iron")
+    cyl("CabSkullCandle", 0.01, 0.05, (sk, y, tz + 0.09), "wax", verts=8)
+    sphere("CabSkullFlame", 0.008, (sk, y, tz + 0.125), "flame", scale=(1, 1, 1.8), seg=6, rings=4)
     for k, x in enumerate((-0.07, 0.42)):  # wall torches in iron sconces
         cone(f"Sconce{k}", 0.03, 0.015, 0.06, (x, -0.86, 0.88), "hoop", verts=8)
         tube(f"SconceArm{k}", (x, -0.9, 0.84), (x, -0.86, 0.86), 0.006, "hoop")
         cone(f"Torch{k}", 0.026, 0.0, 0.09, (x, -0.86, 0.955), "torch_flame", verts=8)
     box("PotionShelfHigh", (0.32, 0.16, 0.025), (0.3, -0.84, 1.08), "oak", bevel=0.004)
-    for j in range(3):
-        c = ("potion_green", "potion_purple", "potion_green")[j]
+    for j in range(2):
+        c = ("potion_green", "potion_purple")[j]
         sphere(f"PotionHigh{j}", 0.035, (0.2 + j * 0.1, -0.84, 1.13), c, seg=12, rings=8)
         cyl(f"PotionHighNeck{j}", 0.01, 0.04, (0.2 + j * 0.1, -0.84, 1.18), c, verts=8)
     cobweb("WebTR", -0.53, 1.32, 0.16, y=-0.88, corner=(1, -1))
     cobweb("WebBoard", -0.12, 0.74, 0.08, y=-0.87, corner=(-1, -1))
     with tier(2):
         candelabra("T2Candelabra", -0.14, y, tz, metal="hoop", glow="flame")
-        plant("T2Biter", -0.36, -0.22, 0.0, pot="stone_dark", kind="carnivore", s=1.1)
+        # the biting plant moves into the free spot of the high potion shelf
+        plant("T2Biter", 0.4, -0.84, 1.095, pot="stone_dark", kind="carnivore", s=0.9)
     with tier(3):
-        picture("T3Portrait", -0.45, tz + 0.065, 0.075, 0.1, "gothic", frame="gold_frame", y=-0.74)
+        picture("T3Portrait", -0.32, tz + 0.065, 0.075, 0.1, "gothic", frame="gold_frame", y=-0.8)
         mirror("T3Mirror", -0.06, 1.15, 0.05, 0.085, frame="silver_frame", glass="mirror_dark", y=-0.86)
     with tier(4):
-        cat("T4Cat", -0.17, -0.1, 0.0, fur="fur_black", dark="fur_black", belly="fur_grey", eyes="eye_glow_green", s=1.0)
+        cat("T4Cat", -0.26, -0.28, 0.0, fur="fur_black", dark="fur_black", belly="fur_grey", eyes="eye_glow_green", s=1.05)
     with tier(5):
         neon("T5Neon", -0.15, 0.09, 0.08, "bat", "neon_violet", y=-0.585)
         string_lights("T5Lights", -0.62, 0.62, 1.22, 0.09, -0.72, ("wisp_green", "fairy_violet"), n=11)

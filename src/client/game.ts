@@ -73,6 +73,15 @@ const LOCATION_INFO: Record<LocationId, { name: string; blurb: string; specials:
     specials: ['Phantom Punch', 'Bat Brew', 'Witch Hazel Tea', 'Pumpkin Spice'] },
 };
 
+const SHORT_NAME: Record<LocationId, string> = {
+  cafe: 'Café',
+  beach: 'Beach',
+  chalet: 'Chalet',
+  fair: 'Fair',
+  pirate: 'Ship',
+  castle: 'Castle',
+};
+
 const canvas = document.getElementById('bg') as HTMLCanvasElement;
 const game = createScene(canvas);
 game.start();
@@ -170,7 +179,7 @@ function openUrl(url: string): void {
  * - Landscape (desktop): customer beside the glass, as the decor was built.
  */
 const PORTRAIT_TARGET = new THREE.Vector3(-0.03, 0.2, 0.5);
-const LANDSCAPE_TARGET = new THREE.Vector3(0.08, 0.12, 0.3);
+const LANDSCAPE_TARGET = new THREE.Vector3(-0.02, 0.22, 0.5);
 const isPortrait = (): boolean => game.camera.aspect < 1;
 
 function cameraTarget(): THREE.Vector3 {
@@ -185,8 +194,10 @@ function frameGameplayCamera(): void {
     cam.fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(2 * Math.atan(halfWidthTan / cam.aspect)), 50, 76);
     cam.position.set(-0.03, 0.4, -0.78);
   } else {
-    cam.fov = 45;
-    cam.position.set(0, 0.3, -0.5);
+    // Desktop / landscape (judges on reddit.com): step back to show the whole bar, back wall
+    // to counter, instead of a close-up where the customer fills the screen.
+    cam.fov = 44;
+    cam.position.set(-0.02, 0.5, -1.0);
   }
   cam.updateProjectionMatrix();
   cam.lookAt(cameraTarget());
@@ -600,7 +611,8 @@ async function openLevelSelect(location: LocationId = 'cafe'): Promise<void> {
       },
       onClose: () => goHome(),
     },
-    LEVEL_LOCATIONS.map((l) => ({ id: l, label: LOCATION_INFO[l].name, active: l === location })),
+    // short names: six tabs must fit a phone's width
+    LEVEL_LOCATIONS.map((l) => ({ id: l, label: SHORT_NAME[l], active: l === location })),
   );
 }
 

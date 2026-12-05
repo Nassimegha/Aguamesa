@@ -1285,6 +1285,16 @@
   text-underline-offset: 3px;
 }
 
+/* Wide screens (reddit.com on a computer): the visit panel docks left, the bar stays visible. */
+@media (min-width: 900px) and (orientation: landscape) {
+  .visit__panel {
+    left: 24px;
+    right: auto;
+    width: 380px;
+    margin: 0;
+  }
+}
+
 /* --- visit: collapse handle + bar-level decor preview --- */
 .visit__grip {
   align-self: center;

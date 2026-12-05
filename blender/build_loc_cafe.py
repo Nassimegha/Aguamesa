@@ -72,7 +72,7 @@ PALETTE = {
     "cork": ("#9C7A52", 0.9, 0.0, 0.0),
     "cat": ("#E8934A", 0.9, 0.0, 0.0),
     "cat_dark": ("#C97633", 0.9, 0.0, 0.0),
-    "countertop": ("#4E2416", 0.45, 0.0, 0.0),    # the hero surface: its own crisp bake
+    "countertop": ("#4A3020", 0.45, 0.0, 0.0),    # walnut: less red, no pink cast under the lamps
     # shared with the themed rooms (decor pictures use them)
     "sail": ("#E8DCC0", 0.9, 0.0, 0.0),
     "bone": ("#E8E0C8", 0.6, 0.0, 0.0),
@@ -359,23 +359,25 @@ def cafe_cabinet():
     box("GrinderBox", (0.07, 0.07, 0.07), (-0.14, y, tz + 0.035), "wood", bevel=0.006)
     cone("GrinderHopper", 0.035, 0.02, 0.05, (-0.14, y, tz + 0.095), "brass", verts=12)
     tube("GrinderCrank", (-0.14, y, tz + 0.12), (-0.1, y + 0.02, tz + 0.13), 0.004, "iron")
-    for k in range(3):  # saucers stack
-        cyl(f"Saucer{k}", 0.045, 0.008, (-0.3, y + 0.02, tz + 0.004 + k * 0.009), "ceramic", verts=18)
+    for k in range(3):  # saucers stack, at the front edge
+        cyl(f"Saucer{k}", 0.04, 0.008, (-0.37, y + 0.08, tz + 0.004 + k * 0.009), "ceramic", verts=18)
 
 
 def cafe_tiers():
     # T2 - "fresh flowers": a vase on the counter, a fern on the cabinet
     with tier(2):
-        flower_vase("T2Vase", -0.36, -0.22, 0.0, vase="vase_blue")
-        plant("T2Fern", -0.22, -0.76, 0.305, kind="fern", s=0.9)
+        # on the back cabinet, so the counter in front of the glass stays clear
+        flower_vase("T2Vase", -0.29, -0.77, 0.305, vase="vase_blue")
+        plant("T2Fern", -0.2, -0.76, 0.305, kind="fern", s=0.85)
     # T3 - "memories": a gold mirror and framed photos standing on the shelves
     with tier(3):
         mirror("T3Mirror", 0.18, 1.23, 0.075, 0.1, frame="gold_frame", y=-0.83)
         picture("T3Photo", 0.18, 0.89, 0.1, 0.075, "sunset", frame="frame_wood", y=-0.83)
-        picture("T3PhotoB", -0.4, 0.36, 0.075, 0.09, "portrait", frame="gold_frame", y=-0.74)
+        picture("T3PhotoB", -0.37, 0.36, 0.075, 0.09, "portrait", frame="gold_frame", y=-0.8)
     # T4 - "the cafe cat": sitting on the counter beside your glass
     with tier(4):
-        cat("T4Cat", -0.17, -0.1, 0.0, fur="fur_orange", dark="fur_orange_dark", belly="fur_cream", s=1.0)
+        # back right of the counter: well clear of the glass the player pours into
+        cat("T4Cat", -0.26, -0.28, 0.0, fur="fur_orange", dark="fur_orange_dark", belly="fur_cream", s=1.05)
     # T5 - "neon night": a moon-and-cup neon on the cabinet, string lights across the bar
     with tier(5):
         neon("T5Neon", -0.15, 0.09, 0.08, "moon_cup", "neon_pink", y=-0.585)
