@@ -92,23 +92,27 @@ test('parseLevel rejects broken level files with a clear message', () => {
 
 // ------------------------------------------------------------------ playing a level
 
-test('perfect pours give 3 stars, and the server receives the scores', async () => {
-  const sent: { id: string; scores: number[] }[] = [];
+test('perfect pours give 3 stars, and the server receives the scores and the presses', async () => {
+  const sent: { id: string; scores: number[]; holds: number[][] | undefined }[] = [];
   const confirmed: number[] = [];
   const result = await playLevel({
     level: sampleLevel,
     playGlass: playerWithOffset(0),
     wait: noWait,
     api: {
-      completeLevel: async (id, scores) => {
-        sent.push({ id, scores });
+      completeLevel: async (id, scores, holds) => {
+        sent.push({ id, scores, holds });
         return { stars: 3, player: {} as PlayerState };
       },
     },
     events: { onServerConfirmed: (stars) => confirmed.push(stars) },
   });
   assert.deepEqual(result, { levelId: 'cafe-test', scores: [100, 100, 100], total: 300, stars: 3 });
-  assert.deepEqual(sent, [{ id: 'cafe-test', scores: [100, 100, 100] }]);
+  assert.equal(sent.length, 1);
+  assert.deepEqual(sent[0]!.scores, [100, 100, 100]);
+  // one entry per glass, each with the presses the server re-scores
+  assert.equal(sent[0]!.holds?.length, 3);
+  assert.ok(sent[0]!.holds!.every((presses) => presses.length >= 1 && presses.every((h) => h > 0)));
   assert.deepEqual(confirmed, [3]);
 });
 

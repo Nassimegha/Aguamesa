@@ -1,0 +1,12 @@
+{
+  "id": "castle-08",
+  "location": "castle",
+  "glasses": [
+    {"model": "goblet", "line": 0.8, "flow": 1.2, "twist": "layers2", "customer": "vampire_lord"},
+    {"model": "teacup", "line": 0.68, "flow": 0.7, "twist": "hidden_line", "customer": "witch"},
+    {"model": "tankard", "line": 0.74, "flow": 1.15, "twist": "steam", "customer": "ghost_knight"},
+    {"model": "flute", "line": 0.66, "flow": 0.8, "twist": "leak", "customer": "vampire_lord"},
+    {"model": "thimble", "line": 0.58, "flow": 0.8, "twist": "none", "customer": "witch"}
+  ],
+  "stars": [235, 315, 410]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "castle-02",
+  "location": "castle",
+  "glasses": [
+    {"model": "goblet", "line": 0.78, "flow": 1.05, "twist": "none", "customer": "vampire_lord"},
+    {"model": "thimble", "line": 0.58, "flow": 0.55, "twist": "none", "customer": "witch"},
+    {"model": "pint", "line": 0.68, "flow": 1, "twist": "none", "customer": "ghost_knight"}
+  ],
+  "stars": [180, 225, 265]
+}

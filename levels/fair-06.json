@@ -1,0 +1,11 @@
+{
+  "id": "fair-06",
+  "location": "fair",
+  "glasses": [
+    {"model": "goblet", "line": 0.72, "flow": 1.05, "twist": "spin", "customer": "fortune_teller"},
+    {"model": "thimble", "line": 0.6, "flow": 0.65, "twist": "ice", "customer": "cotton_candy"},
+    {"model": "pint", "line": 0.8, "flow": 1.3, "twist": "none", "customer": "clown"},
+    {"model": "flute", "line": 0.68, "flow": 0.75, "twist": "spin", "customer": "cotton_candy"}
+  ],
+  "stars": [205, 270, 335]
+}

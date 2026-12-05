@@ -86,7 +86,8 @@ export function starsFor(level: Pick<Level, 'stars'>, total: number): 0 | 1 | 2 
 
 /** POST /api/level/complete. P3's `api` (src/client/api.ts) fits this shape as-is. */
 export interface LevelApi {
-  completeLevel(levelId: string, scores: number[]): Promise<{ stars: number; player: PlayerState }>;
+  /** `holds[i]` = the presses on glass i; the server re-scores the level from them. */
+  completeLevel(levelId: string, scores: number[], holds?: number[][]): Promise<{ stars: number; player: PlayerState }>;
 }
 
 export interface LevelEvents extends RoundEvents {
@@ -132,7 +133,8 @@ export async function playLevel(options: LevelOptions): Promise<LevelResult> {
 
   if (api) {
     try {
-      const confirmed = await withRetry(() => api.completeLevel(level.id, scores), options.wait);
+      const holds = outcomes.map((o) => [...o.holds]);
+      const confirmed = await withRetry(() => api.completeLevel(level.id, scores, holds), options.wait);
       events.onServerConfirmed?.(confirmed.stars, confirmed.player);
     } catch (error) {
       events.onError?.(error);

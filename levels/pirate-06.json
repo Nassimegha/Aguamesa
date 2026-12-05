@@ -1,0 +1,11 @@
+{
+  "id": "pirate-06",
+  "location": "pirate",
+  "glasses": [
+    {"model": "tankard", "line": 0.76, "flow": 1.05, "twist": "leak", "customer": "pirate"},
+    {"model": "coconut", "line": 0.7, "flow": 1.05, "twist": "tilt", "customer": "parrot_pirate"},
+    {"model": "mug_giant", "line": 0.82, "flow": 1.35, "twist": "foam", "customer": "pirate"},
+    {"model": "thimble", "line": 0.6, "flow": 0.65, "twist": "tilt", "customer": "parrot_pirate"}
+  ],
+  "stars": [205, 265, 335]
+}

@@ -1,0 +1,12 @@
+{
+  "id": "fair-10",
+  "location": "fair",
+  "glasses": [
+    {"model": "goblet", "line": 0.84, "flow": 1.1, "twist": "layers3", "customer": "fortune_teller"},
+    {"model": "flute", "line": 0.7, "flow": 0.85, "twist": "spin", "customer": "cotton_candy"},
+    {"model": "pint", "line": 0.76, "flow": 0.9, "twist": "hidden_line", "customer": "clown"},
+    {"model": "thimble", "line": 0.6, "flow": 0.65, "twist": "spin", "customer": "cotton_candy"},
+    {"model": "mug_giant", "line": 0.82, "flow": 1.4, "twist": "layers2", "customer": "clown"}
+  ],
+  "stars": [240, 320, 410]
+}

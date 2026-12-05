@@ -53,7 +53,7 @@ export interface GameApi {
   /** GET /api/leaderboard?scope=day|all — top 50 + the player. */
   leaderboard(scope: LeaderboardScope): Promise<LeaderboardRow[]>;
   /** POST /api/level/complete — Levels mode, server-recalculated. */
-  completeLevel(levelId: string, scores: number[]): Promise<LevelCompleteResponse>;
+  completeLevel(levelId: string, scores: number[], holds?: number[][]): Promise<LevelCompleteResponse>;
   /** POST /api/decor/buy — returns the updated player. */
   buyDecor(item: string): Promise<PlayerState>;
 }
@@ -86,8 +86,9 @@ export const api: GameApi = {
   leaderboard: (scope: LeaderboardScope) =>
     requestJson<LeaderboardRow[]>(`/api/leaderboard?scope=${scope}`),
 
-  completeLevel: (levelId: string, scores: number[]) =>
-    postJson<LevelCompleteResponse>('/api/level/complete', { levelId, scores }),
+  // `holds` = the presses of each glass: the server re-scores the level from them.
+  completeLevel: (levelId: string, scores: number[], holds?: number[][]) =>
+    postJson<LevelCompleteResponse>('/api/level/complete', { levelId, scores, holds }),
 
   buyDecor: (item: string) => postJson<PlayerState>('/api/decor/buy', { item }),
 };

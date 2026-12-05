@@ -20,7 +20,7 @@ import { finishNight } from '../night';
 import { checkRateLimit, type RateLimit } from '../rateLimit';
 import { shareNight } from '../share';
 import { createCommentPoster, createFlairSetter } from '../social';
-import { getLevel, starsForTotal } from '../levels';
+import { getLevel, scoreLevel, starsForTotal } from '../levels';
 import { getPlayedToday, loadOrCreatePlayer, savePlayer } from '../player';
 import type { Store } from '../redis';
 import { pourGlass } from '../score';
@@ -189,9 +189,10 @@ api.get('/leaderboard', async (c) => {
 });
 
 /**
- * POST /level/complete — real thresholds, empty registry: P1's
- * levels/*.json are not delivered yet, so every levelId 404s until then.
- * No star formula is invented; thresholds come from each Level.
+ * POST /level/complete — { levelId, scores, holds }. The server re-scores
+ * every glass from `holds` (the presses, like /pour) with shared/pour.ts and
+ * ignores the client's `scores` (kept in the body for §6.2 compatibility).
+ * Stars come from the level's own thresholds (shared/levelCatalog.ts).
  */
 api.post('/level/complete', async (c) => {
   const username = loggedInUser();
@@ -199,22 +200,19 @@ api.post('/level/complete', async (c) => {
     return c.json({ error: 'Login required' }, 401);
   }
   const body = await readBody(c);
-  if (!isRecord(body)) {
-    return c.json({ error: 'Expected { levelId, scores: number[] }' }, 400);
+  if (!isRecord(body) || typeof body['levelId'] !== 'string') {
+    return c.json({ error: 'Expected { levelId, scores: number[], holds: number[][] }' }, 400);
   }
-  const { levelId, scores } = body;
-  if (
-    typeof levelId !== 'string' ||
-    !Array.isArray(scores) ||
-    !scores.every((s): s is number => typeof s === 'number')
-  ) {
-    return c.json({ error: 'Expected { levelId, scores: number[] }' }, 400);
-  }
+  const levelId = body['levelId'];
   const level = getLevel(levelId);
   if (level === undefined) {
-    return c.json({ error: `Unknown level ${levelId}: P1's levels/*.json are not delivered yet` }, 404);
+    return c.json({ error: `Unknown level ${levelId}` }, 404);
   }
-  const total = scores.reduce((sum, s) => sum + s, 0);
+  const scored = scoreLevel(level, body['holds']);
+  if (!scored.ok) {
+    return c.json({ error: scored.error }, 400);
+  }
+  const total = scored.scores.reduce((sum, s) => sum + s, 0);
   const stars = starsForTotal(level, total);
   const player = await loadOrCreatePlayer(store, username);
   const best = Math.max(player.stars[levelId] ?? 0, stars);

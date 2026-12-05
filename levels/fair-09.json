@@ -1,0 +1,12 @@
+{
+  "id": "fair-09",
+  "location": "fair",
+  "glasses": [
+    {"model": "flute", "line": 0.8, "flow": 1, "twist": "layers2", "customer": "cotton_candy"},
+    {"model": "goblet", "line": 0.66, "flow": 0.85, "twist": "hidden_line", "customer": "fortune_teller"},
+    {"model": "pint", "line": 0.74, "flow": 1.2, "twist": "spin", "customer": "clown"},
+    {"model": "teacup", "line": 0.7, "flow": 0.95, "twist": "foam", "customer": "fortune_teller"},
+    {"model": "tankard", "line": 0.76, "flow": 1.25, "twist": "spin", "customer": "clown"}
+  ],
+  "stars": [235, 315, 405]
+}

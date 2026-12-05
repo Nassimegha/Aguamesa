@@ -1,0 +1,10 @@
+{
+  "id": "fair-02",
+  "location": "fair",
+  "glasses": [
+    {"model": "thimble", "line": 0.58, "flow": 0.55, "twist": "none", "customer": "cotton_candy"},
+    {"model": "pint", "line": 0.76, "flow": 1, "twist": "none", "customer": "clown"},
+    {"model": "teacup", "line": 0.64, "flow": 0.75, "twist": "none", "customer": "fortune_teller"}
+  ],
+  "stars": [180, 225, 270]
+}

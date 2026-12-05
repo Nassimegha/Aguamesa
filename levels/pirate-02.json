@@ -1,0 +1,10 @@
+{
+  "id": "pirate-02",
+  "location": "pirate",
+  "glasses": [
+    {"model": "tankard", "line": 0.8, "flow": 1.05, "twist": "none", "customer": "pirate"},
+    {"model": "thimble", "line": 0.58, "flow": 0.55, "twist": "none", "customer": "parrot_pirate"},
+    {"model": "goblet", "line": 0.7, "flow": 1, "twist": "none", "customer": "ship_cook"}
+  ],
+  "stars": [180, 225, 265]
+}

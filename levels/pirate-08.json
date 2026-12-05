@@ -1,0 +1,12 @@
+{
+  "id": "pirate-08",
+  "location": "pirate",
+  "glasses": [
+    {"model": "tankard", "line": 0.8, "flow": 1.4, "twist": "layers2", "customer": "pirate"},
+    {"model": "coconut", "line": 0.66, "flow": 1.2, "twist": "tilt", "customer": "parrot_pirate"},
+    {"model": "pint", "line": 0.72, "flow": 1.2, "twist": "foam", "customer": "ship_cook"},
+    {"model": "goblet", "line": 0.7, "flow": 1.25, "twist": "tilt", "customer": "ship_cook"},
+    {"model": "thimble", "line": 0.58, "flow": 0.8, "twist": "none", "customer": "parrot_pirate"}
+  ],
+  "stars": [235, 315, 405]
+}
