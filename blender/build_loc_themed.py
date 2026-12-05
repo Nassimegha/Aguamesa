@@ -430,7 +430,7 @@ def beach_dressing():
                    scale=(1.2, 0.5, 1), seg=8, rings=5)
         picture("T3Photo", -0.45, tz + 0.055, 0.09, 0.07, "sea", frame="frame_wood", y=-0.74)
     with tier(4):
-        crab("T4Crab", -0.2, -0.06, 0.0, s=1.25)
+        crab("T4Crab", -0.16, -0.1, 0.0, s=1.2)
     with tier(5):
         neon("T5Neon", -0.15, 0.09, 0.08, "sun", "neon_amber", y=-0.585)
         string_lights("T5Lights", -0.62, 0.62, 1.22, 0.09, -0.72, ("fairy_pink", "fairy_teal", "fairy_warm"), n=13)
@@ -453,8 +453,8 @@ def chalet_dressing():
         picture("T3Photo", -0.42, tz + 0.06, 0.1, 0.075, "mountain", frame="pine", y=-0.64)
         wall_clock("T3Clock", -0.05, 1.0, 0.055, rim="pine", y=-0.79)
     with tier(4):
-        box("T4Cushion", (0.17, 0.13, 0.03), (-0.22, -0.08, 0.015), "cushion_red", bevel=0.012)
-        cat("T4Cat", -0.22, -0.08, 0.03, fur="fur_grey", dark="fur_black", belly="fur_cream", sleeping=True, s=1.1)
+        box("T4Cushion", (0.19, 0.14, 0.035), (-0.17, -0.12, 0.0175), "cushion_red", bevel=0.014)
+        cat("T4Cat", -0.16, -0.12, 0.035, fur="fur_orange", dark="fur_orange_dark", belly="fur_cream", sleeping=True, s=1.05)
     with tier(5):
         neon("T5Neon", -0.15, 0.09, 0.08, "snowflake", "neon_cyan", y=-0.545)
         string_lights("T5Lights", -0.62, 0.62, 1.22, 0.09, -0.7, ("fairy_warm",), n=15)
@@ -484,7 +484,7 @@ def fair_dressing():
         box("T3TrophyBase", (0.05, 0.04, 0.015), (-0.45, y, tz + 0.008), "frame_black")
         box("T3Ribbon", (0.03, 0.004, 0.06), (-0.45, y + 0.025, tz + 0.04), "ribbon_blue")
     with tier(4):
-        fishbowl("T4Bowl", -0.22, -0.06, 0.0, s=1.05)
+        fishbowl("T4Bowl", -0.17, -0.1, 0.0, s=1.0)
     with tier(5):
         neon("T5Neon", -0.15, 0.09, 0.08, "star", "neon_violet", y=-0.585)
         bunting("T5Bunting", -0.62, 0.62, 1.24, 0.1, -0.72, ("pennant_red", "pennant_yellow", "pennant_teal", "pennant_white"), n=12)
@@ -510,7 +510,7 @@ def pirate_dressing():
         picture("T3Map", -0.45, tz + 0.06, 0.1, 0.075, "map", frame="deck", y=-0.74)
         mirror("T3Mirror", 0.04, 1.32, 0.06, 0.06, frame="gold_frame", y=-0.86)
     with tier(4):
-        parrot("T4Parrot", -0.24, -0.12, 0.0, s=1.0)
+        parrot("T4Parrot", -0.18, -0.16, 0.0, s=1.0)
     with tier(5):
         neon("T5Neon", -0.15, 0.09, 0.08, "anchor", "neon_cyan", y=-0.585)
         string_lights("T5Lights", -0.62, 0.62, 1.22, 0.09, -0.72, ("lantern",), n=9)
@@ -543,7 +543,7 @@ def castle_dressing():
         picture("T3Portrait", -0.45, tz + 0.065, 0.075, 0.1, "gothic", frame="gold_frame", y=-0.74)
         mirror("T3Mirror", -0.06, 1.15, 0.05, 0.085, frame="silver_frame", glass="mirror_dark", y=-0.86)
     with tier(4):
-        cat("T4Cat", -0.22, -0.06, 0.0, fur="fur_black", dark="fur_black", belly="fur_grey", eyes="eye_glow_green", s=1.05)
+        cat("T4Cat", -0.17, -0.1, 0.0, fur="fur_black", dark="fur_black", belly="fur_grey", eyes="eye_glow_green", s=1.0)
     with tier(5):
         neon("T5Neon", -0.15, 0.09, 0.08, "bat", "neon_violet", y=-0.585)
         string_lights("T5Lights", -0.62, 0.62, 1.22, 0.09, -0.72, ("wisp_green", "fairy_violet"), n=11)
@@ -559,7 +559,7 @@ def build(loc_id, fn):
     bake = fn()
     DRESSING[loc_id]()
     # the counter top: baked alone at 1024 px with readable planks
-    bake[TOP["name"]] = ("planks", 1024, True)
+    bake[TOP["name"]] = ("wood", 1024, True)
     join_all()
     meshes = [o for o in bpy.context.scene.objects if o.type == 'MESH']
     for req in ("GLASS_ANCHOR", "CAMERA_POS", "CAMERA_TARGET", "UI_DIALOGUE_ANCHOR", "UI_STREAK_ANCHOR", "CHALKBOARD"):

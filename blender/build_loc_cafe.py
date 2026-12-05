@@ -100,7 +100,9 @@ def mat(name):
         bsdf.inputs["Metallic"].default_value = metal
         if emis > 0 and "Emission Color" in bsdf.inputs:
             bsdf.inputs["Emission Color"].default_value = col
-            bsdf.inputs["Emission Strength"].default_value = emis
+            # glTF emissive strength > ~2.5 burns to flat white under the game's ACES tone
+            # mapping: neon, flames and bulbs lost their colour. Cap it so the hue survives.
+            bsdf.inputs["Emission Strength"].default_value = min(emis, 2.4)
     MATS[name] = m
     return m
 
@@ -373,7 +375,7 @@ def cafe_tiers():
         picture("T3PhotoB", -0.4, 0.36, 0.075, 0.09, "portrait", frame="gold_frame", y=-0.74)
     # T4 - "the cafe cat": sitting on the counter beside your glass
     with tier(4):
-        cat("T4Cat", -0.22, -0.06, 0.0, fur="fur_orange", dark="fur_orange_dark", belly="fur_cream", s=1.05)
+        cat("T4Cat", -0.17, -0.1, 0.0, fur="fur_orange", dark="fur_orange_dark", belly="fur_cream", s=1.0)
     # T5 - "neon night": a moon-and-cup neon on the cabinet, string lights across the bar
     with tier(5):
         neon("T5Neon", -0.15, 0.09, 0.08, "moon_cup", "neon_pink", y=-0.585)
@@ -387,7 +389,7 @@ def cafe_tiers():
 # map. The runtime then pays only for a texture lookup, not for the procedural nodes.
 #   kind, albedo/normal size (0 = no normal map), roughness map?
 BAKE = {
-    "countertop": ("planks", 1024, True),   # the hero counter top, alone in its texture
+    "countertop": ("wood", 1024, True),     # the hero counter top, alone in its texture
     "mahogany": ("wood", 1024, True),
     "mahogany_dark": ("wood", 512, True),
     "wood": ("wood", 512, True),

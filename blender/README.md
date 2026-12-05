@@ -72,6 +72,22 @@ node check_nodes.mjs ../assets/models/loc_cafe.glb
 
 **Piège Blender :** `primitive_cube_add(size=1)` crée un cube d'arête 1. Pour une boîte de taille `(sx, sy, sz)`, le `obj.scale` doit être `(sx, sy, sz)` **directement**, pas divisé par 2 — sinon tout fait la moitié de la taille prévue (vécu sur ce fichier).
 
+## Cadrage téléphone et niveaux de déco (`decor_kit.py`)
+
+- **Ce que voit la caméra du téléphone** (`frameGameplayCamera` dans `src/client/game.ts`) : le mur du fond de x ≈ -0,53 à 0,47 (+x = gauche de l'écran) et de z ≈ -0,1 à 1,35. Le client se tient à x ≈ 0,18, juste derrière le verre. **Tout ce qui doit être vu se place là** : c'est pour ça que chaque lieu a maintenant un meuble de bar sous l'ardoise (`cabinet()`), et que les objets de chaque niveau sont posés dans ce cadre.
+- **Niveaux de déco (le bar grandit avec le joueur)** : dans un script de lieu, `with tier(n): ...` range les objets construits dedans au niveau `n` (2 à 5). `join_all()` les fusionne : un seul mesh à couleurs de sommets `DECOR_T<n>_matte` par niveau, plus un mesh par matériau brillant, métal ou verre, le tout sous un empty `DECOR_T<n>`. `location.ts` (`setDecorTier`) les affiche selon le niveau serveur du joueur (`decorTierFor`) : niveau 2 dès la première nuit, l'animal (niveau 4) en une semaine environ, le néon (niveau 5) vers le niveau serveur 12.
+  - T2 : petites choses (fleurs, plante, bocal), T3 : pièces murales (miroir, photos, horloge), T4 : l'animal du lieu (chat, crabe, chat endormi, poisson rouge, perroquet, chat noir), T5 : enseigne néon + guirlande.
+- **Kit réutilisable** : `picture`, `mirror`, `plant` (fern, cactus, pine, carnivore), `flower_vase`, `books`, `cat`, `parrot`, `crab`, `fishbowl`, `string_lights`, `bunting`, `neon` (formes : moon_cup, sun, snowflake, star, anchor, bat, wave), `candelabra`, `cobweb`, `wall_clock`, `tube`, `polyline`.
+- **Le dessus du comptoir** a son propre matériau, cuit seul en 1024 px : avant, il partageait un atlas avec tous les objets du même bois, d'où l'aspect flou et délavé.
+- **Émission plafonnée à 2,4** dans `mat()` : au-delà, le tone mapping ACES du jeu brûle néons, flammes et ampoules en blanc plat, et la couleur disparaît.
+
+```bash
+# tout reconstruire (≈ 8 min : Cycles cuit les textures), puis compresser
+"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --python build_loc_cafe.py
+"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --python build_loc_themed.py
+node compress_models.mjs .
+```
+
 ## Les 8 verres (Tâche 3)
 
 - `build_glasses.py` construit les 7 verres restants (`mug_giant`, `thimble`, `flute`, `coconut`, `teacup`, `goblet`, `tankard`), sur le même principe que `build_glass_pint.py` : un profil de révolution (liste de `(rayon, z)`), lofté en mesh, plus les 3 marqueurs du contrat §6.3.

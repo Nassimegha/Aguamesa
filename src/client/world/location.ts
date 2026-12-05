@@ -164,7 +164,7 @@ export async function loadLocation(game: GameScene, location: LocationId): Promi
   // Each room also gets a coloured accent light from the side, so the back wall isn't one
   // flat tone: tiki pink on the beach, fire orange in the chalet, poison green in the castle.
   const MOODS: Record<LocationId, { warm: number; warmI: number; moon: number; moonI: number; exposure: number; accent: number; accentI: number }> = {
-    cafe: { warm: 0xffa24a, warmI: 1.6, moon: 0x8ea6ff, moonI: 0.9, exposure: 1.15, accent: 0xff7aa8, accentI: 0.5 },
+    cafe: { warm: 0xffa24a, warmI: 1.6, moon: 0x8ea6ff, moonI: 0.9, exposure: 1.15, accent: 0xffb070, accentI: 0.45 },
     beach: { warm: 0xffb27a, warmI: 1.5, moon: 0x6fe0e8, moonI: 1.1, exposure: 1.12, accent: 0xff6f9f, accentI: 0.8 },
     chalet: { warm: 0xffa04a, warmI: 1.7, moon: 0x8fb4ff, moonI: 1.0, exposure: 1.12, accent: 0xff6a24, accentI: 1.1 },
     fair: { warm: 0xffd08a, warmI: 1.9, moon: 0xb4a6ff, moonI: 0.7, exposure: 1.2, accent: 0xc07aff, accentI: 0.9 },
@@ -213,7 +213,8 @@ export async function loadLocation(game: GameScene, location: LocationId): Promi
           const n = 0.85 + 0.15 * Math.sin(time * 13 + f.ph) * Math.sin(time * 7.3 + f.ph * 2);
           f.o.scale.set(f.base.x * (0.95 + 0.05 * n), f.base.y * n, f.base.z * (0.9 + 0.2 * n));
           const m = f.o.material as THREE.MeshStandardMaterial;
-          if (m.emissive) m.emissiveIntensity = 6 + 3 * n;
+          // ≤ ~2.5 keeps the flame amber under ACES (higher values burn to flat white)
+          if (m.emissive) m.emissiveIntensity = 1.6 + 0.9 * n;
         }
       })
     : (): void => {};

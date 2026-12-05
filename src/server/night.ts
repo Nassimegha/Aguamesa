@@ -10,7 +10,7 @@
 //     GlassSpec.customer: the client shows pickGuestIds(day.location, dayId).
 //   - customer→emoji = shared emojiForCustomer (§6.1 glyphs for the
 //     classic five, stable palette pick for the other 175).
-import type { DailyService, NightSummary, PlayerState, PourResult } from '../shared/types';
+import type { DailyService, GlassModel, NightSummary, PlayerState, PourResult } from '../shared/types';
 import { CUSTOMER_ROSTER } from '../shared/customerRoster';
 import { emojiForCustomer, pickGuestIds } from '../shared/guests';
 import { applyStreak } from './streak';
@@ -40,6 +40,13 @@ export function buildShareText(
     return `${emoji}${score}`;
   });
   return `☕ Nuit #${night} ${parts.join(' ')} = ${total} · 🔥${streak}`;
+}
+
+/** Adds the glasses served tonight to the collection, keeping order and no duplicates. */
+export function collectGlasses(collection: readonly GlassModel[], served: readonly GlassModel[]): GlassModel[] {
+  const out = [...collection];
+  for (const model of served) if (!out.includes(model)) out.push(model);
+  return out;
 }
 
 export type FinishOutcome = { ok: true; summary: NightSummary } | { ok: false; error: string };
@@ -160,6 +167,8 @@ export async function finishNight(
     ...streak.player,
     tips: newTips,
     serverLevel: 1 + Math.floor(newTips / TIPS_PER_LEVEL),
+    // The Shelf: every glass served tonight joins the player's collection (first time only).
+    collection: collectGlasses(streak.player.collection, day.glasses.map((g) => g.model)),
   };
   await store.set(playerKey(username), JSON.stringify(updated));
   await recordBest(store, allBoardKey(), username, total);

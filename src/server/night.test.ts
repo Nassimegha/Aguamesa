@@ -4,7 +4,7 @@ import { strict as assert } from 'node:assert';
 import type { DailyService } from '../shared/types';
 import { getDay } from './content';
 import { MemoryStore } from './memoryStore';
-import { buildShareText, finishNight } from './night';
+import { buildShareText, collectGlasses, finishNight } from './night';
 import { defaultPlayer } from './player';
 import { allBoardKey, dayBoardKey, poursKey, streakBoardKey } from './redis';
 
@@ -99,6 +99,19 @@ describe('night', () => {
     assert.equal(await store.zScore(dayBoardKey(day.dayId), 'nassime'), 451);
     assert.equal(await store.zScore(allBoardKey(), 'nassime'), 451);
     assert.equal(await store.zScore(streakBoardKey(), 'nassime'), 12);
+  });
+
+  test('the glasses served tonight join the Shelf collection, once each', async () => {
+    assert.deepEqual(collectGlasses(['pint'], ['pint', 'thimble', 'pint', 'goblet']), ['pint', 'thimble', 'goblet']);
+    const store = new MemoryStore();
+    const day = makeDay('2026-11-24', 24);
+    day.glasses[1]!.model = 'thimble';
+    await seedPours(store, day.dayId, 'collector', [90, 90, 90, 90, 90]);
+    const outcome = await finishNight(store, day, 'collector', defaultPlayer('collector'));
+    assert.equal(outcome.ok, true);
+    const saved: unknown = JSON.parse((await store.get('player:collector')) ?? 'null');
+    assert.ok(saved && typeof saved === 'object' && 'collection' in saved);
+    assert.deepEqual(saved.collection, ['pint', 'thimble']);
   });
 
   test('finish is idempotent: the second call returns the stored summary', async () => {
