@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { GameScene } from './scene';
 import type { LocationId } from './location';
 
@@ -204,6 +205,95 @@ function makeBird(color: number, size: number): THREE.Group {
   return g;
 }
 
+/** Terrain height from heightmap.png on the CPU (bilinear), and a cheap line-of-sight test. */
+export interface HeightSampler {
+  height(x: number, z: number): number;
+  /** True if the terrain rises above the straight segment from `a` to `b` (ends excluded). */
+  blocks(a: THREE.Vector3, b: THREE.Vector3): boolean;
+}
+
+/**
+ * Rasterises the terrain meshes once into a height grid (top surface, max y per cell).
+ * heightmap.png can't be used for this: it stops at +4 m (it only serves the sea's depth).
+ * ~60 000 triangles → a few tens of ms at load, then every query is two array reads.
+ */
+export function heightSampler(terrain: THREE.Object3D, half = 120, N = 320): HeightSampler {
+  const grid = new Float32Array(N * N).fill(-8);
+  const cell = (2 * half) / N;
+  const a = new THREE.Vector3();
+  const b = new THREE.Vector3();
+  const c = new THREE.Vector3();
+  terrain.updateMatrixWorld(true);
+  terrain.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const pos = o.geometry.getAttribute('position');
+    if (!pos) return;
+    const idx = o.geometry.getIndex();
+    const count = idx ? idx.count : pos.count;
+    const m = o.matrixWorld;
+    for (let t = 0; t < count; t += 3) {
+      const i0 = idx ? idx.getX(t) : t;
+      const i1 = idx ? idx.getX(t + 1) : t + 1;
+      const i2 = idx ? idx.getX(t + 2) : t + 2;
+      a.fromBufferAttribute(pos, i0).applyMatrix4(m);
+      b.fromBufferAttribute(pos, i1).applyMatrix4(m);
+      c.fromBufferAttribute(pos, i2).applyMatrix4(m);
+      const gx0 = Math.max(0, Math.floor((Math.min(a.x, b.x, c.x) + half) / cell));
+      const gx1 = Math.min(N - 1, Math.ceil((Math.max(a.x, b.x, c.x) + half) / cell));
+      const gz0 = Math.max(0, Math.floor((Math.min(a.z, b.z, c.z) + half) / cell));
+      const gz1 = Math.min(N - 1, Math.ceil((Math.max(a.z, b.z, c.z) + half) / cell));
+      const det = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+      if (Math.abs(det) < 1e-9) continue;
+      for (let gz = gz0; gz <= gz1; gz++) {
+        const z = gz * cell - half;
+        for (let gx = gx0; gx <= gx1; gx++) {
+          const x = gx * cell - half;
+          const w0 = ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / det;
+          const w1 = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / det;
+          const w2 = 1 - w0 - w1;
+          if (w0 < -0.02 || w1 < -0.02 || w2 < -0.02) continue;
+          const y = w0 * a.y + w1 * b.y + w2 * c.y;
+          const k = gz * N + gx;
+          if (y > grid[k]!) grid[k] = y;
+        }
+      }
+    }
+  });
+  const at = (gx: number, gz: number): number => grid[Math.min(N - 1, Math.max(0, gz)) * N + Math.min(N - 1, Math.max(0, gx))]!;
+  function height(x: number, z: number): number {
+    const u = (x + half) / cell;
+    const v = (z + half) / cell;
+    if (u < 0 || v < 0 || u > N - 1 || v > N - 1) return -8;
+    const i = Math.floor(u);
+    const j = Math.floor(v);
+    const fu = u - i;
+    const fv = v - j;
+    return (at(i, j) * (1 - fu) + at(i + 1, j) * fu) * (1 - fv) + (at(i, j + 1) * (1 - fu) + at(i + 1, j + 1) * fu) * fv;
+  }
+  function blocks(a: THREE.Vector3, b: THREE.Vector3): boolean {
+    const steps = 28;
+    for (let k = 2; k < steps - 1; k++) {
+      const t = k / steps;
+      const x = a.x + (b.x - a.x) * t;
+      const y = a.y + (b.y - a.y) * t;
+      const z = a.z + (b.z - a.z) * t;
+      if (height(x, z) > y + 0.4) return true;
+    }
+    return false;
+  }
+  return { height, blocks };
+}
+
+/**
+ * Layer 1 = drawn in the picture but not in the sea reflection (birds, clouds, smoke, mist,
+ * halos, the player). The reflection pass draws the whole scene a second time; small moving
+ * things are invisible in it anyway, so this halves their draw calls.
+ */
+const NO_REFLECTION = 1;
+function skyOnly(o: THREE.Object3D): void {
+  o.traverse((c) => c.layers.set(NO_REFLECTION));
+}
+
 const easeInOut = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 /** Small label under a pin's name ("Free play", "🔥 Tonight's Shift"); `real` highlights the pin. */
@@ -243,9 +333,18 @@ export async function loadMap(
     fov: camera.fov,
     near: camera.near,
     far: camera.far,
+    shadowAuto: renderer.shadowMap.autoUpdate,
+    pixelRatio: renderer.getPixelRatio(),
   };
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
+  // The island is still (only boats, wheels and the player move, and none of them casts a
+  // real shadow), so the shadow map is drawn once, and again only while the sun moves.
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+  // The map draws the island up to 3 times per frame (shadow, sea reflection, picture):
+  // on phones, 1.5 pixel ratio is plenty for a view from the sky.
+  if (mobile && saved.pixelRatio > 1.5) renderer.setPixelRatio(1.5);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap; // PCFSoftShadowMap n'existe plus en three r187
   scene.background = null;
@@ -323,6 +422,9 @@ export async function loadMap(
     }),
   );
   water.rotation.x = -Math.PI / 2;
+  // the picture sees layers 0 + 1, the sea reflection only layer 0 (see skyOnly)
+  camera.layers.enable(NO_REFLECTION);
+  water.getReflectionCamera(camera).layers.set(0);
   const waterMat = water.material as THREE.ShaderMaterial;
   waterMat.transparent = true;
   water.renderOrder = 1;
@@ -358,10 +460,11 @@ export async function loadMap(
   });
   const named = (n: string): THREE.Object3D | undefined => island.getObjectByName(n);
 
-  const occluders: THREE.Object3D[] = [];
-  named('Island_Base_mesh')?.traverse((o) => {
-    if (o instanceof THREE.Mesh) occluders.push(o);
-  });
+  // Terrain height on the CPU, built once from the terrain meshes. Used to hide pins behind
+  // hills and to plant lamps and the player on the ground, instead of raycasting the 90 000
+  // triangles of the island every 12 frames (that was ~25 % of the map's CPU time).
+  const terrainRoot = named('Island_Base_mesh');
+  const terrain = terrainRoot ? heightSampler(terrainRoot) : { height: (): number => 0, blocks: (): boolean => false };
 
   // rivière qui coule
   const riverMat = new THREE.ShaderMaterial({
@@ -466,6 +569,8 @@ export async function loadMap(
       fog.add(s);
     }
     fog.position.copy(camTarget).add(new THREE.Vector3(0, -2, 0));
+    skyOnly(fog);
+    skyOnly(halo);
     fog.visible = locked;
 
     const el = document.createElement('button');
@@ -553,6 +658,7 @@ export async function loadMap(
     for (let i = 0; i < 16; i++) {
       const s = add(new THREE.Sprite(new THREE.SpriteMaterial({ map: soft, color: 0xf2f0ee, transparent: true, depthWrite: false })));
       s.userData = { t: i / 16, base };
+      skyOnly(s);
       smoke.push(s);
     }
   }
@@ -597,6 +703,7 @@ export async function loadMap(
   const birds: THREE.Group[] = [];
   for (let i = 0; i < (mobile ? 5 : 9); i++) {
     const b = add(makeBird(0xf7f7f2, 1.2));
+    skyOnly(b);
     b.userData = {
       r: 25 + Math.random() * 40, h: 22 + Math.random() * 16, sp: 0.12 + Math.random() * 0.1, ph: Math.random() * 6.28,
       cx: (Math.random() - 0.5) * 30, cz: (Math.random() - 0.5) * 30, flap: 5 + Math.random() * 2,
@@ -608,6 +715,7 @@ export async function loadMap(
     const bp = batAnchor.getWorldPosition(new THREE.Vector3());
     for (let i = 0; i < 8; i++) {
       const b = add(makeBird(0x2a2033, 0.45));
+      skyOnly(b);
       b.userData = {
         r: 4 + Math.random() * 6, h: bp.y + (Math.random() - 0.5) * 4, sp: 0.6 + Math.random() * 0.5, ph: Math.random() * 6.28,
         cx: bp.x, cz: bp.z, flap: 14 + Math.random() * 5,
@@ -625,12 +733,18 @@ export async function loadMap(
   for (let i = 0; i < (mobile ? 8 : 14); i++) {
     const c = add(new THREE.Group());
     const n = 4 + Math.floor(Math.random() * 4);
+    // one mesh per cloud (its puffs merged): 1 draw call instead of 4 to 7
+    const puffs: THREE.BufferGeometry[] = [];
     for (let k = 0; k < n; k++) {
-      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), cloudMat);
-      m.position.set((k - n / 2) * 4 + Math.random() * 2, Math.random() * 2, (Math.random() - 0.5) * 5);
-      m.scale.set(4 + Math.random() * 3, 2.4 + Math.random() * 1.5, 3.5 + Math.random() * 2);
-      c.add(m);
+      const g = new THREE.IcosahedronGeometry(1, 1);
+      g.scale(4 + Math.random() * 3, 2.4 + Math.random() * 1.5, 3.5 + Math.random() * 2);
+      g.translate((k - n / 2) * 4 + Math.random() * 2, Math.random() * 2, (Math.random() - 0.5) * 5);
+      puffs.push(g);
     }
+    const merged = mergeGeometries(puffs);
+    for (const g of puffs) g.dispose();
+    if (merged) c.add(new THREE.Mesh(merged, cloudMat));
+    skyOnly(c);
     c.position.set((Math.random() - 0.5) * 600, 60 + Math.random() * 35, (Math.random() - 0.5) * 600);
     c.userData.sp = 1.5 + Math.random() * 2;
     clouds.push(c);
@@ -642,6 +756,7 @@ export async function loadMap(
     const m = add(new THREE.Mesh(new THREE.RingGeometry(0.4, 1.0, 20), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false })));
     m.rotation.x = -Math.PI / 2;
     m.position.set(p.x, 0.08, p.z);
+    skyOnly(m);
     splashes.push({ m, t: 0 });
   };
   const rndSeaPoint = (rmin: number, rmax: number): THREE.Vector3 => {
@@ -658,12 +773,13 @@ export async function loadMap(
     s.position.y = 0.75;
     const c = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.1, 10), mat);
     c.position.y = 1.65;
-    s.castShadow = c.castShadow = true;
+    // no real-time shadow: the shadow map is frozen (see autoUpdate), the disc below does it
     const sh = new THREE.Mesh(new THREE.CircleGeometry(0.8, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false }));
     sh.rotation.x = -Math.PI / 2;
     sh.position.y = 0.06;
     marker.add(s, c, sh);
   }
+  skyOnly(marker);
   if (path[walker.f]) marker.position.copy(path[walker.f]!);
 
   // --- caméra ------------------------------------------------------------------------
@@ -772,7 +888,6 @@ export async function loadMap(
 
   // --- boucle -------------------------------------------------------------------------
   const tmp = new THREE.Vector3();
-  const ray = new THREE.Raycaster();
   let time = 0;
   let frameNo = 0;
   let dolphinState: { t: number; next: number; p?: THREE.Vector3; dir?: THREE.Vector3 } = { t: -1, next: 3 };
@@ -787,6 +902,7 @@ export async function loadMap(
       tod.t = Math.min(1, tod.t + dt / 1.6);
       mix(tod.from, tod.to, easeInOut(tod.t));
       applyPreset(cur);
+      renderer.shadowMap.needsUpdate = true; // the sun moves
       if (tod.t >= 1) tod = null;
     }
     WU.uTime.value = t;
@@ -934,13 +1050,7 @@ export async function loadMap(
     const placed: { x: number; top: number; w: number; h: number }[] = [];
     const screen: { L: MapLocation; x: number; y: number }[] = [];
     for (const L of locations) {
-      if (frameNo % 12 === 0 && occluders.length) {
-        const d = tmp.copy(L.pin).sub(camera.position);
-        const len = d.length();
-        ray.set(camera.position, d.normalize());
-        ray.far = len - 2;
-        L.el.style.opacity = ray.intersectObjects(occluders, false).length > 0 ? '0.35' : '1';
-      }
+      if (frameNo % 12 === 0) L.el.style.opacity = terrain.blocks(camera.position, L.pin) ? '0.35' : '1';
       tmp.copy(L.pin);
       tmp.y += Math.sin(t * 2 + L.id) * 0.35;
       tmp.project(camera);
@@ -991,6 +1101,9 @@ export async function loadMap(
     renderer.toneMappingExposure = saved.exposure;
     renderer.shadowMap.enabled = saved.shadows;
     renderer.shadowMap.type = saved.shadowType;
+    renderer.shadowMap.autoUpdate = saved.shadowAuto;
+    camera.layers.disable(NO_REFLECTION);
+    if (renderer.getPixelRatio() !== saved.pixelRatio && mobile) renderer.setPixelRatio(saved.pixelRatio);
     scene.fog = saved.fog;
     scene.background = saved.background;
     scene.environment = saved.environment;
