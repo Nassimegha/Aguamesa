@@ -523,7 +523,8 @@ async function playTonight(night: DailyService): Promise<void> {
           } catch (err: unknown) {
             console.error('[aguamesa] exit refresh:', err);
           }
-          openMap();
+          // the bar stays on screen until the island is ready; the player starts at this place
+          await openMap(location);
           fadeIn();
         })();
       },
@@ -631,7 +632,7 @@ async function playFreePlay(location: LocationId, practice = false): Promise<voi
         void (async () => {
           await fadeOut();
           s.close();
-          openMap();
+          await openMap(location);
           fadeIn();
         })();
       },
