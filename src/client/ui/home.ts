@@ -6,6 +6,7 @@
 import { mountScreen, type Screen } from './screen';
 import { createStreakWidget } from './streak';
 import type { PlayerState } from '../../shared/types';
+import { ICONS } from './icons';
 
 export interface HomeActions {
   onServir(): void;
@@ -52,16 +53,16 @@ export function showHome(player: PlayerState, actions: HomeActions, options: Hom
       ${options.special ? `<div class="home__special">${escHtml(options.special)}</div>` : ''}
       <div class="home__drink">${
         options.drink
-          ? `🍹 Drink of the day: <b>${escHtml(options.drink)}</b><br><span>Pick tomorrow's: comment <code>!drink your idea</code></span>`
-          : `🍹 Suggest tomorrow's drink: comment <code>!drink your idea</code> under the post`
+          ? `${ICONS.cocktail} Drink of the day: <b>${escHtml(options.drink)}</b><br><span>Pick tomorrow's: comment <code>!drink your idea</code></span>`
+          : `${ICONS.cocktail} Suggest tomorrow's drink: comment <code>!drink your idea</code> under the post`
       }</div>
-      <button class="btn home__free" data-carte>🎮 Free Play <span>· unlimited, 5 places</span></button>
-      <button class="btn home__levels" data-levels>⭐ Levels</button>
+      <button class="btn home__free" data-carte>${ICONS.island} Free Play <span>· unlimited, 5 places</span></button>
+      <button class="btn home__levels" data-levels>${ICONS.star} Levels</button>
       <div class="home__row">
-        <button class="btn home__secondary" data-classement>🏆 Leaderboard</button>
-        <button class="btn home__secondary" data-etagere>🍺 Shelf</button>
+        <button class="btn home__secondary" data-classement>${ICONS.podium} Leaderboard</button>
+        <button class="btn home__secondary" data-etagere>${ICONS.shelf} Shelf</button>
       </div>
-      <div class="home__footer">☕ Server Lv. ${player.serverLevel} · ${player.tips} tips</div>
+      <div class="home__footer">${ICONS.cup} Server Lv. ${player.serverLevel} · ${player.tips} tips</div>
       <div class="home__links">
         ${actions.onHow ? '<button class="btn home__how" data-how>How it works</button>' : ''}
         ${actions.onLook ? '<button class="btn home__how" data-look>Your server</button>' : ''}

@@ -4,6 +4,7 @@
 // - showLevelResult : le bilan du niveau (score de chaque verre, total, 1 à 3 étoiles
 //   qui apparaissent une par une, Replay / Next Level).
 import { mountScreen, header, bindBack, type Screen } from './screen';
+import { ICONS } from './icons';
 
 export interface LevelCard {
   id: string;
@@ -45,7 +46,7 @@ export function showLevelSelect(title: string, cards: LevelCard[], actions: Leve
       (c) => `
       <button class="lvl-card ${c.locked ? 'lvl-card--locked' : ''} ${c.stars === 3 ? 'lvl-card--gold' : ''}"
         data-level="${c.id}" ${c.locked ? 'disabled aria-label="Level ' + c.num + ', locked"' : `aria-label="Level ${c.num}, ${c.stars} of 3 stars"`}>
-        <span class="lvl-card__num">${c.locked ? '🔒' : c.num}</span>
+        <span class="lvl-card__num">${c.locked ? ICONS.lock : c.num}</span>
         ${starRow(c.stars)}
         <span class="lvl-card__meta">${c.locked ? 'Earn 1★ on ' + (c.num - 1) : `${c.glasses} glasses · ★${c.thresholds[0]}`}</span>
       </button>`,

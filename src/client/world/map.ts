@@ -11,6 +11,7 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { GameScene } from './scene';
 import type { LocationId } from './location';
+import { ICONS } from '../ui/icons';
 import { loadPlayer, makePuff, savedOutfit, type PlayerLook } from './player';
 import { buildLoop, createRouteLights, shortestTrip, wrap, type RouteTrip } from './mapRoutes';
 
@@ -306,6 +307,8 @@ export type MapOptions = {
   look?: PlayerLook;
   /** The place the player just left: they start there and change into its outfit. */
   from?: LocationId | null;
+  /** The player set off toward this place (a good moment to download it). */
+  onHeading?: (id: LocationId) => void;
 };
 
 /** The player's height on the map, in map units (a door is ~2.5). */
@@ -650,7 +653,7 @@ export async function loadMap(
     el.className = `map-pin${locked ? ' map-pin--locked' : ''}${tag?.real ? ' map-pin--real' : ''}`;
     if (!locked) el.style.setProperty('--c', LOC_COLORS[L.id - 1] ?? '#e0703c');
     el.innerHTML = locked
-      ? `<span class="map-pin__badge"><span class="map-pin__num">🔒</span><span class="map-pin__name">${info.name}<small>Coming soon</small></span></span><span class="map-pin__stem"></span><span class="map-pin__dot"></span>`
+      ? `<span class="map-pin__badge"><span class="map-pin__num">${ICONS.lock}</span><span class="map-pin__name">${info.name}<small>Coming soon</small></span></span><span class="map-pin__stem"></span><span class="map-pin__dot"></span>`
       : `<span class="map-pin__badge"><span class="map-pin__num">${L.id}</span><span class="map-pin__name" data-name>${info.name}${
           tag ? `<small>${tag.label}</small>` : ''
         }</span></span><span class="map-pin__stem"></span><span class="map-pin__dot"></span>`;
@@ -763,6 +766,7 @@ export async function loadMap(
    * constant speed.
    */
   function startTrip(loc: MapLocation): void {
+    opts.onHeading?.(loc.key);
     const target = arrivalS(loc);
     const route = shortestTrip(loop, walkerS, target);
     const pts = [hero.root.position.clone()];
@@ -1053,7 +1057,7 @@ export async function loadMap(
   const todBtn = document.createElement('button');
   todBtn.className = 'tod-toggle';
   const renderTod = (): void => {
-    todBtn.innerHTML = `<span class="tod-toggle__icon">${night ? '🌙' : '☀️'}</span><span>${night ? 'Night' : 'Day'}</span>`;
+    todBtn.innerHTML = `<span class="tod-toggle__icon">${night ? ICONS.moon : ICONS.sun}</span><span>${night ? 'Night' : 'Day'}</span>`;
     todBtn.setAttribute('aria-label', night ? 'Switch to day' : 'Switch to night');
     todBtn.setAttribute('aria-pressed', String(night));
   };

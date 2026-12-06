@@ -3,6 +3,7 @@
 // caméra au doigt, on fait défiler les 30 clients du lieu et leurs réactions, puis on choisit
 // de jouer. Pensé pour l'équipe pendant la création ET pour le jury : tout le contenu du jeu
 // est visible en quelques taps.
+import { ICONS } from './icons';
 
 export interface VisitCustomer {
   id: string;
@@ -82,16 +83,16 @@ export function showVisitPanel(info: VisitInfo, actions: VisitActions): VisitPan
         <button class="btn btn--icon visit__arrow" data-next aria-label="Next customer">›</button>
       </div>
       <div class="visit__reacts">
-        <button class="btn visit__react" data-react="happy">😄 Perfect</button>
-        <button class="btn visit__react" data-react="meh">😐 Meh</button>
-        <button class="btn visit__react" data-react="splashed">💦 Spill</button>
-        <button class="btn btn--icon visit__react visit__dice" data-random aria-label="Random customer">🎲</button>
+        <button class="btn visit__react" data-react="happy">${ICONS.happy} Perfect</button>
+        <button class="btn visit__react" data-react="meh">${ICONS.meh} Meh</button>
+        <button class="btn visit__react" data-react="splashed">${ICONS.splash} Spill</button>
+        <button class="btn btn--icon visit__react visit__dice" data-random aria-label="Random customer">${ICONS.dice}</button>
       </div>`
           : ''
       }
       <button class="btn ${info.real ? 'btn--primary' : 'visit__free'} visit__play" data-play>${esc(info.shiftLabel)}</button>
       ${info.shiftNote ? `<div class="visit__note">${esc(info.shiftNote)}</div>` : ''}
-      ${info.hasLevels ? '<button class="btn visit__levels" data-levels>⭐ Levels here</button>' : ''}
+      ${info.hasLevels ? `<button class="btn visit__levels" data-levels>${ICONS.star} Levels here</button>` : ''}
     </div>`;
   document.body.appendChild(el);
 

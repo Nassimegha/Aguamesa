@@ -6,6 +6,7 @@
 //   illimité, sans toucher au serveur, à la série ni au classement.
 import { mountScreen, header, bindBack, type Screen } from './screen';
 import { createStreakWidget } from './streak';
+import { ICONS } from './icons';
 import type { NightSummary } from '../../shared/types';
 import { STREAK_REWARD_NAMES } from '../world/streakRewards';
 
@@ -72,7 +73,7 @@ export function showNightResult(summary: NightSummary, actions: NightResultActio
       <button class="btn btn--primary night-result__share" data-share>💬 Share in the comments</button>
       ${
         actions.onPlayMore
-          ? `<button class="btn night-result__more" data-more>🎮 Keep playing · Free Play</button>
+          ? `<button class="btn night-result__more" data-more>${ICONS.island} Keep playing · Free Play</button>
              <div class="night-result__hint">Tonight's score is saved. Your next real shift opens at midnight (UTC).
              Until then, replay as much as you like in the 5 other places.</div>`
           : ''

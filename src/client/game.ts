@@ -112,13 +112,40 @@ function closeScreen(): void {
 const fade = document.createElement('div');
 fade.className = 'scene-fade';
 document.body.appendChild(fade);
-const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+fade.addEventListener('transitionend', () => {
+  if (!fade.classList.contains('scene-fade--on')) fade.style.backgroundImage = ''; // free the snapshot
+});
+const wait =(ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+/**
+ * Cross-fade between two 3D scenes, never through black: the last frame of the scene we leave
+ * is frozen on top (a snapshot of the canvas), the next scene loads underneath, then the
+ * snapshot dissolves into it with a slight zoom. Falls back to the dark fade if the canvas
+ * can't be read.
+ */
 async function fadeOut(): Promise<void> {
+  let snap: string;
+  try {
+    game.renderer.render(game.scene, game.camera); // read in the same task: no preserveDrawingBuffer needed
+    snap = canvas.toDataURL('image/jpeg', 0.82);
+  } catch {
+    snap = '';
+  }
+  if (snap.length > 2000) {
+    fade.style.backgroundImage = `url(${snap})`;
+    fade.classList.add('scene-fade--snap', 'scene-fade--on');
+    await wait(40);
+    return;
+  }
+  fade.style.backgroundImage = '';
   fade.classList.add('scene-fade--on');
   await wait(470);
 }
 function fadeIn(): void {
-  fade.classList.remove('scene-fade--on');
+  // let the next scene draw one frame first, then dissolve the snapshot into it
+  requestAnimationFrame(() => {
+    fade.classList.remove('scene-fade--snap');
+    requestAnimationFrame(() => fade.classList.remove('scene-fade--on'));
+  });
 }
 
 /**
@@ -153,7 +180,7 @@ function showFatalLoadError(
       ? {
           onMap: () => {
             closeScreen();
-            openMap();
+            void openMap();
           },
         }
       : {}),
@@ -810,9 +837,10 @@ async function visitLocation(id: LocationId): Promise<void> {
         openLevelSelect(id).catch((err: unknown) => console.error('[aguamesa] levels:', err));
       },
       onBack: () => {
-        void fadeOut().then(() => {
+        // the bar's last frame stays on screen until the island is ready, then dissolves into it
+        void fadeOut().then(async () => {
           leave();
-          openMap(id);
+          await openMap(id);
           fadeIn();
         });
       },
@@ -858,12 +886,23 @@ function chooseLook(then: () => void, canGoBack = false): void {
     });
 }
 
-function openMap(from: LocationId | null = null): void {
+/**
+ * Opens the island. The screen we come from stays visible (and inert) while the island loads,
+ * then fades away over it: no black screen in between. Resolves once the island is on screen.
+ */
+function openMap(from: LocationId | null = null): Promise<void> {
   if (!savedLook()) {
-    chooseLook(() => openMap(from));
-    return;
+    chooseLook(() => void openMap(from));
+    return Promise.resolve();
   }
-  closeScreen();
+  const leaving = activeScreen;
+  activeScreen = null;
+  leaving?.el.classList.add('screen--leaving');
+  const dropLeaving = (): void => {
+    if (!leaving) return;
+    leaving.el.classList.add('screen--gone');
+    window.setTimeout(() => leaving.unmount(), 380);
+  };
   let backBtn: HTMLButtonElement | null = null;
   let mapRef: { dispose(): void } | null = null;
   const enter = async (id: LocationId): Promise<void> => {
@@ -885,15 +924,21 @@ function openMap(from: LocationId | null = null): void {
   const tags = Object.fromEntries(
     LOCATIONS.map((l) => [l, isRealShift(l) ? { label: "🔥 Tonight's Shift", real: true } : { label: 'Free play' }]),
   );
-  void loadMap(
+  return loadMap(
     game,
     new Set<LocationId>(LOCATIONS),
     (id) => {
       enter(id).catch((err: unknown) => console.error('[aguamesa] enter:', err));
     },
     tags,
-    { look: savedLook() ?? 'woman', from },
+    {
+      look: savedLook() ?? 'woman',
+      from,
+      // while the player walks there, the place's model downloads (THREE.Cache keeps it)
+      onHeading: (id) => preload([`/assets/models/loc_${id}.glb`]),
+    },
   ).then((map) => {
+    dropLeaving();
     mapRef = map;
     backBtn = document.createElement('button');
     backBtn.className = 'btn btn--icon btn--ghost';
@@ -907,6 +952,7 @@ function openMap(from: LocationId | null = null): void {
     });
     document.body.appendChild(backBtn);
   }).catch((err: unknown) => {
+    leaving?.unmount();
     showFatalLoadError("The island didn't load", err, { retry: () => openMap(from) });
   });
 }

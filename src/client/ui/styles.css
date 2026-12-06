@@ -2,6 +2,25 @@
    Papier, craie, néon doux de café. Pas de dégradés violets, pas d'icônes
    génériques en emoji pour les actions principales. */
 
+/* Baloo 2 (SIL Open Font License, assets/fonts/OFL-Baloo2.txt), from github.com/google/fonts.
+   Bundled with the game (Devvit forbids outside requests): Latin subset, two static weights,
+   ~21 KB each. Rounded, warm, hand-lettered feel; the system font is the fallback. */
+@font-face {
+  font-family: 'Baloo 2';
+  src: url('../../../assets/fonts/baloo2-600.woff') format('woff');
+  font-weight: 400 650;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Baloo 2';
+  src: url('../../../assets/fonts/baloo2-800.woff') format('woff');
+  font-weight: 651 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --paper: #fbf1dc;
   --paper-dark: #efe2c2;
@@ -13,7 +32,7 @@
   --gold: #e0a93c;
   --teal: #4fb0a8;
   --locked: #6b6460;
-  --font: "Trebuchet MS", "Segoe UI", sans-serif;
+  --font: "Baloo 2", "Trebuchet MS", "Segoe UI", sans-serif;
 }
 
 * {
@@ -1474,16 +1493,37 @@
 .scene-fade {
   position: fixed;
   inset: 0;
-  background: #05070f;
+  background: #05070f center / cover no-repeat;
   opacity: 0;
+  transform: scale(1.04);
   pointer-events: none;
   z-index: 40;
-  transition: opacity 0.45s ease;
+  transition: opacity 0.55s ease, transform 0.7s ease;
 }
 
 .scene-fade--on {
   opacity: 1;
+  transform: scale(1);
   pointer-events: auto;
+}
+
+/* the frozen last frame appears at once (no fade-in), then dissolves when the next scene is ready */
+.scene-fade--snap {
+  transition: none;
+}
+
+/* a screen that stays visible while the next 3D scene loads behind it, then fades away */
+.screen--leaving {
+  pointer-events: none;
+}
+
+.screen--leaving .btn {
+  opacity: 0.7;
+}
+
+.screen--gone {
+  opacity: 0;
+  transition: opacity 0.35s ease;
 }
 
 .map-pin--locked {
@@ -1607,4 +1647,136 @@
   gap: 4px;
   justify-content: center;
   flex-wrap: wrap;
+}
+
+/* ---------------------------------------------------------------------------
+   UI pass (AUDIT-CARTE.md U2-U5): drawn icons, 48 px touch targets, clearer Visit panel.
+   --------------------------------------------------------------------------- */
+.icon {
+  width: 1.2em;
+  height: 1.2em;
+  flex-shrink: 0;
+  vertical-align: -0.24em;
+  margin-right: 0.28em;
+}
+
+.btn--icon .icon,
+.visit__dice .icon,
+.tod-toggle__icon .icon,
+.map-pin__num .icon {
+  margin-right: 0;
+}
+
+.home__free,
+.home__levels,
+.home__secondary,
+.visit__react,
+.visit__levels {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.home__drink .icon,
+.home__footer .icon {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+/* every tap target is at least 48 px tall (brief 02, Tâche 5) */
+.home__how {
+  min-height: 48px;
+}
+
+.visit__react {
+  min-height: 48px;
+  font-size: 0.85rem;
+  gap: 2px;
+}
+
+.visit__react .icon {
+  margin-right: 0.18em;
+}
+
+.visit__levels {
+  min-height: 48px;
+}
+
+.visit__tier {
+  position: relative;
+  width: 44px;
+  height: 44px;
+}
+
+.visit__tier::after {
+  content: '';
+  position: absolute;
+  inset: -2px; /* 48 px hit area around a 44 px circle */
+}
+
+.visit__grip {
+  min-height: 48px;
+  justify-content: center;
+  margin: -12px 0 -8px;
+  padding: 10px 28px;
+  font-size: 12px;
+}
+
+/* the hint sits just under the title, never on the customer's face */
+.visit__drag {
+  top: calc(max(12px, env(safe-area-inset-top)) + 78px);
+  left: 50%;
+  width: auto;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(20, 16, 28, 0.55);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+/* map pins: the sub-label was ~11 px */
+.map-pin__name small {
+  font-size: 0.75rem;
+}
+
+.tod-toggle__icon {
+  display: inline-flex;
+  font-size: 1.2rem;
+}
+
+.home__free span {
+  margin-left: 0.3em;
+}
+
+/* 5 bar-level buttons + their label on one line, even at 360 px wide */
+.visit__decor-row {
+  gap: 5px;
+}
+
+.visit__decor-label {
+  white-space: nowrap;
+}
+
+.visit__tier {
+  width: 40px;
+  height: 40px;
+}
+
+.visit__tier::after {
+  inset: -4px; /* 48 px hit area */
+}
+
+/* tabs: 48 px tall; the 6 places of the Levels screen wrap onto 2 rows of 3 on a phone */
+.leaderboard__tab {
+  min-height: 48px;
+}
+
+.lvl-tabs {
+  flex-wrap: wrap;
+}
+
+.lvl-tabs .leaderboard__tab {
+  flex: 1 1 30%;
+  padding: 0 8px;
 }
