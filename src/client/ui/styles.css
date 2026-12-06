@@ -1508,3 +1508,103 @@
   font-size: 10px;
   opacity: 0.75;
 }
+
+/* ---------------------------------------------------------------------------
+   Choose your server (ui/playerPick.ts): the two characters stand in 3D behind.
+   --------------------------------------------------------------------------- */
+.pick-screen .screen__backdrop {
+  background: linear-gradient(180deg, rgba(23, 18, 29, 0.85) 0%, rgba(23, 18, 29, 0) 26%, rgba(23, 18, 29, 0) 62%, rgba(23, 18, 29, 0.92) 100%);
+}
+
+.pick {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pick__back {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.pick__head {
+  text-align: center;
+  padding: 6px 52px 0;
+}
+
+.pick__title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--chalk);
+  text-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+}
+
+.pick__sub {
+  margin-top: 6px;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: var(--chalk);
+  opacity: 0.85;
+}
+
+.pick__choices {
+  margin-top: auto;
+  width: 100%;
+  display: flex;
+  gap: 12px;
+}
+
+.pick__choice {
+  flex: 1;
+  min-height: 56px;
+  border-radius: 16px;
+  border: 2px solid rgba(251, 241, 220, 0.45);
+  background: rgba(251, 241, 220, 0.12);
+  color: var(--chalk);
+  font-family: var(--font);
+  font-weight: 700;
+  font-size: 1.15rem;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.pick__choice:active {
+  transform: scale(0.97);
+}
+
+.pick__choice--on {
+  background: var(--paper);
+  border-color: var(--gold);
+  color: var(--ink);
+}
+
+.pick__go {
+  margin-top: 14px;
+  width: 100%;
+  min-height: 56px;
+  font-size: 1.1rem;
+}
+
+.pick__go:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.pick__note {
+  margin-top: 10px;
+  font-size: 0.85rem;
+  color: var(--chalk);
+  opacity: 0.7;
+}
+
+.home__links {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  flex-wrap: wrap;
+}

@@ -22,6 +22,9 @@ import {
 import { spawnCustomer, type Customer, type PourOutcome } from './world/customers';
 import { pickCustomers, rosterFor, spotFor, type CustomerInfo } from './world/roster';
 import { loadMap } from './world/map';
+import { saveLook, savedLook } from './world/player';
+import { showPlayerStage } from './world/playerStage';
+import { showPlayerPick } from './ui/playerPick';
 import { showHome } from './ui/home';
 import { showNightResult, showPracticeResult } from './ui/nightResult';
 import { showLeaderboard } from './ui/leaderboard';
@@ -809,7 +812,7 @@ async function visitLocation(id: LocationId): Promise<void> {
       onBack: () => {
         void fadeOut().then(() => {
           leave();
-          openMap();
+          openMap(id);
           fadeIn();
         });
       },
@@ -820,7 +823,46 @@ async function visitLocation(id: LocationId): Promise<void> {
 // ---------------------------------------------------------------------------
 // Carte de l'île : les 6 lieux. Toucher un lieu → la caméra y vole → « Enter » → Visite.
 // ---------------------------------------------------------------------------
-function openMap(): void {
+/**
+ * "Who's serving tonight?": pick the character who walks the island (first time the island
+ * opens, or "Your server" on the home screen). Saved on this device.
+ */
+function chooseLook(then: () => void, canGoBack = false): void {
+  closeScreen();
+  void showPlayerStage(game)
+    .then((stage) => {
+      const pick = showPlayerPick(
+        {
+          onSelect: (look) => stage.highlight(look),
+          onConfirm: (look) => {
+            saveLook(look);
+            closeScreen();
+            then();
+          },
+          ...(canGoBack ? { onBack: () => goHome() } : {}),
+        },
+        savedLook(),
+      );
+      activeScreen = {
+        el: pick.el,
+        unmount: () => {
+          pick.unmount();
+          stage.dispose();
+        },
+      };
+    })
+    .catch((err: unknown) => {
+      // the picker is a nicety: if the models fail, go on with the default character
+      console.error('[aguamesa] player picker:', err);
+      then();
+    });
+}
+
+function openMap(from: LocationId | null = null): void {
+  if (!savedLook()) {
+    chooseLook(() => openMap(from));
+    return;
+  }
   closeScreen();
   let backBtn: HTMLButtonElement | null = null;
   let mapRef: { dispose(): void } | null = null;
@@ -850,6 +892,7 @@ function openMap(): void {
       enter(id).catch((err: unknown) => console.error('[aguamesa] enter:', err));
     },
     tags,
+    { look: savedLook() ?? 'woman', from },
   ).then((map) => {
     mapRef = map;
     backBtn = document.createElement('button');
@@ -864,7 +907,7 @@ function openMap(): void {
     });
     document.body.appendChild(backBtn);
   }).catch((err: unknown) => {
-    showFatalLoadError("The island didn't load", err, { retry: () => openMap() });
+    showFatalLoadError("The island didn't load", err, { retry: () => openMap(from) });
   });
 }
 
@@ -925,6 +968,7 @@ async function boot(): Promise<void> {
       activeScreen = showShelf(me.collection, { onClose: () => goHome() });
     },
     onHow: () => openTour(),
+    onLook: () => chooseLook(() => goHome(), true),
   }, {
     shiftPlace: LOCATION_INFO[night.location].name,
     special: night.special ? SPECIAL_TEXT[night.special] : undefined,

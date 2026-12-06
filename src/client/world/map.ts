@@ -11,6 +11,8 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { GameScene } from './scene';
 import type { LocationId } from './location';
+import { loadPlayer, makePuff, savedOutfit, type PlayerLook } from './player';
+import { buildLoop, createRouteLights, shortestTrip, wrap, type RouteTrip } from './mapRoutes';
 
 type Vec3 = [number, number, number];
 
@@ -299,19 +301,39 @@ const easeInOut = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow
 /** Small label under a pin's name ("Free play", "🔥 Tonight's Shift"); `real` highlights the pin. */
 export type MapPinTags = Partial<Record<LocationId, { label: string; real?: boolean }>>;
 
+export type MapOptions = {
+  /** The player's character (chosen once, saved on the device). */
+  look?: PlayerLook;
+  /** The place the player just left: they start there and change into its outfit. */
+  from?: LocationId | null;
+};
+
+/** The player's height on the map, in map units (a door is ~2.5). */
+const PLAYER_HEIGHT = 2.6;
+/** Travel speeds (map units / s) and the longest trip shown in full before a short cut. */
+const WALK_SPEED = 2.2;
+const RUN_SPEED = 6.2;
+const MAX_TRIP_SECONDS = 3.2;
+const SHORTCUT_LAST = 16;
+/** Ground points around a place (sideways, toward the camera) that its close view must see. */
+const VIEW_PROBES: [number, number][] = [[0, 0], [-7, 0], [7, 0], [-4, 6], [4, 6], [0, 9]];
+
 export async function loadMap(
   game: GameScene,
   unlockedLocations: ReadonlySet<LocationId>,
   onEnter: (id: LocationId) => void,
   tags: MapPinTags = {},
+  opts: MapOptions = {},
 ): Promise<GameMap> {
   const { scene, camera, renderer } = game;
   const mobile = matchMedia('(pointer:coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
 
-  const [island, meta, heightTex] = await Promise.all([
+  const [island, meta, heightTex, hero] = await Promise.all([
     game.loadGLB('/assets/models/island.glb'),
     fetch(`${MAP_URL}map_meta.json`).then((r) => r.json() as Promise<MapMeta>),
     new THREE.TextureLoader().loadAsync(`${MAP_URL}heightmap.png`),
+    // the player wears the outfit of the last place they left (saved on this device)
+    loadPlayer(game, opts.look ?? 'woman', PLAYER_HEIGHT, { outfit: savedOutfit(), outlineWidth: 0.045, layer: NO_REFLECTION }),
   ]);
 
   // --- on range le comptoir et on règle le renderer comme le viewer ---------------
@@ -528,7 +550,57 @@ export async function loadMap(
 
   let flight: { p0: THREE.Vector3; t0: THREE.Vector3; p1: THREE.Vector3; t1: THREE.Vector3; t: number; dur: number; then?: () => void } | null = null;
   const path = meta.path.map((p) => new THREE.Vector3(...p));
-  const walker = { f: 0, target: 0 };
+  // The routes: the island path closed into a loop (short cut Castle ↔ Café), with its lamps.
+  const loop = buildLoop(path, terrain);
+  const routes = createRouteLights(loop, soft, NO_REFLECTION);
+  for (const o of routes.objects) add(o);
+  const locS = (pathIndex: number): number => loop.cum[Math.min(pathIndex, loop.cum.length - 1)] ?? 0;
+  /**
+   * Where the player stops for a place: the point of the path near it that is the closest to a
+   * spot 7 m in front of the place, toward its camera. So they wait in view, not behind a roof.
+   */
+  const arrivalCache = new Map<number, number>();
+  const arrivalS = (loc: { id: number; pathIndex: number; camTarget: THREE.Vector3; camPos: THREE.Vector3 }): number => {
+    const hit = arrivalCache.get(loc.id);
+    if (hit !== undefined) return hit;
+    const base = locS(loc.pathIndex);
+    const front = loc.camPos.clone().sub(loc.camTarget).setY(0).normalize().multiplyScalar(7).add(loc.camTarget);
+    let best = base;
+    let bestD = Infinity;
+    const q = new THREE.Vector3();
+    for (let ds = -14; ds <= 14; ds += 0.5) {
+      loop.at(base + ds, q);
+      const d = (q.x - front.x) ** 2 + (q.z - front.z) ** 2;
+      if (d < bestD) {
+        bestD = d;
+        best = wrap(base + ds, loop.length);
+      }
+    }
+    arrivalCache.set(loc.id, best);
+    return best;
+  };
+  // where the player is on the loop, and the trip in progress
+  let walkerS = 0;
+  type Trip = {
+    pts: THREE.Vector3[];
+    cum: number[];
+    total: number;
+    done: number;
+    speed: number;
+    mode: 'walk' | 'run';
+    route: RouteTrip;
+    target: number;
+    /** distance along the polyline where the loop part starts */
+    pathStart: number;
+    shortcut: boolean;
+    puffed: boolean;
+  };
+  let trip: Trip | null = null;
+  let lastTripDone = 0;
+  let arrived = true;
+  let entering = false;
+  let disposed = false;
+  const puffs: ((dt: number) => boolean)[] = [];
   let selected: MapLocation | null = null;
   const warmLights: { light: THREE.PointLight; halo: THREE.Sprite }[] = [];
 
@@ -604,9 +676,10 @@ export async function loadMap(
       el.addEventListener('click', (ev) => {
         ev.stopPropagation();
         if (selected === loc && !flight) {
-          onEnter(loc.key);
+          enterPlace(loc);
           return;
         }
+        if (entering) return;
         select(null);
         goTo(loc, () => select(loc));
       });
@@ -631,8 +704,98 @@ export async function loadMap(
       }
     }
   }
-  const first = locations[0];
-  walker.f = walker.target = first ? first.pathIndex : 0;
+  // The player starts at the place they just left (or the last one they visited).
+  const startLoc =
+    locations.find((l) => l.key === opts.from) ?? locations.find((l) => l.key === hero.outfit) ?? locations[0];
+  walkerS = startLoc ? arrivalS(startLoc) : 0;
+  add(hero.root);
+  island.updateMatrixWorld(true);
+
+  /**
+   * Where the player waits at a place: off the path, a few metres in front of it toward its
+   * camera, on dry ground, with nothing (terrain or the place's own walls and roofs) between
+   * the camera and the player. Computed once per place.
+   */
+  const standCache = new Map<number, THREE.Vector3>();
+  const sight = new THREE.Raycaster();
+  function standSpot(loc: MapLocation): THREE.Vector3 {
+    const hit = standCache.get(loc.id);
+    if (hit) return hit;
+    const eye = closeView(loc);
+    const toCam = eye.clone().sub(loc.camTarget).setY(0).normalize();
+    const head = new THREE.Vector3();
+    let spot: THREE.Vector3 | null = null;
+    for (const d of [6, 7.5, 9, 10.5, 12, 14]) {
+      const p = loc.camTarget.clone().addScaledVector(toCam, d);
+      p.y = terrain.height(p.x, p.z);
+      if (p.y < 0.35) continue; // water or wet sand
+      head.copy(p).y += PLAYER_HEIGHT * 0.6;
+      if (terrain.blocks(eye, head)) continue;
+      const dir = head.clone().sub(eye);
+      sight.set(eye, dir.clone().normalize());
+      sight.far = dir.length() - 0.3;
+      if (sight.intersectObjects(loc.meshes, false).length > 0) continue;
+      spot = p;
+      break;
+    }
+    const result = spot ?? loop.at(arrivalS(loc));
+    standCache.set(loc.id, result);
+    return result;
+  }
+  hero.root.position.copy(startLoc ? standSpot(startLoc) : loop.at(walkerS));
+  const heroLight = add(new THREE.PointLight(AMBER, 0, 13, 1.6)); // the ONE real light of the routes
+
+  /** Tap "Enter": the player turns to the door, hops in, then the place opens. */
+  function enterPlace(loc: MapLocation): void {
+    if (entering) return;
+    entering = true;
+    const p = hero.root.position;
+    hero.face(loc.camTarget.x - p.x, loc.camTarget.z - p.z);
+    void hero.playOnce('enter', 'enter');
+    window.setTimeout(() => {
+      if (!disposed) onEnter(loc.key);
+    }, 620);
+  }
+
+  /**
+   * Sends the player to `loc`: back onto the path, along the shorter way round the loop
+   * (lighting it), then off the path to the place's waiting spot. One polyline, walked at a
+   * constant speed.
+   */
+  function startTrip(loc: MapLocation): void {
+    const target = arrivalS(loc);
+    const route = shortestTrip(loop, walkerS, target);
+    const pts = [hero.root.position.clone()];
+    const n = Math.max(1, Math.ceil(route.distance / 1.2));
+    for (let i = 0; i <= n; i++) pts.push(loop.at(route.from + (route.dir * route.distance * i) / n));
+    pts.push(standSpot(loc).clone());
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1]! + pts[i]!.distanceTo(pts[i - 1]!));
+    const total = cum[cum.length - 1]!;
+    if (total < 0.6) {
+      void hero.playOnce('wave');
+      return;
+    }
+    const mode = total > 9 ? 'run' : 'walk';
+    const speed = mode === 'run' ? RUN_SPEED : WALK_SPEED;
+    trip = {
+      pts, cum, total, done: 0, speed, mode, route, target,
+      pathStart: cum[1]!, shortcut: total / speed > MAX_TRIP_SECONDS, puffed: false,
+    };
+    arrived = false;
+    routes.startTrip(route);
+    hero.play(mode, 0.2);
+  }
+  /** Point and direction at distance `d` along the trip's polyline. */
+  function tripAt(t: Trip, d: number, out: THREE.Vector3, dirOut: THREE.Vector3): void {
+    let i = 1;
+    while (i < t.cum.length - 1 && t.cum[i]! < d) i++;
+    const a = t.pts[i - 1]!;
+    const b = t.pts[i]!;
+    const len = t.cum[i]! - t.cum[i - 1]!;
+    out.lerpVectors(a, b, len > 1e-6 ? (d - t.cum[i - 1]!) / len : 1);
+    dirOut.subVectors(b, a).setY(0);
+  }
 
   // --- objets animés de l'île --------------------------------------------------------
   const bobbers: { o: THREE.Object3D; y: number; q: THREE.Quaternion; ph: number; amp: number; roll: number }[] = [];
@@ -765,23 +928,6 @@ export async function loadMap(
     return new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r);
   };
 
-  // la goutte qui marche sur le chemin
-  const marker = add(new THREE.Group());
-  {
-    const mat = new THREE.MeshStandardMaterial({ color: 0x4fb8f0, emissive: 0x1a6aa8, emissiveIntensity: 0.6, roughness: 0.25, flatShading: true });
-    const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, 1), mat);
-    s.position.y = 0.75;
-    const c = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.1, 10), mat);
-    c.position.y = 1.65;
-    // no real-time shadow: the shadow map is frozen (see autoUpdate), the disc below does it
-    const sh = new THREE.Mesh(new THREE.CircleGeometry(0.8, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false }));
-    sh.rotation.x = -Math.PI / 2;
-    sh.position.y = 0.06;
-    marker.add(s, c, sh);
-  }
-  skyOnly(marker);
-  if (path[walker.f]) marker.position.copy(path[walker.f]!);
-
   // --- caméra ------------------------------------------------------------------------
   const OVERVIEW = { pos: new THREE.Vector3(-30, 120, 165), target: new THREE.Vector3(0, 2, 0) };
   const overviewPos = (): THREE.Vector3 =>
@@ -797,10 +943,53 @@ export async function loadMap(
   controls.screenSpacePanning = false;
   controls.update();
 
-  function goTo(loc: MapLocation, then?: () => void): void {
+  /**
+   * Camera spot for a place's close view. On a tall phone screen the camera backs away
+   * (portrait()), and for some places that puts a hill between it and the place (the Funfair
+   * sat behind the mountain): it then rises, step by step, until the ground around the place
+   * is in clear view.
+   */
+  function closeView(loc: MapLocation): THREE.Vector3 {
     const p = loc.camTarget.clone().add(loc.camPos.clone().sub(loc.camTarget).multiplyScalar(Math.min(portrait(), 1.5)));
-    flight = { p0: camera.position.clone(), t0: controls.target.clone(), p1: p, t1: loc.camTarget.clone(), t: 0, dur: 1.8, ...(then ? { then } : {}) };
-    walker.target = loc.pathIndex;
+    const toward = new THREE.Vector3().subVectors(p, loc.camTarget).setY(0).normalize();
+    const side = new THREE.Vector3(-toward.z, 0, toward.x);
+    const probe = new THREE.Vector3();
+    for (let lift = 0; lift < 8; lift++) {
+      let blocked = 0;
+      for (const [a, b] of VIEW_PROBES) {
+        probe.copy(loc.camTarget).addScaledVector(side, a).addScaledVector(toward, b);
+        probe.y = terrain.height(probe.x, probe.z) + 1;
+        if (terrain.blocks(p, probe)) blocked++;
+      }
+      if (blocked === 0) break;
+      p.y += 4;
+    }
+    return p;
+  }
+  function goTo(loc: MapLocation, then?: () => void): void {
+    flight = { p0: camera.position.clone(), t0: controls.target.clone(), p1: closeView(loc), t1: loc.camTarget.clone(), t: 0, dur: 1.8, ...(then ? { then } : {}) };
+    startTrip(loc);
+  }
+
+  // Back from a place: the camera opens on that place (not the whole island), the player stands
+  // at its door and changes into its outfit in a puff of smoke, then waves.
+  const back = opts.from ? locations.find((l) => l.key === opts.from && !l.locked) : undefined;
+  if (back) {
+    camera.position.copy(closeView(back));
+    controls.target.copy(back.camTarget);
+    controls.update();
+    select(back);
+    hero.face(camera.position.x - hero.root.position.x, camera.position.z - hero.root.position.z);
+    const to = back.key;
+    if (hero.outfit !== to) {
+      window.setTimeout(() => {
+        if (disposed) return;
+        hero.setOutfit(to, true);
+        window.setTimeout(() => {
+          if (!disposed) void hero.playOnce('wave');
+        }, 420);
+      }, 600);
+    }
   }
 
   // --- jour / nuit ---------------------------------------------------------------------
@@ -993,31 +1182,39 @@ export async function loadMap(
       }
     }
 
-    // la goutte marche vers le lieu choisi
-    if (path.length > 1) {
-      if (Math.abs(walker.target - walker.f) > 0.01) {
-        const dir = Math.sign(walker.target - walker.f);
-        walker.f += (dir * dt * 9) / 2.4;
-        if (Math.sign(walker.target - walker.f) !== dir) walker.f = walker.target;
+    // le joueur marche (ou court) vers le lieu choisi ; la route s'allume devant lui
+    if (trip) {
+      const remaining = trip.total - trip.done;
+      // a run ends on a few walking steps, so the arrival doesn't look like a skid
+      const slow = trip.mode === 'run' && remaining < 3;
+      const speed = slow ? Math.max(WALK_SPEED, trip.speed * (remaining / 3)) : trip.speed;
+      if (slow) hero.play('walk', 0.3);
+      trip.done = Math.min(trip.total, trip.done + speed * dt);
+      // long trip: a puff of smoke, and the player pops out a little before the place
+      if (trip.shortcut && !trip.puffed && trip.done > 3) {
+        trip.puffed = true;
+        puffs.push(makePuff(scene, hero.root.position, PLAYER_HEIGHT, NO_REFLECTION));
+        trip.done = Math.max(trip.done, trip.total - SHORTCUT_LAST);
+        tripAt(trip, trip.done, hero.root.position, tmp);
+        puffs.push(makePuff(scene, hero.root.position, PLAYER_HEIGHT, NO_REFLECTION));
       }
-      const i0 = Math.floor(walker.f);
-      const i1 = Math.min(i0 + 1, path.length - 1);
-      const a = path[i0];
-      const b = path[i1];
-      if (a && b) {
-        marker.position.lerpVectors(a, b, walker.f - i0);
-        marker.position.y = Math.max(marker.position.y, 0.1);
-        const moving = Math.abs(walker.target - walker.f) > 0.01;
-        const body = marker.children[0]!;
-        body.position.y = 0.75 + (moving ? Math.abs(Math.sin(t * 10)) * 0.5 : Math.sin(t * 2) * 0.12);
-        marker.children[1]!.position.y = body.position.y + 0.9;
-        if (moving) {
-          tmp.subVectors(b, a);
-          marker.rotation.y = Math.atan2(tmp.x, tmp.z);
-        }
+      tripAt(trip, trip.done, hero.root.position, tmp);
+      hero.face(tmp.x, tmp.z, dt);
+      hero.setPace(speed);
+      const onPath = THREE.MathUtils.clamp(trip.done - trip.pathStart, 0, trip.route.distance);
+      walkerS = wrap(trip.route.from + trip.route.dir * onPath, loop.length);
+      lastTripDone = onPath;
+      if (trip.done >= trip.total) {
+        walkerS = trip.target;
+        trip = null;
+        arrived = true;
+        hero.face(camera.position.x - hero.root.position.x, camera.position.z - hero.root.position.z);
+        void hero.playOnce('wave');
       }
-    }
-
+    }    for (let i = puffs.length - 1; i >= 0; i--) if (!puffs[i]!(dt)) puffs.splice(i, 1);
+    routes.update(dt, lastTripDone, cur.stars, arrived);
+    heroLight.position.copy(hero.root.position).add(tmp.set(0, 3, 0));
+    heroLight.intensity = 16 * cur.stars;
     // vol de la caméra vers un lieu
     if (flight) {
       flight.t += dt / flight.dur;
@@ -1088,7 +1285,10 @@ export async function loadMap(
   });
 
   function dispose(): void {
+    disposed = true;
     stopTick();
+    hero.dispose();
+    routes.dispose();
     controls.dispose();
     overlay.remove();
     todBtn.remove();

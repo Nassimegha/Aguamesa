@@ -16,6 +16,8 @@ export interface HomeActions {
   onEtagere(): void;
   /** "How it works" tour. */
   onHow?(): void;
+  /** Change the character who walks the island. */
+  onLook?(): void;
 }
 
 export interface HomeOptions {
@@ -60,7 +62,10 @@ export function showHome(player: PlayerState, actions: HomeActions, options: Hom
         <button class="btn home__secondary" data-etagere>🍺 Shelf</button>
       </div>
       <div class="home__footer">☕ Server Lv. ${player.serverLevel} · ${player.tips} tips</div>
-      ${actions.onHow ? '<button class="btn home__how" data-how>How it works</button>' : ''}
+      <div class="home__links">
+        ${actions.onHow ? '<button class="btn home__how" data-how>How it works</button>' : ''}
+        ${actions.onLook ? '<button class="btn home__how" data-look>Your server</button>' : ''}
+      </div>
     </div>
     `,
     'home-screen',
@@ -76,6 +81,7 @@ export function showHome(player: PlayerState, actions: HomeActions, options: Hom
   screen.el.querySelector('[data-classement]')?.addEventListener('click', actions.onClassement);
   screen.el.querySelector('[data-etagere]')?.addEventListener('click', actions.onEtagere);
   if (actions.onHow) screen.el.querySelector('[data-how]')?.addEventListener('click', actions.onHow);
+  if (actions.onLook) screen.el.querySelector('[data-look]')?.addEventListener('click', actions.onLook);
 
   return screen;
 }

@@ -85,8 +85,12 @@ function outlineMaterialFor(localWidth: number): THREE.MeshBasicMaterial {
   return m;
 }
 
-/** Rim light on every opaque part, outline on the parts big enough to read. */
-function stylize(root: THREE.Object3D): void {
+/**
+ * Rim light on every opaque part, outline on the parts big enough to read.
+ * `worldWidth`: outline thickness in world units (the map's player is seen from much farther
+ * than a customer at the counter, so it passes a thicker line).
+ */
+export function stylize(root: THREE.Object3D, worldWidth = OUTLINE_WORLD_WIDTH): void {
   const meshes: THREE.Mesh[] = [];
   root.updateMatrixWorld(true);
   const worldScale = new THREE.Vector3();
@@ -102,7 +106,7 @@ function stylize(root: THREE.Object3D): void {
     if (!opaque || glowing || /^(Eyes|Mouth)/.test(mesh.name)) continue;
     mesh.getWorldScale(worldScale);
     const s = Math.max(1e-4, (worldScale.x + worldScale.y + worldScale.z) / 3);
-    const outline = new THREE.Mesh(mesh.geometry, outlineMaterialFor(OUTLINE_WORLD_WIDTH / s));
+    const outline = new THREE.Mesh(mesh.geometry, outlineMaterialFor(worldWidth / s));
     outline.name = `${mesh.name}_outline`;
     outline.renderOrder = -1;
     mesh.add(outline);
