@@ -13,6 +13,7 @@ import type { GameScene } from './scene';
 import type { LocationId } from './location';
 import { ICONS } from '../ui/icons';
 import { loadPlayer, makePuff, savedOutfit, type PlayerLook } from './player';
+import { createVisitMode } from './timeOfDay';
 import { buildLoop, createRouteLights, shortestTrip, wrap, type RouteTrip } from './mapRoutes';
 
 type Vec3 = [number, number, number];
@@ -338,6 +339,9 @@ const SHORTCUT_LAST = 16;
 /** Directions (around the island) the overview cameras look from, wide screen and phone: no clouds there. */
 const CAMERA_AZIMUTHS = [Math.atan2(165, -30), Math.atan2(40, -180)];
 const VIEW_PROBES: [number, number][] = [[0, 0], [-7, 0], [7, 0], [-4, 6], [4, 6], [0, 9]];
+
+/** The Day/Night button's choice, kept for this visit (one page load); see timeOfDay.ts. */
+const visitMode = createVisitMode();
 
 export async function loadMap(
   game: GameScene,
@@ -1157,13 +1161,9 @@ export async function loadMap(
       w.halo.material.opacity = 0.35 * p.stars;
     }
   }
-  // Le choix Jour/Nuit est retenu (préférence locale du joueur, facultative).
-  let night = false;
-  try {
-    night = localStorage.getItem('aguamesa.mapNight') === '1';
-  } catch {
-    /* stockage bloqué : on reste en Jour */
-  }
+  // Jour/Nuit : l'horloge locale du joueur décide à chaque ouverture de la carte ; son choix
+  // manuel (bouton) l'emporte pour toute la visite (voir timeOfDay.ts), puis l'horloge reprend.
+  let night = visitMode.startsAtNight(new Date());
   if (night) mix(DAY, NIGHT, 1);
   applyPreset(cur);
   let tod: { from: Preset; to: Preset; t: number } | null = null;
@@ -1178,11 +1178,7 @@ export async function loadMap(
   todBtn.addEventListener('click', () => {
     night = !night;
     renderTod();
-    try {
-      localStorage.setItem('aguamesa.mapNight', night ? '1' : '0');
-    } catch {
-      /* rien : la préférence ne sera simplement pas retenue */
-    }
+    visitMode.choose(night);
     const snap: Preset = {
       ...cur,
       sunDir: cur.sunDir.clone(), sun: cur.sun.clone(), hemiSky: cur.hemiSky.clone(), hemiGround: cur.hemiGround.clone(),
