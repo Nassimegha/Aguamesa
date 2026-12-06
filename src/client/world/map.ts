@@ -48,7 +48,7 @@ const DAY = {
   hemiI: 0.95,
   zenith: new THREE.Color('#5f86cc'),
   horizon: new THREE.Color('#ffcf9f'),
-  fog: 0.0021,
+  fog: 0.0011, // light: the day sea stays blue (0.0021 turned it grey from the overview)
   emissive: 1.2,
   deep: new THREE.Color('#246f8c'),
   shallow: new THREE.Color('#5fc6b9'),
@@ -61,13 +61,13 @@ const GOLDEN: Preset = DAY; // valeurs de départ de la scène
 const NIGHT: Preset = {
   sunDir: new THREE.Vector3(0.35, 0.6, -0.55).normalize(),
   sun: new THREE.Color('#a9bdff'),
-  sunI: 0.6,
+  sunI: 0.75, // moonlight: enough to read the island from the sky (0.6 + 0.55 was a dark blur)
   hemiSky: new THREE.Color('#41558f'),
   hemiGround: new THREE.Color('#1a2133'),
-  hemiI: 0.55,
+  hemiI: 0.72,
   zenith: new THREE.Color('#0a1330'),
   horizon: new THREE.Color('#2c3c69'),
-  fog: 0.0026,
+  fog: 0.0019,
   emissive: 2.4,
   deep: new THREE.Color('#0c2a44'),
   shallow: new THREE.Color('#1d5a6a'),
@@ -139,7 +139,7 @@ const WATER_SHADER = {
       water += uShallow * sh * 0.35 * (1.0 - smoothstep(0.0, 3.0, depth));
       vec3 col = mix(water, refl, fres);
       vec3 R = reflect(-normalize(uSunDir), n);
-      col += uSunColor * pow(max(dot(R, V), 0.0), 220.0) * 3.0;
+      col += uSunColor * pow(max(dot(R, V), 0.0), mix(220.0, 700.0, uNight)) * mix(3.0, 1.2, uNight); // a small, calm moon path at night
       float fn = vnoise(p*1.3 + vec2(uTime*0.25, -uTime*0.18));
       float shore = 1.0 - smoothstep(0.0, 0.35 + 0.3*fn, depth);
       float band = smoothstep(0.78, 1.0, sin(depth*4.5 - uTime*1.5 + fn*2.5)*0.5+0.5) * (1.0 - smoothstep(0.25, 1.9, depth));
@@ -319,6 +319,8 @@ const RUN_SPEED = 6.2;
 const MAX_TRIP_SECONDS = 3.2;
 const SHORTCUT_LAST = 16;
 /** Ground points around a place (sideways, toward the camera) that its close view must see. */
+/** Directions (around the island) the overview cameras look from, wide screen and phone: no clouds there. */
+const CAMERA_AZIMUTHS = [Math.atan2(165, -30), Math.atan2(40, -180)];
 const VIEW_PROBES: [number, number][] = [[0, 0], [-7, 0], [7, 0], [-4, 6], [4, 6], [0, 9]];
 
 export async function loadMap(
@@ -891,6 +893,27 @@ export async function loadMap(
     }
   }
 
+  // Haunted Castle: a little ghost drifts around the towers, fading in and out
+  const castle = locations.find((l) => l.key === 'castle');
+  const ghost = add(new THREE.Group());
+  {
+    const sheet = new THREE.MeshBasicMaterial({ color: 0xf4f1ff, transparent: true, opacity: 0.75, depthWrite: false, fog: true });
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.9, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), sheet);
+    head.position.y = 1.2;
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.95, 1.4, 14, 1, true), sheet);
+    body.position.y = 0.55;
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1e1a2a, transparent: true, opacity: 0.9 });
+    for (const s of [-1, 1]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), eyeMat);
+      eye.position.set(s * 0.3, 1.35, 0.78);
+      eye.scale.set(1, 1.4, 0.5);
+      ghost.add(eye);
+    }
+    ghost.add(head, body);
+    skyOnly(ghost);
+    ghost.visible = !!castle && !castle.locked;
+  }
+
   // nuages
   const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.55, flatShading: true, transparent: true, opacity: 0.9, fog: true });
   cloudMat.color.setRGB(1, 1, 1).lerp(GOLDEN.horizon, 0.3);
@@ -912,7 +935,14 @@ export async function loadMap(
     for (const g of puffs) g.dispose();
     if (merged) c.add(new THREE.Mesh(merged, cloudMat));
     skyOnly(c);
-    c.position.set((Math.random() - 0.5) * 600, 60 + Math.random() * 35, (Math.random() - 0.5) * 600);
+    // never over the island: from the sky view a cloud there hid the places
+    // ...and not right in front of the camera either (a cloud there filled a corner of the screen)
+    let ca = Math.random() * Math.PI * 2;
+    for (let tries = 0; tries < 20 && CAMERA_AZIMUTHS.some((az) => Math.abs(Math.atan2(Math.sin(ca - az), Math.cos(ca - az))) < 0.9); tries++) ca = Math.random() * Math.PI * 2;
+    const cr = 150 + Math.random() * 170;
+    c.position.set(Math.cos(ca) * cr, 60 + Math.random() * 35, Math.sin(ca) * cr);
+    c.userData.a = ca;
+    c.userData.r = cr;
     c.userData.sp = 1.5 + Math.random() * 2;
     clouds.push(c);
   }
@@ -934,8 +964,16 @@ export async function loadMap(
 
   // --- caméra ------------------------------------------------------------------------
   const OVERVIEW = { pos: new THREE.Vector3(-30, 120, 165), target: new THREE.Vector3(0, 2, 0) };
-  const overviewPos = (): THREE.Vector3 =>
-    OVERVIEW.target.clone().add(OVERVIEW.pos.clone().sub(OVERVIEW.target).multiplyScalar(portrait()));
+  // On a tall phone screen the wide island looked small with empty sea above and below: the
+  // camera swings to the island's side and looks down more, so its long side runs up the screen
+  // (bigger island, pins spread out instead of stacking). Wide screens keep the classic view.
+  const OVERVIEW_PORTRAIT = new THREE.Vector3(-180, 260, 40);
+  const overviewPos = (): THREE.Vector3 => {
+    const t = THREE.MathUtils.clamp((portrait() - 1) / 0.6, 0, 1);
+    const offset = OVERVIEW.pos.clone().sub(OVERVIEW.target).lerp(OVERVIEW_PORTRAIT, t);
+    if (t < 1) offset.multiplyScalar(THREE.MathUtils.lerp(portrait(), 1, t));
+    return OVERVIEW.target.clone().add(offset);
+  };
   camera.position.copy(overviewPos());
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.copy(OVERVIEW.target);
@@ -1124,8 +1162,10 @@ export async function loadMap(
       for (const w of g.children) if (w.userData.s) w.rotation.z = w.userData.s * Math.sin(t * d.flap + d.ph) * 0.55;
     }
     for (const c of clouds) {
-      c.position.x += c.userData.sp * dt;
-      if (c.position.x > 320) c.position.x = -320;
+      // they drift slowly AROUND the island, never across it
+      c.userData.a += (c.userData.sp * 0.15 * dt) / c.userData.r;
+      c.position.x = Math.cos(c.userData.a) * c.userData.r;
+      c.position.z = Math.sin(c.userData.a) * c.userData.r;
     }
     for (const L of locations) {
       if (!L.locked) continue;
@@ -1215,10 +1255,26 @@ export async function loadMap(
         hero.face(camera.position.x - hero.root.position.x, camera.position.z - hero.root.position.z);
         void hero.playOnce('wave');
       }
-    }    for (let i = puffs.length - 1; i >= 0; i--) if (!puffs[i]!(dt)) puffs.splice(i, 1);
+    }
+    for (let i = puffs.length - 1; i >= 0; i--) if (!puffs[i]!(dt)) puffs.splice(i, 1);
     routes.update(dt, lastTripDone, cur.stars, arrived);
     heroLight.position.copy(hero.root.position).add(tmp.set(0, 3, 0));
     heroLight.intensity = 16 * cur.stars;
+
+    // each place's warm windows breathe like candlelight at night (two slow waves, out of phase)
+    warmLights.forEach((w, i) => {
+      const flicker = 0.86 + 0.08 * Math.sin(t * 2.3 + i * 1.7) + 0.06 * Math.sin(t * 7.1 + i * 3.1);
+      w.light.intensity = (mobile ? 35 : 50) * cur.stars * flicker;
+    });
+    // the castle ghost: a slow loop around the towers, bobbing, fading in and out
+    if (castle && ghost.visible) {
+      const a = t * 0.35;
+      ghost.position.set(castle.camTarget.x + Math.cos(a) * 9, castle.camTarget.y + 4 + Math.sin(t * 1.3) * 0.8, castle.camTarget.z + Math.sin(a) * 9);
+      ghost.rotation.y = -a; // faces where it floats
+      const fadeK = 0.35 + 0.4 * (0.5 + 0.5 * Math.sin(t * 0.6));
+      for (const c of ghost.children) if (c instanceof THREE.Mesh && c.material instanceof THREE.MeshBasicMaterial) c.material.opacity = fadeK * (0.55 + 0.45 * cur.stars);
+    }
+
     // vol de la caméra vers un lieu
     if (flight) {
       flight.t += dt / flight.dur;
@@ -1247,6 +1303,8 @@ export async function loadMap(
     // pastilles : projetées à l'écran, à moitié transparentes si l'île les cache
     const rect = renderer.domElement.getBoundingClientRect();
     frameNo++;
+    // seen from far, pins drop their sub-label ("Free play"): half as tall, they stop stacking up
+    if (frameNo % 15 === 0) overlay.classList.toggle('map-pins--far', camera.position.distanceTo(controls.target) > 140);
     if (frameNo % 30 === 1) for (const L of locations) L.size = { w: L.el.offsetWidth, h: L.el.querySelector('.map-pin__badge')?.clientHeight ?? 36 };
     const placed: { x: number; top: number; w: number; h: number }[] = [];
     const screen: { L: MapLocation; x: number; y: number }[] = [];

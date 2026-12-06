@@ -1780,3 +1780,8 @@
   flex: 1 1 30%;
   padding: 0 8px;
 }
+
+/* far view of the island: compact pins (the selected one and tonight's keep their label) */
+.map-pins--far .map-pin:not(.map-pin--selected):not(.map-pin--real) .map-pin__name small {
+  display: none;
+}
