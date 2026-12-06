@@ -10,7 +10,7 @@ import type { TwistContext, TwistVisual } from './types';
 const FALL_HEIGHT = 0.12; // metres above the surface where the cube appears
 const GRAVITY = 9.81;
 
-export function createIce({ glass }: TwistContext): TwistVisual {
+export function createIce({ glass, liquid }: TwistContext): TwistVisual {
   // Cube sized to the glass: about 45 % of the inner width.
   const size = glass.radiusAt(0.5) * 0.9;
   const geometry = new THREE.BoxGeometry(size, size, size);
@@ -30,6 +30,7 @@ export function createIce({ glass }: TwistContext): TwistVisual {
   let dropped = false;
   let speed = 0;
   let landed = false;
+  const splashPoint = new THREE.Vector3();
 
   return {
     update(dt, frame) {
@@ -45,7 +46,11 @@ export function createIce({ glass }: TwistContext): TwistVisual {
       if (!landed) {
         speed += GRAVITY * dt;
         cube.position.y -= speed * dt;
-        if (cube.position.y <= floatY) landed = true;
+        if (cube.position.y <= floatY) {
+          landed = true;
+          // Splash: rings, a bob and a little slosh where the cube went in.
+          liquid.splash(cube.getWorldPosition(splashPoint), 1);
+        }
       } else {
         // Gentle bob on the surface.
         cube.position.y = floatY + Math.sin(frame.time * 3) * size * 0.04;
