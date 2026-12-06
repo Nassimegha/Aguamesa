@@ -168,6 +168,8 @@ interface MapLocation {
   pin: THREE.Vector3;
   camTarget: THREE.Vector3;
   camPos: THREE.Vector3;
+  /** the building itself (its root node): what the player faces when going in */
+  center: THREE.Vector3;
   pathIndex: number;
   meshes: THREE.Mesh[];
   fog: THREE.Group;
@@ -684,6 +686,7 @@ export async function loadMap(
       pin: worldOf(`PIN_${L.id}`, L.pin),
       camTarget,
       camPos: worldOf(`CAMP_${L.id}`, L.camPos),
+      center: worldOf(L.node, L.camTarget),
       pathIndex: L.pathIndex,
       meshes,
       fog,
@@ -737,9 +740,36 @@ export async function loadMap(
    */
   const standCache = new Map<number, THREE.Vector3>();
   const sight = new THREE.Raycaster();
+  /**
+   * A place may define its own door in build_map.py: DOOR_<id> (where the player waits) and
+   * DOORWAY_<id>_<k> (the walk from the path to it, around the building). The Chalet does: its
+   * door faces the sea while the path runs behind it, on the mountain side.
+   */
+  const doors = new Map<number, { door: THREE.Vector3; way: THREE.Vector3[] } | null>();
+  function doorOf(loc: MapLocation): { door: THREE.Vector3; way: THREE.Vector3[] } | null {
+    if (doors.has(loc.id)) return doors.get(loc.id) ?? null;
+    const d = named(`DOOR_${loc.id}`);
+    const way: THREE.Vector3[] = [];
+    for (let k = 0; ; k++) {
+      const w = named(`DOORWAY_${loc.id}_${k}`);
+      if (!w) break;
+      way.push(w.getWorldPosition(new THREE.Vector3()));
+    }
+    const found = d ? { door: d.getWorldPosition(new THREE.Vector3()), way } : null;
+    doors.set(loc.id, found);
+    return found;
+  }
+  /** The place the player is standing at (its door way is walked back when leaving). */
+  let standingAt: MapLocation | null = null;
+
   function standSpot(loc: MapLocation): THREE.Vector3 {
     const hit = standCache.get(loc.id);
     if (hit) return hit;
+    const own = doorOf(loc);
+    if (own) {
+      standCache.set(loc.id, own.door);
+      return own.door;
+    }
     const eye = closeView(loc);
     const toCam = eye.clone().sub(loc.camTarget).setY(0).normalize();
     const head = new THREE.Vector3();
@@ -762,6 +792,7 @@ export async function loadMap(
     return result;
   }
   hero.root.position.copy(startLoc ? standSpot(startLoc) : loop.at(walkerS));
+  standingAt = startLoc ?? null;
   const heroLight = add(new THREE.PointLight(AMBER, 0, 13, 1.6)); // the ONE real light of the routes
 
   /** Tap "Enter": the player turns to the door, hops in, then the place opens. */
@@ -769,7 +800,7 @@ export async function loadMap(
     if (entering) return;
     entering = true;
     const p = hero.root.position;
-    hero.face(loc.camTarget.x - p.x, loc.camTarget.z - p.z);
+    hero.face(loc.center.x - p.x, loc.center.z - p.z);
     void hero.playOnce('enter', 'enter');
     window.setTimeout(() => {
       if (!disposed) onEnter(loc.key);
@@ -786,9 +817,16 @@ export async function loadMap(
     const target = arrivalS(loc);
     const route = shortestTrip(loop, walkerS, target);
     const pts = [hero.root.position.clone()];
+    // leaving a place with its own door way: walk it back first (never through the walls)
+    const leaving = standingAt && standingAt !== loc ? doorOf(standingAt) : null;
+    if (leaving) for (let i = leaving.way.length - 1; i >= 0; i--) pts.push(leaving.way[i]!.clone());
+    const firstPath = pts.length;
     const n = Math.max(1, Math.ceil(route.distance / 1.2));
     for (let i = 0; i <= n; i++) pts.push(loop.at(route.from + (route.dir * route.distance * i) / n));
+    const own = doorOf(loc);
+    if (own) for (const w of own.way) pts.push(w.clone());
     pts.push(standSpot(loc).clone());
+    standingAt = loc;
     const cum = [0];
     for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1]! + pts[i]!.distanceTo(pts[i - 1]!));
     const total = cum[cum.length - 1]!;
@@ -800,7 +838,7 @@ export async function loadMap(
     const speed = mode === 'run' ? RUN_SPEED : WALK_SPEED;
     trip = {
       pts, cum, total, done: 0, speed, mode, route, target,
-      pathStart: cum[1]!, shortcut: total / speed > MAX_TRIP_SECONDS, puffed: false,
+      pathStart: cum[firstPath]!, shortcut: total / speed > MAX_TRIP_SECONDS, puffed: false,
     };
     arrived = false;
     routes.startTrip(route);

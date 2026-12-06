@@ -58,7 +58,7 @@ Compression : `weld` + `meshopt` (jamais `optimize`). Les textures cuites par Cy
 | `loc_fair.glb` | 14 786 | 584 Ko |
 | `loc_castle.glb` | 13 216 | 477 Ko |
 | `loc_chalet.glb` | 10 622 | 550 Ko |
-| `island.glb` (la carte, chargée une fois) | 89 801 | 1 539 Ko |
+| `island.glb` (la carte, chargée une fois ; Chalet tourné vers la mer le 6 déc) | 89 925 | 1 540 Ko |
 | un client `char_*.glb` | ≈ 4 000 | 25 à 72 Ko |
 | un verre `glass_*.glb` | ≈ 200 à 600 | 6 à 13 Ko |
 

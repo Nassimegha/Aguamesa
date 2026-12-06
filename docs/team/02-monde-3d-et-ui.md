@@ -81,8 +81,8 @@ src/client/ui/*.ts + styles.css    (accueil, carte, résultat de la nuit, classe
 1. Retouche `island.glb` à la main. Corrige le château trop sombre au coucher du soleil, et ajoute les panneaux des 6 lieux.
 2. `map.ts` : on touche un lieu pour y entrer. Les lieux 4, 5 et 6 affichent un cadenas et « bientôt », avec une jolie image.
 3. `loc_beach.glb` et `loc_chalet.glb`, avec 3 clients chacun (6 de plus).
-   - **Le Chalet regarde la montagne, pas la plage.** Sur la carte, sa façade (porte, fenêtres, balcon) est tournée vers le sommet enneigé. C'est déjà corrigé dans `build_map.py` : `yaw` vise `PEAK`, et la caméra du Chalet est placée côté mer pour que la montagne remplisse le fond.
-   - Dans la vue du comptoir, la grande fenêtre derrière le barman montre **les sommets enneigés et la cascade**, jamais la mer.
+   - La façade du Chalet (porte, fenêtres, balcon) regarde la mer. Dans `build_map.py`, `yaw` part du sommet (`PEAK`) vers le chalet ; l'arrière, sans porte, s'appuie contre la montagne. La caméra du Chalet est placée côté mer : elle voit la porte et les fenêtres éclairées au premier plan, et la montagne enneigée derrière. Le chemin passe derrière le chalet : des pierres de gué et les repères `DOOR_3` / `DOORWAY_3_*` mènent le joueur autour de la maison jusqu'à la porte.
+   - Dans la vue du comptoir (`loc_chalet.glb`), rien ne change : la grande fenêtre derrière le barman montre **les sommets enneigés et la cascade**, jamais la mer.
 
 **Critère d'acceptation :** la Démo 2 montre la carte, puis on entre dans les 3 lieux, et chaque lieu reste sous 3 Mo.
 

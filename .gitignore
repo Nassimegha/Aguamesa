@@ -13,3 +13,4 @@ blender/*_raw.glb
 blender/*_weld.glb
 blender/_player/
 blender/__pycache__/
+blender/_map/

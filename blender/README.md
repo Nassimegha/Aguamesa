@@ -23,10 +23,20 @@ Puis ouvre http://127.0.0.1:8931/. Three.js 0.170.0 est chargé depuis jsDelivr.
 
 ## Reconstruire la carte
 
-1. Ouvre Blender 5.2 et lance `build_map.py` (onglet Scripting, puis Run).
-2. Exporte en glTF binaire (`island.glb`).
-3. Compresse : `npx @gltf-transform/cli optimize island.glb island-opt.glb --compress meshopt`.
-4. Copie le résultat dans `assets/models/island.glb` et dans `map-viewer/island-opt.glb`.
+1. **Construis l'île**, sans fenêtre, en ~20 s (le script exporte lui-même `island.glb`, `map_meta.json` et `heightmap.png`) :
+   ```powershell
+   $env:LD_MAP_OUT = "$PWD\_map"   # dossier de sortie (ignoré par git) ; sans lui : le Bureau
+   & "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --python build_map.py
+   ```
+   Le script marche aussi dans Blender ouvert (onglet Scripting, puis Run) : on voit alors l'île se construire.
+2. **Compresse avec `weld` puis `meshopt`, jamais avec `optimize`.** `optimize` supprime les nœuds vides : on perd les pins, les caméras, la fumée et la porte du Chalet (on tombe de 110 nœuds à 4).
+   ```powershell
+   npx @gltf-transform/cli weld _map/island.glb _map/island-weld.glb
+   npx @gltf-transform/cli meshopt _map/island-weld.glb _map/island-mo.glb --level medium
+   ```
+3. Copie `_map/island-mo.glb` dans `assets/models/island.glb` et dans `map-viewer/island-opt.glb`. Copie aussi `_map/map_meta.json` dans `assets/map/` s'il a changé.
+
+L'île est déterministe : la graine est fixe, et le bruit de Blender aussi. Deux constructions donnent le même terrain, le même `heightmap.png` et le même `map_meta.json`. Tous les lieux tirent dans la même suite aléatoire : si tu ajoutes des objets dans un lieu, sauvegarde puis restaure `random.getstate()` autour (voir `build_chalet`). Sinon, tous les lieux et les forêts construits après bougent.
 
 Le fichier `.blend` et les vidéos ne sont pas dans le repo, parce qu'ils sont trop lourds. Le script les recrée.
 

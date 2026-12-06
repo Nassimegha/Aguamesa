@@ -1,11 +1,12 @@
-﻿# Aguamesa - island map builder (Blender 5.2, visible window, progressive build)
+# Aguamesa - island map builder (Blender 5.2, visible window, progressive build)
 # Run:  blender.exe --python build_map.py
 import bpy, bmesh, math, random, time, json, os, traceback
 import numpy as np
 from mathutils import Vector, Matrix, Quaternion, Euler, noise
 from mathutils.bvhtree import BVHTree
 
-OUT = r"C:\Users\User\Desktop\claude\last-drop-map-test"
+OUT = os.environ.get("LD_MAP_OUT", r"C:\Users\User\Desktop\claude\last-drop-map-test")
+os.makedirs(OUT, exist_ok=True)
 T0 = time.time()
 random.seed(11)
 SCN = bpy.context.scene
@@ -211,6 +212,14 @@ class G:
         except Exception:
             pass
         return ob
+
+
+def ctx(**kw):
+    """temp_override with the main window when there is one (headless runs have no window)."""
+    wins = bpy.context.window_manager.windows
+    if len(wins):
+        kw.setdefault('window', wins[0])
+    return bpy.context.temp_override(**kw)
 
 
 def new_coll(name):
@@ -868,8 +877,8 @@ def loc_finish(L, g, extra=()):
     r = math.hypot(x, y)
     ux, uy = x / r, y / r
     if L['key'] == 'chalet':
-        # chalet: camera stands on the sea side and looks across the chalet toward the mountain,
-        # so the snowy peak (not the beach) fills the background
+        # chalet: camera stands on the sea side, where the facade now looks: the door and lit
+        # windows in front, the snowy peak (not the beach) filling the background
         mx, my = PEAK[0] - x, PEAK[1] - y
         m = math.hypot(mx, my)
         mx, my = mx / m, my / m
@@ -1062,8 +1071,12 @@ def build_chalet():
     L = LOC['chalet']
     root, coll, z = loc_root(L)
     x, y = L['pos']
-    # the chalet's front (door, windows, balcony) looks at the mountain peak, not toward the sea
-    yaw = face_yaw(PEAK[0] - x, PEAK[1] - y)
+    # the chalet's front (door, doormat, lit windows, balcony) looks out to sea; its back (no door)
+    # leans against the mountain. Everything below is built in the chalet's local frame (front = -Y),
+    # so the door, windows, balcony, sled, snowman, smoke and trees all turn with it.
+    yaw = face_yaw(x - PEAK[0], y - PEAK[1])
+    # (the previous build faced the peak; kept only to replay its random draws, see below)
+    yaw_before = face_yaw(PEAK[0] - x, PEAK[1] - y)
     g = G("chalet")
     g.at((x, y, z), yaw)
     g.box((0, 0, -0.5), (6.4, 5.4, 2.0), P['rock'])
@@ -1099,16 +1112,62 @@ def build_chalet():
     g.ico((3.5, -4.0, 1.3), 0.42, P['snow'], sub=1)
     g.cyl((3.5, -4.42, 1.33), 0.07, 0.0, 0.35, P['orange'], seg=4, rot=Matrix.Rotation(math.pi / 2, 4, 'X'))
     smoke = empty(f"SMOKE_{L['id']}", g.T @ Vector((1.7, 1.0, 6.4)), coll, size=0.6, kind='SPHERE')
-    g.ident()
     M = Matrix.Translation(Vector((x, y, z))) @ Matrix.Rotation(yaw, 4, 'Z')
-    for k in range(11):
-        a = random.uniform(0, 2 * math.pi)
-        rr = random.uniform(6.5, 11)
-        p = M @ Vector((math.cos(a) * rr, math.sin(a) * rr + 2, 0))
-        if np.hypot(PATH[:, 0] - p.x, PATH[:, 1] - p.y).min() < 2.2:
-            continue
-        pine(g, p.x, p.y, random.uniform(0.8, 1.25), snow=True)
-    return loc_finish(L, g, extra=[smoke])
+
+    # The whole island shares ONE random sequence (every face's colour jitter draws from it).
+    # Anything new here, or trees skipped differently now that the chalet turned, would shift
+    # every random number after this point and quietly change the Funfair, the ship, the castle
+    # and all the forests. So: new pieces are built with the sequence saved and restored, and the
+    # previous trees are replayed into a scratch mesh to leave the sequence exactly as before.
+    st = random.getstate()
+    # red doormat on the rock step, in front of the door
+    g.box((0, -2.95, 0.53), (1.3, 0.7, 0.06), P['red'])
+    # (the walk from the path to the door: which side of the chalet is closer to the path)
+    side = min((-1, 1), key=lambda s: np.hypot(PATH[:, 0] - (M @ Vector((s * 5.6, 1.5, 0))).x,
+                                                  PATH[:, 1] - (M @ Vector((s * 5.6, 1.5, 0))).y).min())
+    walk = [(side * 5.6, 1.5), (side * 5.1, -4.6), (0.0, -5.4)]
+    # flat stepping stones along that walk, so the way to the door reads from the sky
+    for (ax, ay), (bx, by) in zip(walk, walk[1:]):
+        n = max(2, int(math.hypot(bx - ax, by - ay) / 0.95))
+        for k in range(n):
+            t = (k + 0.5) / n
+            sx, sy = ax + (bx - ax) * t, ay + (by - ay) * t
+            wp = M @ Vector((sx, sy, 0))
+            g.ident()
+            g.cyl((wp.x, wp.y, gz(wp.x, wp.y) - 0.04), 0.36 + 0.06 * math.sin(k * 2.3), 0.36, 0.1, P['stone'], seg=7)
+            g.at((x, y, z), yaw)
+    g.ident()
+    random.setstate(st)
+    # where the player waits (DOOR) and the waypoints to get there from the path (DOORWAY)
+    walkers = []
+    for i, (wx, wy) in enumerate(walk):
+        wp = M @ Vector((wx, wy, 0))
+        name = f"DOOR_{L['id']}" if i == len(walk) - 1 else f"DOORWAY_{L['id']}_{i}"
+        walkers.append(empty(name, (wp.x, wp.y, gz(wp.x, wp.y)), coll, size=0.5, kind='PLAIN_AXES'))
+
+    def trees(gg, MM):
+        for k in range(11):
+            a = random.uniform(0, 2 * math.pi)
+            rr = random.uniform(6.5, 11)
+            p = MM @ Vector((math.cos(a) * rr, math.sin(a) * rr + 2, 0))  # +2: mostly behind the chalet
+            if np.hypot(PATH[:, 0] - p.x, PATH[:, 1] - p.y).min() < 2.2:
+                continue
+            if any(math.hypot(p.x - w.location.x, p.y - w.location.y) < 1.8 for w in walkers):
+                continue  # never on the walk to the door
+            pine(gg, p.x, p.y, random.uniform(0.8, 1.25), snow=True)
+
+    st = random.getstate()
+    scratch = G("chalet_rng_replay")
+    M_before = Matrix.Translation(Vector((x, y, z))) @ Matrix.Rotation(yaw_before, 4, 'Z')
+    walkers_now, walkers = walkers, []
+    trees(scratch, M_before)  # the previous build's draws, thrown away
+    scratch.bm.free()
+    after = random.getstate()
+    walkers = walkers_now
+    random.setstate(st)
+    trees(g, M)
+    random.setstate(after)
+    return loc_finish(L, g, extra=[smoke] + walkers)
 
 
 def build_funfair():
@@ -1747,7 +1806,6 @@ def step_materials():
         sp = v[1].spaces.active
         sp.shading.type = 'MATERIAL'
     # join the base island pieces into one mesh (terrain + nature + path props + river deco)
-    win = bpy.context.window_manager.windows[0]
     parts = [bpy.data.objects[n] for n in ("Terrain", "Nature", "PathProps", "RiverDeco") if n in bpy.data.objects]
     join(parts, "Island_Base_mesh")
     far = [bpy.data.objects[I['name']] for I in ISLETS] + [bpy.data.objects["SeaRocks"]]
@@ -1756,13 +1814,12 @@ def step_materials():
 
 
 def join(objs, name):
-    win = bpy.context.window_manager.windows[0]
     for o in SCN.objects:
         o.select_set(False)
     for o in objs:
         o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]
-    with bpy.context.temp_override(window=win, active_object=objs[0], object=objs[0], selected_objects=objs,
+    with ctx(active_object=objs[0], object=objs[0], selected_objects=objs,
                                    selected_editable_objects=objs):
         bpy.ops.object.join()
     objs[0].name = name
@@ -1771,7 +1828,6 @@ def join(objs, name):
 
 
 def step_bake():
-    win = bpy.context.window_manager.windows[0]
     SCN.render.engine = 'CYCLES'
     SCN.cycles.device = 'CPU'
     SCN.cycles.samples = 24
@@ -1792,7 +1848,7 @@ def step_bake():
         o.select_set(o in objs)
     bpy.context.view_layer.objects.active = objs[0]
     t = time.time()
-    with bpy.context.temp_override(window=win, active_object=objs[0], object=objs[0], selected_objects=objs,
+    with ctx(active_object=objs[0], object=objs[0], selected_objects=objs,
                                    selected_editable_objects=objs):
         bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
     log(f"AO bake {time.time()-t:.1f}s on {len(objs)} objects")
@@ -1825,18 +1881,17 @@ def step_bake():
 
 
 def step_export():
-    win = bpy.context.window_manager.windows[0]
     path = os.path.join(OUT, "island.glb")
     kw = dict(filepath=path, export_format='GLB', use_selection=False, export_apply=True, export_yup=True,
               export_extras=True, export_cameras=False, export_lights=False, export_normals=False,
               export_texcoords=True)
-    with bpy.context.temp_override(window=win):
+    with ctx():
         try:
             bpy.ops.export_scene.gltf(**kw)
         except TypeError as e:
             log(f"export kw fallback: {e}")
             bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', export_apply=True, export_yup=True)
-    with bpy.context.temp_override(window=win):
+    with ctx():
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "island.blend"))
     return None
 
