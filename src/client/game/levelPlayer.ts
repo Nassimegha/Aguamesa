@@ -111,6 +111,8 @@ export interface LevelOptions {
   /** Optional: without it (offline / dev), the level is only scored locally. */
   api?: LevelApi;
   events?: LevelEvents;
+  /** True once the player left: the level stops quietly and is never completed. */
+  aborted?: () => boolean;
   pauseMs?: number;
   wait?: (ms: number) => Promise<void>;
 }
@@ -124,6 +126,7 @@ export async function playLevel(options: LevelOptions): Promise<LevelResult> {
     events,
     ...(options.pauseMs !== undefined ? { pauseMs: options.pauseMs } : {}),
     ...(options.wait !== undefined ? { wait: options.wait } : {}),
+    ...(options.aborted !== undefined ? { aborted: options.aborted } : {}),
   })) as PourOutcome[]; // nothing is skipped in Levels mode
 
   const scores = outcomes.map((o) => o.score);

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 
 import type { DailyService, GlassSpec, NightSummary, PourRequest, PourResult } from '../../shared/types';
 import type { PourOutcome } from './pourSession';
-import { RETRY_DELAYS_MS, playNight, playRound, withRetry, type NightApi, type PlayGlass } from './round.ts';
+import { RETRY_DELAYS_MS, RoundAbortedError, playNight, playRound, withRetry, type NightApi, type PlayGlass } from './round.ts';
 
 // ------------------------------------------------------------------ helpers
 
@@ -243,4 +243,58 @@ test('withRetry: succeeds on the 3rd try after waiting 500 then 1500 ms', async 
   }, fakeWait(delays));
   assert.equal(value, 'ok');
   assert.deepEqual(delays, [500, 1500]);
+});
+
+// ------------------------------------------------------------------ abort (exit button)
+
+test('playRound stops before the next glass when aborted, without playing it', async () => {
+  const log: string[] = [];
+  let stop = false;
+  await assert.rejects(
+    playRound({
+      glasses: today.glasses,
+      playGlass: fakePlayer(log),
+      wait: fakeWait(),
+      aborted: () => stop,
+      events: {
+        onPourEnd: () => {
+          stop = true;
+        },
+      },
+    }),
+    RoundAbortedError,
+  );
+  assert.deepEqual(log, ['play 0']);
+});
+
+test('playNight on abort: poured glasses stay sent, finishNight never runs, no summary', async () => {
+  const api = fakeApi();
+  const ended: NightSummary[] = [];
+  const served: number[] = [];
+  let stop = false;
+  await assert.rejects(
+    playNight({
+      today,
+      api,
+      playGlass: fakePlayer(),
+      wait: fakeWait(),
+      aborted: () => stop,
+      events: {
+        onPourEnd: (i) => {
+          if (i === 1) stop = true;
+        },
+        onServerResult: (i) => served.push(i),
+        onNightEnd: (s) => ended.push(s),
+      },
+    }),
+    RoundAbortedError,
+  );
+  assert.deepEqual(
+    api.requests.map((r) => r.glassIndex),
+    [0, 1],
+  );
+  assert.deepEqual(api.finished, []);
+  assert.deepEqual(ended, []);
+  // the pours already sent still land: nothing poured is lost
+  assert.deepEqual(served.sort(), [0, 1]);
 });

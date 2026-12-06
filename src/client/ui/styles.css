@@ -989,6 +989,16 @@
   cursor: pointer;
 }
 
+/* Exit button: top-left during play, opposite mute. Fixed so it never shifts the
+   HUD bar; the 48px circle and ghost look come from .btn.btn--icon.btn--ghost. */
+.hud__exit {
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top));
+  left: 16px;
+  z-index: 20;
+  pointer-events: auto;
+}
+
 .hud-pop {
   position: absolute;
   left: 50%;
