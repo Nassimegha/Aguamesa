@@ -241,6 +241,25 @@ body {
   box-shadow: 0 1px 0 var(--accent-dark), 0 6px 14px rgba(224, 112, 60, 0.3);
 }
 
+/* Secondary entry, only after tonight is served: outlined so "results" stays the main action. */
+.splash__free {
+  position: relative;
+  min-height: 44px;
+  width: 100%;
+  max-width: 380px;
+  padding: 8px 20px;
+  border: 2px solid rgba(243, 236, 208, 0.45);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--chalk);
+  font: 700 15px/1 var(--font);
+  cursor: pointer;
+}
+
+.splash__free:active {
+  background: rgba(243, 236, 208, 0.12);
+}
+
 .splash__fine {
   position: relative;
   font-size: 11.5px;

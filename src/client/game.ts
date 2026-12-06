@@ -1040,6 +1040,8 @@ function openMap(from: LocationId | null = null): Promise<void> {
 // Accueil
 // ---------------------------------------------------------------------------
 let firstBoot = true;
+let wantsFreePlay =
+  document.body.dataset['entry'] === 'freeplay' || new URLSearchParams(window.location.search).get('entry') === 'freeplay';
 async function boot(): Promise<void> {
   closeScreen();
   const init = await gameApi.init();
@@ -1065,6 +1067,14 @@ async function boot(): Promise<void> {
       }
       return;
     }
+  }
+
+  // Entered from the splash's "Free Play" button (freeplay.html, or ?entry=freeplay in dev):
+  // go straight to the island. Back / Home from there lands on the normal home screen.
+  if (wantsFreePlay) {
+    wantsFreePlay = false;
+    await openMap();
+    return;
   }
 
   activeScreen = showHome(me, {

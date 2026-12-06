@@ -16,6 +16,9 @@
       },
       "game": {
         "entry": "game.html"
+      },
+      "freeplay": {
+        "entry": "freeplay.html"
       }
     }
   },

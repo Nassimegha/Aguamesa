@@ -61,7 +61,8 @@ function paintPlayer(player: PlayerState, glasses: number): void {
   const play = $('play');
   if (done) {
     play.textContent = "See tonight's results";
-    $('fine').textContent = 'Served! The next night opens at midnight UTC. Free Play stays open.';
+    $('free').hidden = false; // tonight's try is spent: practice is the way back in
+    $('fine').textContent = 'Served! The next night opens at midnight UTC.';
   } else if (started) {
     play.textContent = `Finish tonight's ${glasses} glasses`;
   } else if (player.streak > 0) {
@@ -136,3 +137,4 @@ fetch('/api/init')
   });
 
 $('play').addEventListener('click', (e) => requestExpandedMode(e, 'game'));
+$('free').addEventListener('click', (e) => requestExpandedMode(e, 'freeplay'));
