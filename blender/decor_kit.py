@@ -340,7 +340,9 @@ def fishbowl(name, x, y, z, s=1.0):
         sphere(f"{name}Pebble{k}", 0.011 * S, (x + (k - 2.5) * 0.017 * S, y + 0.01 * (k % 2), z + 0.012 * S), "pebble", seg=6, rings=4)  # noqa: F821
     sphere(f"{name}Fish", 0.02 * S, (x, y + 0.02 * S, z + 0.07 * S), "fish_orange", scale=(1.5, 0.8, 1), seg=10, rings=6)  # noqa: F821
     cone(f"{name}FishTail", 0.016 * S, 0.0, 0.022 * S, (x + 0.035 * S, y + 0.02 * S, z + 0.07 * S), "fish_orange", rot=(0, -math.pi / 2, 0), verts=6)  # noqa: F821
-    torus(f"{name}Lip", 0.045 * S, 0.004 * S, (x, y, z + 0.135 * S), "bowl_glass")  # noqa: F821
+    # rim hugs the glass: major radius matches the bowl surface at this height (4 mm
+    # embedded so it reads as attached, not as a halo floating around the bowl)
+    torus(f"{name}Lip", 0.033 * S, 0.004 * S, (x, y, z + 0.132 * S), "bowl_glass")  # noqa: F821
 
 
 # ------------------------------------------------------------------ lights & signs

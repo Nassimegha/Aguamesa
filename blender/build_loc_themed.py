@@ -377,9 +377,10 @@ def chalet():
         cyl(f"CocoaMug{k}", 0.034, 0.075, (x, y, 0.0375), "wool_cream", verts=14)
         cyl(f"Cocoa{k}", 0.03, 0.005, (x, y, 0.074), "cocoa", verts=14)
         sphere(f"Mallow{k}", 0.012, (x + 0.01, y, 0.08), "snow", seg=8, rings=6)
-    box("Blanket", (0.26, 0.2, 0.04), (-0.56, 0.12, 0.02), "wool_red", bevel=0.015)
+    # 20 mm left so the T4 cushion fits between the blanket and the trophy corner
+    box("Blanket", (0.26, 0.2, 0.04), (-0.58, 0.12, 0.02), "wool_red", bevel=0.015)
     for k in range(3):
-        box(f"BlanketStripe{k}", (0.262, 0.03, 0.042), (-0.56, 0.06 + k * 0.06, 0.02), "wool_cream")
+        box(f"BlanketStripe{k}", (0.262, 0.03, 0.042), (-0.58, 0.06 + k * 0.06, 0.02), "wool_cream")
     candles(((-0.28, 0.24, 0.0), (0.36, 0.2, 0.0)), dish="pine")
     markers(cx, cz)
     return {"log": ("wood", 512, True), "pine": ("wood", 1024, True), "fieldstone": ("brick", 512, True),
@@ -398,11 +399,12 @@ def net_with_floats(x0, x1, z0, z1, y=-0.88):
         tube(f"NetA{k}", (x0 + (x1 - x0) * u, y, z1), (x0, y, z1 - (z1 - z0) * u), 0.0018, "net", verts=4)
         tube(f"NetB{k}", (x0 + (x1 - x0) * u, y, z0), (x1, y, z0 + (z1 - z0) * u), 0.0018, "net", verts=4)
     tube("NetTop", (x0, y, z1), (x1, y, z1), 0.004, "rope", verts=6)
-    for k, (fx, fz) in enumerate(((0.2, 0.75), (0.55, 0.4), (0.82, 0.8))):
+    # float 1 and the starfish sit clear of the T3 shell mirror hanging on the net
+    for k, (fx, fz) in enumerate(((0.2, 0.75), (0.9, 0.4), (0.82, 0.8))):
         sphere(f"NetFloat{k}", 0.026, (x0 + (x1 - x0) * fx, y + 0.02, z0 + (z1 - z0) * fz), "float_red", seg=10, rings=8)
     for k in range(5):  # a starfish caught in the net
         a = k / 5 * math.tau + math.pi / 2
-        sx, sz = x0 + (x1 - x0) * 0.62, z0 + (z1 - z0) * 0.72
+        sx, sz = x0 + (x1 - x0) * 0.5, z0 + (z1 - z0) * 0.8
         tube(f"Starfish{k}", (sx, y + 0.02, sz), (sx + math.cos(a) * 0.04, y + 0.02, sz + math.sin(a) * 0.04), 0.008, "surf_stripe", verts=6)
 
 
@@ -418,23 +420,28 @@ def beach_dressing():
     with tier(2):  # on the back cabinet: the counter in front of the glass stays clear
         plant("T2Cactus", -0.17, -0.76, tz, pot="pot_terracotta", kind="cactus")
         px, py, pz = -0.3, -0.78, tz
-        sphere("T2Pineapple", 0.038, (px, py, pz + 0.045), "pineapple", scale=(1, 1, 1.3), seg=12, rings=8)
+        # pineapple centre 5 mm up: its belly used to sink 4 mm into the cabinet top
+        sphere("T2Pineapple", 0.038, (px, py, pz + 0.05), "pineapple", scale=(1, 1, 1.3), seg=12, rings=8)
         for k in range(6):
             a = k / 6 * math.tau
-            cone(f"T2PineLeaf{k}", 0.012, 0.0, 0.07, (px + math.cos(a) * 0.012, py + math.sin(a) * 0.012, pz + 0.12), "leaf",
+            cone(f"T2PineLeaf{k}", 0.012, 0.0, 0.07, (px + math.cos(a) * 0.012, py + math.sin(a) * 0.012, pz + 0.125), "leaf",
                  rot=(math.cos(a) * 0.4, math.sin(a) * 0.4, 0), verts=4)
     with tier(3):
-        mirror("T3Mirror", -0.3, 1.05, 0.085, 0.085, frame="gold_frame", y=-0.85)
+        # mirror hangs ON the net (y=-0.88), not 40 mm in front of it
+        mirror("T3Mirror", -0.3, 1.05, 0.085, 0.085, frame="gold_frame", y=-0.872)
         for k in range(10):
             a = k / 10 * math.tau
-            sphere(f"T3MirrorShell{k}", 0.014, (-0.3 + math.cos(a) * 0.1, -0.83, 1.05 + math.sin(a) * 0.1), "shell_pink",
+            sphere(f"T3MirrorShell{k}", 0.014, (-0.3 + math.cos(a) * 0.1, -0.852, 1.05 + math.sin(a) * 0.1), "shell_pink",
                    scale=(1.2, 0.5, 1), seg=8, rings=5)
-        picture("T3Photo", -0.42, tz + 0.055, 0.09, 0.07, "sea", frame="frame_wood", y=-0.82)
-    with tier(4):  # back right of the counter, clear of the glass
-        crab("T4Crab", -0.26, -0.28, 0.0, s=1.25)
+        picture("T3Photo", -0.42, tz + 0.053, 0.09, 0.07, "sea", frame="frame_wood", y=-0.82)
+    with tier(4):
+        # ON the counter (back edge y=-0.11), clear of the glass and the trophy corner
+        crab("T4Crab", -0.38, -0.02, 0.0, s=1.25)
     with tier(5):
-        neon("T5Neon", -0.15, 0.09, 0.08, "sun", "neon_amber", y=-0.585)
-        string_lights("T5Lights", -0.62, 0.62, 1.22, 0.09, -0.72, ("fairy_pink", "fairy_teal", "fairy_warm"), n=13)
+        # centred on the middle drawer (the backing overhung the cabinet's edge)
+        neon("T5Neon", -0.17, 0.09, 0.08, "sun", "neon_amber", y=-0.585)
+        # wall to wall so the ends anchor into the side walls; same bulb density
+        string_lights("T5Lights", -1.26, 1.26, 1.22, 0.09, -0.72, ("fairy_pink", "fairy_teal", "fairy_warm"), n=27)
 
 
 def chalet_dressing():
@@ -451,14 +458,20 @@ def chalet_dressing():
         cyl("T2Cocoa", 0.03, 0.07, (-0.13, y, tz + 0.035), "wool_red", verts=14)
         sphere("T2Mallow", 0.012, (-0.13, y, tz + 0.075), "snow", seg=8, rings=6)
     with tier(3):
-        picture("T3Photo", -0.43, tz + 0.1, 0.1, 0.075, "mountain", frame="pine", y=-0.72)
-        wall_clock("T3Clock", -0.05, 1.0, 0.055, rim="pine", y=-0.79)
+        # photo stands ON the cabinet (frame bottom = tz) behind the pine, clear of the
+        # firewood (it used to clip the stack and float 44 mm); clock hangs on the logs
+        picture("T3Photo", -0.27, tz + 0.0555, 0.1, 0.075, "mountain", frame="pine", y=-0.72)
+        wall_clock("T3Clock", -0.05, 1.0, 0.055, rim="pine", y=-0.81)
     with tier(4):
-        box("T4Cushion", (0.19, 0.14, 0.035), (-0.27, -0.3, 0.0175), "cushion_red", bevel=0.014)
-        cat("T4Cat", -0.26, -0.3, 0.035, fur="fur_orange", dark="fur_orange_dark", belly="fur_cream", sleeping=True, s=1.05)
+        # cushion + cat ON the counter (back edge y=-0.11), between blanket and trophy
+        box("T4Cushion", (0.19, 0.14, 0.035), (-0.345, -0.02, 0.0175), "cushion_red", bevel=0.014)
+        cat("T4Cat", -0.345, -0.02, 0.035, fur="fur_orange", dark="fur_orange_dark", belly="fur_cream", sleeping=True, s=1.05)
     with tier(5):
-        neon("T5Neon", -0.15, 0.09, 0.08, "snowflake", "neon_cyan", y=-0.545)
-        string_lights("T5Lights", -0.62, 0.62, 1.22, 0.09, -0.7, ("fairy_warm",), n=15)
+        # centred on the middle drawer and 3 mm proud of the drawer fronts (it overhung
+        # the edge and sank 7 mm into the drawers)
+        neon("T5Neon", -0.17, 0.09, 0.08, "snowflake", "neon_cyan", y=-0.541)
+        # 20 mm off the chimney face (bulbs used to sink into it), wall to wall
+        string_lights("T5Lights", -1.26, 1.26, 1.22, 0.09, -0.68, ("fairy_warm",), n=31)
 
 
 def fair_dressing():
@@ -479,17 +492,22 @@ def fair_dressing():
                    ("candy_pink", "petal_yellow", "balloon_teal")[k % 3], seg=8, rings=6)
         flower_vase("T2Flowers", -0.12, y, tz, vase="stripe_red", petals=("petal_yellow", "candy_pink", "petal_white"))
     with tier(3):
-        mirror("T3Mirror", 0.02, 0.98, 0.07, 0.13, frame="gold_frame", y=-0.86)
+        # mirror mounted on the striped wall (it floated 69 mm off it); ribbon leans on
+        # the trophy stem (it hung 23 mm in front of it, attached to nothing)
+        mirror("T3Mirror", 0.02, 0.98, 0.07, 0.13, frame="gold_frame", y=-0.92)
         tx = -0.3  # the trophy stands between the ring toss and the candy jar
         cone("T3TrophyCup", 0.035, 0.015, 0.05, (tx, y, tz + 0.07), "trophy", verts=14, rot=(math.pi, 0, 0))
         cyl("T3TrophyStem", 0.008, 0.035, (tx, y, tz + 0.03), "trophy", verts=8)
         box("T3TrophyBase", (0.05, 0.04, 0.015), (tx, y, tz + 0.008), "frame_black")
-        box("T3Ribbon", (0.03, 0.004, 0.06), (tx, y + 0.025, tz + 0.04), "ribbon_blue")
-    with tier(4):  # back right of the counter, well apart from the glass (a bowl is glassy too)
-        fishbowl("T4Bowl", -0.27, -0.3, 0.0, s=1.05)
+        box("T3Ribbon", (0.03, 0.004, 0.06), (tx, y + 0.008, tz + 0.04), "ribbon_blue")
+    with tier(4):
+        # ON the counter (back edge y=-0.11), clear of the glass and the trophy corner
+        fishbowl("T4Bowl", -0.34, -0.02, 0.0, s=1.05)
     with tier(5):
-        neon("T5Neon", -0.15, 0.09, 0.08, "star", "neon_violet", y=-0.585)
-        bunting("T5Bunting", -0.62, 0.62, 1.24, 0.1, -0.72, ("pennant_red", "pennant_yellow", "pennant_teal", "pennant_white"), n=12)
+        # centred on the middle drawer (the backing overhung the cabinet's edge)
+        neon("T5Neon", -0.17, 0.09, 0.08, "star", "neon_violet", y=-0.585)
+        # wall to wall so the ends anchor into the side walls; same flag density
+        bunting("T5Bunting", -1.26, 1.26, 1.24, 0.1, -0.72, ("pennant_red", "pennant_yellow", "pennant_teal", "pennant_white"), n=24)
 
 
 def pirate_dressing():
@@ -503,26 +521,35 @@ def pirate_dressing():
     for s in (-1, 1):  # crossed oars on the wall gap
         box(f"Oar{s}", (0.025, 0.012, 0.5), (-0.04, -0.88, 1.0), "deck", rot=(0, s * 0.45, 0), bevel=0.004)
     with tier(2):
-        cyl("T2ShipBottle", 0.035, 0.15, (-0.2, y, tz + 0.035), "jar_glass", rot=(0, math.pi / 2, 0), verts=14)
-        box("T2ShipHull", (0.06, 0.02, 0.012), (-0.2, y, tz + 0.02), "hull")
-        box("T2ShipSail", (0.025, 0.004, 0.035), (-0.2, y, tz + 0.04), "sail")
+        # bottle cradled in its stand (it sank 12 mm through the stand onto the cabinet)
+        cyl("T2ShipBottle", 0.035, 0.15, (-0.2, y, tz + 0.041), "jar_glass", rot=(0, math.pi / 2, 0), verts=14)
+        box("T2ShipHull", (0.06, 0.02, 0.012), (-0.2, y, tz + 0.026), "hull")
+        box("T2ShipSail", (0.025, 0.004, 0.035), (-0.2, y, tz + 0.046), "sail")
         cyl("T2ShipStand", 0.02, 0.012, (-0.2, y, tz + 0.006), "deck", verts=10)
         plant("T2Palm", -0.11, y, tz, pot="hull", kind="fern", s=0.85)
     with tier(3):
-        picture("T3Map", -0.48, tz + 0.06, 0.1, 0.075, "map", frame="deck", y=-0.82)
-        mirror("T3Mirror", 0.04, 1.32, 0.06, 0.06, frame="gold_frame", y=-0.86)
+        # map frame bottom touches the cabinet top; mirror mounted on the back wall
+        # (it floated 69 mm off it)
+        picture("T3Map", -0.48, tz + 0.0555, 0.1, 0.075, "map", frame="deck", y=-0.82)
+        mirror("T3Mirror", 0.04, 1.32, 0.06, 0.06, frame="gold_frame", y=-0.925)
     with tier(4):
-        parrot("T4Parrot", -0.27, -0.3, 0.0, s=1.0)
+        # ON the counter (back edge y=-0.11), clear of the glass and the trophy corner
+        parrot("T4Parrot", -0.3, -0.02, 0.0, s=1.0)
     with tier(5):
-        neon("T5Neon", -0.15, 0.09, 0.08, "anchor", "neon_cyan", y=-0.585)
-        string_lights("T5Lights", -0.62, 0.62, 1.22, 0.09, -0.72, ("lantern",), n=9)
+        # centred on the middle drawer (the backing overhung the cabinet's edge)
+        neon("T5Neon", -0.17, 0.09, 0.08, "anchor", "neon_cyan", y=-0.585)
+        # wall to wall so the ends anchor into the side walls; same bulb density
+        string_lights("T5Lights", -1.26, 1.26, 1.22, 0.09, -0.72, ("lantern",), n=19)
 
 
 def castle_dressing():
     tz = cabinet(-0.56, -0.08, body="stone_dark", top="oak", knob="hoop")
     y = -0.76
-    books("CabBooks", -0.52, y, tz, n=5)
-    sk = -0.23
+    # 20 mm left: the leaning last book clipped the T3 portrait's frame
+    books("CabBooks", -0.54, y, tz, n=5)
+    # 15 mm screen-left so the skull candle stops touching the chalkboard "🔥" (the
+    # portrait cannot move: books graze its left, the skull its right)
+    sk = -0.215
     sphere("CabSkull", 0.035, (sk, y, tz + 0.035), "bone", scale=(1, 1.1, 0.95))
     for s in (-1, 1):
         sphere(f"CabSkullEye{s}", 0.009, (sk + s * 0.014, y + 0.03, tz + 0.04), "iron")
@@ -541,16 +568,23 @@ def castle_dressing():
     cobweb("WebBoard", -0.12, 0.74, 0.08, y=-0.87, corner=(-1, -1))
     with tier(2):
         candelabra("T2Candelabra", -0.14, y, tz, metal="hoop", glow="flame")
-        # the biting plant moves into the free spot of the high potion shelf
-        plant("T2Biter", 0.4, -0.84, 1.095, pot="stone_dark", kind="carnivore", s=0.9)
+        # the biting plant moves into the free spot of the high potion shelf (pot base
+        # touches the shelf top at 1.0925)
+        plant("T2Biter", 0.4, -0.84, 1.0925, pot="stone_dark", kind="carnivore", s=0.9)
     with tier(3):
-        picture("T3Portrait", -0.32, tz + 0.065, 0.075, 0.1, "gothic", frame="gold_frame", y=-0.8)
-        mirror("T3Mirror", -0.06, 1.15, 0.05, 0.085, frame="silver_frame", glass="mirror_dark", y=-0.86)
+        # portrait frame bottom touches the cabinet top; mirror mounted on the back
+        # wall (it floated 69 mm off it)
+        picture("T3Portrait", -0.32, tz + 0.068, 0.075, 0.1, "gothic", frame="gold_frame", y=-0.8)
+        mirror("T3Mirror", -0.06, 1.15, 0.05, 0.085, frame="silver_frame", glass="mirror_dark", y=-0.925)
     with tier(4):
-        cat("T4Cat", -0.26, -0.28, 0.0, fur="fur_black", dark="fur_black", belly="fur_grey", eyes="eye_glow_green", s=1.05)
+        # Midnight ON the counter (back edge y=-0.11), clear of glass and trophy corner;
+        # nudged screen-left so the phone frame shows the whole cat, tail included
+        cat("T4Cat", -0.22, -0.05, 0.0, fur="fur_black", dark="fur_black", belly="fur_grey", eyes="eye_glow_green", s=1.05)
     with tier(5):
-        neon("T5Neon", -0.15, 0.09, 0.08, "bat", "neon_violet", y=-0.585)
-        string_lights("T5Lights", -0.62, 0.62, 1.22, 0.09, -0.72, ("wisp_green", "fairy_violet"), n=11)
+        # bat centred on the middle drawer (the backing overhung the cabinet's edge)
+        neon("T5Neon", -0.17, 0.09, 0.08, "bat", "neon_violet", y=-0.585)
+        # wall to wall so the ends anchor into the side walls; same bulb density
+        string_lights("T5Lights", -1.26, 1.26, 1.22, 0.09, -0.72, ("wisp_green", "fairy_violet"), n=23)
 
 
 DRESSING = {"beach": beach_dressing, "chalet": chalet_dressing, "fair": fair_dressing, "pirate": pirate_dressing,

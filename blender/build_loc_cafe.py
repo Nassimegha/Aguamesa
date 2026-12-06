@@ -368,20 +368,27 @@ def cafe_tiers():
     with tier(2):
         # on the back cabinet, so the counter in front of the glass stays clear
         flower_vase("T2Vase", -0.29, -0.77, 0.305, vase="vase_blue")
-        plant("T2Fern", -0.2, -0.76, 0.305, kind="fern", s=0.85)
+        # fern sits forward of the grinder (its pot clipped the grinder box at y=-0.76)
+        plant("T2Fern", -0.2, -0.68, 0.305, kind="fern", s=0.85)
     # T3 - "memories": a gold mirror and framed photos standing on the shelves
     with tier(3):
-        mirror("T3Mirror", 0.18, 1.23, 0.075, 0.1, frame="gold_frame", y=-0.83)
-        picture("T3Photo", 0.18, 0.89, 0.1, 0.075, "sunset", frame="frame_wood", y=-0.83)
-        picture("T3PhotoB", -0.37, 0.36, 0.075, 0.09, "portrait", frame="gold_frame", y=-0.8)
+        # mirror bottom touches the top shelf (1.115); photo frame bottoms touch shelf 1
+        # (0.815) and the cabinet top (0.305): z = support + h/2 + frame t
+        mirror("T3Mirror", 0.18, 1.22, 0.075, 0.1, frame="gold_frame", y=-0.83)
+        picture("T3Photo", 0.18, 0.87, 0.1, 0.075, "sunset", frame="frame_wood", y=-0.83)
+        picture("T3PhotoB", -0.37, 0.368, 0.075, 0.09, "portrait", frame="gold_frame", y=-0.8)
     # T4 - "the cafe cat": sitting on the counter beside your glass
     with tier(4):
-        # back right of the counter: well clear of the glass the player pours into
-        cat("T4Cat", -0.26, -0.28, 0.0, fur="fur_orange", dark="fur_orange_dark", belly="fur_cream", s=1.05)
+        # ON the counter (its back edge is y=-0.11; y=-0.28 floated 340 mm over the
+        # back-bar floor), clear of the glass, the espresso machine and the trophy corner
+        cat("T4Cat", -0.3, -0.02, 0.0, fur="fur_orange", dark="fur_orange_dark", belly="fur_cream", s=1.05)
     # T5 - "neon night": a moon-and-cup neon on the cabinet, string lights across the bar
     with tier(5):
-        neon("T5Neon", -0.15, 0.09, 0.08, "moon_cup", "neon_pink", y=-0.585)
-        string_lights("T5Lights", -0.62, 0.62, 1.22, 0.09, -0.72, ("fairy_warm", "fairy_pink", "fairy_teal"), n=13)
+        # centred on the middle drawer: the backing used to overhang the cabinet's edge
+        neon("T5Neon", -0.17, 0.09, 0.08, "moon_cup", "neon_pink", y=-0.585)
+        # wall to wall (ends anchor into the side walls, invisible mid-air ends on desktop
+        # before); raised 40 mm so the middle bulbs clear the top shelf; same bulb density
+        string_lights("T5Lights", -1.26, 1.26, 1.26, 0.09, -0.72, ("fairy_warm", "fairy_pink", "fairy_teal"), n=27)
 
 
 # ---------------------------------------------------------------- PBR bake

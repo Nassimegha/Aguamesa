@@ -11,12 +11,12 @@
 //     post id without creating another post
 import type { DailyService, LocationId } from '../shared/types';
 import { getDay } from './content';
-import { addDays } from './dates';
+import { addDays, isDayId } from './dates';
 import { fallbackDay } from './fallback';
 // Re-exported so existing importers keep working; the implementation lives
 // in fallback.ts, shared with content.ts (no circular import).
 export { fallbackDay, fallbackNight } from './fallback';
-import { dayDrinkKey, pickedDrinkForPost } from './drink';
+import { dayDrinkKey, liveDrinkForDay, pickedDrinkForPost } from './drink';
 import type { Store } from './redis';
 
 const PLACE_NAMES: Record<LocationId, string> = {
@@ -44,6 +44,14 @@ export function nightPostTitle(night: number, location?: LocationId, special?: D
 export function nightPostKey(dayId: string): string {
   return `day:${dayId}:post`;
 }
+
+/** Atomic publish guard: incrBy wins for exactly one concurrent publisher. */
+export function nightClaimKey(dayId: string): string {
+  return `day:${dayId}:post:claim`;
+}
+
+/** A claim never wedges its day: after this long a stuck claim can be re-taken. */
+export const PUBLISH_CLAIM_TTL_SEC = 300;
 
 /** Minimal Reddit surface publishNight needs (faked in tests). */
 export type NightPoster = {
@@ -85,6 +93,9 @@ export async function publishNight(
   dayId: string
 ): Promise<PublishOutcome> {
   if (subredditName.length === 0) return { ok: false, error: 'Missing subreddit name' };
+  // A bad targetDayId must never become a junk post players open (it would pin a
+  // dayId the game cannot play, so publishing and playing would disagree).
+  if (!isDayId(dayId)) return { ok: false, error: `Not a real day: ${dayId}` };
   const existing = await store.get(nightPostKey(dayId));
   if (existing !== undefined && existing.length > 0) {
     const { day, fromFallback } = resolveDayForPost(dayId);
@@ -94,9 +105,29 @@ export async function publishNight(
       night: day.night,
       fromFallback,
       replayed: true,
-      drinkOfTheDay: undefined,
+      drinkOfTheDay: await liveDrinkForDay(store, dayId),
     };
   }
+  // Atomic claim: two concurrent publishers (mod double-click, install racing the
+  // scheduler) must not post twice. incrBy is atomic on Redis and MemoryStore alike.
+  const claim = await store.incrBy(nightClaimKey(dayId), 1);
+  if (claim !== 1) {
+    // Lost the race: re-read, the winner may already be done.
+    const winner = await store.get(nightPostKey(dayId));
+    if (winner !== undefined && winner.length > 0) {
+      const { day, fromFallback } = resolveDayForPost(dayId);
+      return {
+        ok: true,
+        postId: winner,
+        night: day.night,
+        fromFallback,
+        replayed: true,
+        drinkOfTheDay: await liveDrinkForDay(store, dayId),
+      };
+    }
+    return { ok: false, error: 'Publication already in progress, retry in a bit' };
+  }
+  await store.expire(nightClaimKey(dayId), PUBLISH_CLAIM_TTL_SEC).catch(() => undefined);
   const { day, fromFallback } = resolveDayForPost(dayId);
   let postId: string;
   try {
@@ -111,6 +142,8 @@ export async function publishNight(
     });
     postId = posted.postId;
   } catch (error) {
+    // Release the claim: the failure is poster's, a retry may publish.
+    await store.set(nightClaimKey(dayId), '0');
     return { ok: false, error: `Post creation failed: ${String(error)}` };
   }
   await store.set(nightPostKey(dayId), postId);

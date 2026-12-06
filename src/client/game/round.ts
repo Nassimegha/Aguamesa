@@ -61,10 +61,23 @@ export interface NightApi {
   finishNight(dayId: string): Promise<NightSummary>;
 }
 
+/**
+ * The player left mid-game (exit button). Not an error: the round stops quietly,
+ * nothing more is sent, and the night/level is never marked finished.
+ */
+export class RoundAbortedError extends Error {
+  constructor() {
+    super('round aborted');
+    this.name = 'RoundAbortedError';
+  }
+}
+
 export interface RoundOptions {
   glasses: readonly GlassSpec[];
   playGlass: PlayGlass;
   events?: RoundEvents;
+  /** True once the player left: the loop stops before the next glass (or pause end). */
+  aborted?: () => boolean;
   /** Glasses to skip (already played). */
   skip?: readonly boolean[];
   /** Pause after each pour so the customer can react, in ms. Default 1400. */
@@ -95,6 +108,7 @@ export async function playRound(options: RoundOptions): Promise<(PourOutcome | n
   const outcomes: (PourOutcome | null)[] = [];
 
   for (let index = 0; index < glasses.length; index++) {
+    if (options.aborted?.() === true) throw new RoundAbortedError();
     const spec = glasses[index]!;
     if (skip[index] === true) {
       outcomes.push(null);
@@ -108,6 +122,7 @@ export async function playRound(options: RoundOptions): Promise<(PourOutcome | n
     events.onPourEnd?.(index, outcome);
     options.afterPour?.(index, outcome);
     await wait(pauseMs); // the customer reacts, the score shows
+    if (options.aborted?.() === true) throw new RoundAbortedError();
   }
   return outcomes;
 }
@@ -123,6 +138,8 @@ export interface NightOptions {
   events?: NightEvents;
   /** From PlayerState.playedToday: glasses already played are skipped (one try per day). */
   playedToday?: readonly boolean[];
+  /** True once the player left: poured glasses stay saved, the night is never finished. */
+  aborted?: () => boolean;
   pauseMs?: number;
   wait?: (ms: number) => Promise<void>;
 }
@@ -151,32 +168,41 @@ export async function playNight(options: NightOptions): Promise<NightResult> {
     if (skipped) events.onGlassSkipped?.(index);
   });
 
-  const outcomes = await playRound({
-    glasses: today.glasses,
-    playGlass: options.playGlass,
-    events,
-    skip,
-    wait,
-    ...(options.pauseMs !== undefined ? { pauseMs: options.pauseMs } : {}),
-    afterPour(index, outcome) {
-      // Sent in the background: the next glass does not wait for it.
-      const request: PourRequestWithHolds = { dayId: today.dayId, glassIndex: index, holdMs: outcome.holdMs };
-      if (outcome.holds.length > 1) request.holds = outcome.holds;
-      pending.push(
-        withRetry(() => api.pour(request), wait).then(
-          (result) => {
-            serverResults[index] = result;
-            if (result.score !== outcome.score) {
-              // Should never happen (same pour.ts on both sides). The server wins.
-              console.warn(`glass ${index}: server score ${result.score} ≠ local ${outcome.score}`);
-            }
-            events.onServerResult?.(index, result);
-          },
-          (error: unknown) => events.onError?.(error),
-        ),
-      );
-    },
-  });
+  let outcomes: (PourOutcome | null)[];
+  try {
+    outcomes = await playRound({
+      glasses: today.glasses,
+      playGlass: options.playGlass,
+      events,
+      skip,
+      wait,
+      ...(options.pauseMs !== undefined ? { pauseMs: options.pauseMs } : {}),
+      ...(options.aborted !== undefined ? { aborted: options.aborted } : {}),
+      afterPour(index, outcome) {
+        // Sent in the background: the next glass does not wait for it.
+        const request: PourRequestWithHolds = { dayId: today.dayId, glassIndex: index, holdMs: outcome.holdMs };
+        if (outcome.holds.length > 1) request.holds = outcome.holds;
+        pending.push(
+          withRetry(() => api.pour(request), wait).then(
+            (result) => {
+              serverResults[index] = result;
+              if (result.score !== outcome.score) {
+                // Should never happen (same pour.ts on both sides). The server wins.
+                console.warn(`glass ${index}: server score ${result.score} ≠ local ${outcome.score}`);
+              }
+              events.onServerResult?.(index, result);
+            },
+            (error: unknown) => events.onError?.(error),
+          ),
+        );
+      },
+    });
+  } catch (error: unknown) {
+    // The player left: let the pours already sent land (they stay saved server-side),
+    // then stop — the night is never finished.
+    if (error instanceof RoundAbortedError) await Promise.all(pending);
+    throw error;
+  }
 
   // Every pour must be recorded before the night can be closed.
   await Promise.all(pending);

@@ -5,6 +5,7 @@
 import { describe, test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import { readdirSync, readFileSync } from 'node:fs';
+import { CUSTOMER_ROSTER } from '../shared/customerRoster';
 import type { Level } from '../shared/types';
 import { idealHolds } from '../shared/pour';
 import { LEVEL_CATALOG } from '../shared/levelCatalog';
@@ -55,6 +56,23 @@ describe('levels', () => {
     assert.ok(level);
     for (const holds of [undefined, [], [[500]], level.glasses.map(() => [-1]), level.glasses.map(() => [1, 2, 3, 4])]) {
       assert.equal(scoreLevel(level, holds).ok, false, JSON.stringify(holds));
+    }
+  });
+
+  test('catalog consistency: unique ids, location prefixes, star bounds, known customers', () => {
+    const ids = LEVEL_CATALOG.map((level) => level.id);
+    assert.equal(ids.length, 60);
+    assert.equal(new Set(ids).size, ids.length, 'duplicate level id');
+    const roster = new Set(CUSTOMER_ROSTER.map((c) => c.id));
+    for (const level of LEVEL_CATALOG) {
+      assert.ok(level.id.startsWith(`${level.location}-`), level.id);
+      assert.ok(level.glasses.length >= 1 && level.glasses.length <= 7, level.id);
+      const [one, two, three] = level.stars;
+      assert.ok(one <= two && two <= three, `${level.id}: stars not ascending`);
+      assert.ok(one >= 0 && three <= 100 * level.glasses.length, `${level.id}: 3 stars unreachable`);
+      for (const glass of level.glasses) {
+        assert.ok(roster.has(glass.customer), `${level.id}: unknown customer ${glass.customer}`);
+      }
     }
   });
 });

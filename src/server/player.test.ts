@@ -2,7 +2,15 @@
 import { describe, test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import { MemoryStore } from './memoryStore';
-import { getPlayedToday, loadOrCreatePlayer, savePlayer } from './player';
+import {
+  DECOR_ITEM_MAX_LENGTH,
+  DECOR_MAX_ITEMS,
+  addDecorItem,
+  defaultPlayer,
+  getPlayedToday,
+  loadOrCreatePlayer,
+  savePlayer,
+} from './player';
 import { playerKey, poursKey } from './redis';
 
 describe('player', () => {
@@ -43,5 +51,32 @@ describe('player', () => {
       false,
     ]);
     assert.equal((await getPlayedToday(store, '2026-11-24', 'mohamed', 7)).length, 7);
+  });
+
+  test('addDecorItem appends once, ignores duplicates', () => {
+    const player = defaultPlayer('nassime');
+    const first = addDecorItem(player, 'lamp_warm');
+    assert.equal(first.ok, true);
+    if (!first.ok) return;
+    assert.equal(first.added, true);
+    assert.deepEqual(first.player.decor, ['lamp_warm']);
+    const dup = addDecorItem(first.player, 'lamp_warm');
+    assert.equal(dup.ok, true);
+    if (!dup.ok) return;
+    assert.equal(dup.added, false);
+    assert.deepEqual(dup.player.decor, ['lamp_warm']);
+  });
+
+  test('addDecorItem rejects junk ids and caps the list', () => {
+    const player = defaultPlayer('nassime');
+    for (const item of [undefined, 42, '', '   ', 'x'.repeat(DECOR_ITEM_MAX_LENGTH + 1)]) {
+      assert.equal(addDecorItem(player, item).ok, false, JSON.stringify(item));
+    }
+    assert.equal(addDecorItem(player, 'x'.repeat(DECOR_ITEM_MAX_LENGTH)).ok, true);
+    const full = {
+      ...player,
+      decor: Array.from({ length: DECOR_MAX_ITEMS }, (_, i) => `item-${i}`),
+    };
+    assert.equal(addDecorItem(full, 'one-more').ok, false);
   });
 });

@@ -32,11 +32,11 @@ import { showVisitPanel } from './ui/visit';
 import { hasSeenTour, showTour } from './ui/tour';
 import { showToast } from './ui/toast';
 import { STREAK_REWARD_IDS } from './world/streakRewards';
-import { createHud, tipFor, type Hud } from './ui/hud';
+import { createHud, tipFor, type ExitControl, type Hud } from './ui/hud';
 import type { Screen } from './ui/screen';
 import { showLoadError } from './ui/error';
 import { createGlassStage, type GlassStage } from './game/glassStage';
-import { playNight, playRound } from './game/round';
+import { RoundAbortedError, playNight, playRound } from './game/round';
 import { playLevel } from './game/levelPlayer';
 import { levelIds, loadLevel } from './game/levels';
 import { createGameAudio } from './game/audio';
@@ -392,7 +392,7 @@ async function openCafe(
   location: LocationId,
   hudLabel: string,
   glasses: readonly GlassSpec[],
-  options: { goal?: string; chalkNight: number; tips: boolean; seed?: string; forceTutorial?: boolean },
+  options: { goal?: string; chalkNight: number; tips: boolean; seed?: string; forceTutorial?: boolean; exit?: ExitControl },
 ): Promise<CafeSession> {
   // Qui vient ce soir : tirage fixé par la date au Service du Jour (même soirée pour tout le
   // monde), au hasard en mode Niveaux. Les .glb partent tout de suite en téléchargement.
@@ -415,7 +415,7 @@ async function openCafe(
   fadeIn();
   const sound = createGameAudio();
   const stage = createGlassStage({ game, inputElement: canvas, placeGlass: (root) => loc.placeGlass(root), sound });
-  const hud = createHud(hudLabel, options.goal, streak, options.tips, sound);
+  const hud = createHud(hudLabel, options.goal, streak, options.tips, sound, options.exit);
   loc.setChalkboard({ night: options.chalkNight, streak, specials: LOCATION_INFO[location].specials, drink: today?.drinkOfTheDay });
   const counter = createCounter(loc);
   let current: CustomerInfo | null = null;
@@ -471,10 +471,33 @@ async function openCafe(
 // ---------------------------------------------------------------------------
 async function playTonight(night: DailyService): Promise<void> {
   const location = night.location;
+  let exited = false;
   const s = await openCafe(location, `Night #${night.night}`, night.glasses, {
     chalkNight: night.night,
     tips: true,
     seed: night.dayId,
+    exit: {
+      ariaLabel: 'Back to the map',
+      onExit: () => {
+        if (exited) return;
+        exited = true;
+        void (async () => {
+          await fadeOut();
+          s.close();
+          // Glasses poured so far are saved server-side (POST /pour after each
+          // glass): refresh the player so re-entering the night skips them.
+          try {
+            const init = await gameApi.init();
+            player = player ? { ...init.player, stars: { ...init.player.stars, ...player.stars } } : init.player;
+            today = init.today;
+          } catch (err: unknown) {
+            console.error('[aguamesa] exit refresh:', err);
+          }
+          openMap();
+          fadeIn();
+        })();
+      },
+    },
   });
   let ended = false;
   try {
@@ -483,6 +506,7 @@ async function playTonight(night: DailyService): Promise<void> {
       api: gameApi,
       // Un seul essai par jour (00 §1) : les verres déjà versés sont sautés.
       playedToday: player?.playedToday ?? [],
+      aborted: () => exited,
       playGlass: s.stage.playGlass,
       events: {
         onGlassStart: s.onGlassStart,
@@ -498,6 +522,7 @@ async function playTonight(night: DailyService): Promise<void> {
         onGlassSkipped: (index) => console.log(`[aguamesa] glass ${index + 1} already played today`),
         onError: (err) => console.error('[aguamesa] night:', err),
         onNightEnd: (summary) => {
+          if (exited) return;
           ended = true;
           s.close();
           closeScreen();
@@ -516,6 +541,8 @@ async function playTonight(night: DailyService): Promise<void> {
       },
     });
   } catch (err: unknown) {
+    // Leaving mid-game stops the night quietly: nothing more is sent, no summary shows.
+    if (exited) return;
     // The night summary failed even after retries (network, server). Never leave the player
     // stuck at the counter: the pours already sent are saved server-side, so "Try Again"
     // reopens the night, skips them and asks for the summary again.
@@ -560,17 +587,40 @@ async function freePlayGlasses(location: LocationId, count = 5): Promise<GlassSp
 async function playFreePlay(location: LocationId, practice = false): Promise<void> {
   const info = LOCATION_INFO[location];
   const glasses = await freePlayGlasses(location);
+  let exited = false;
   const s = await openCafe(location, `${info.name} · Free Play`, glasses, {
     chalkNight: today?.night ?? 1,
     tips: false,
     // from the tour: the animated hand shows the gesture on the first glass
     forceTutorial: practice,
+    exit: {
+      ariaLabel: 'Back to the map',
+      onExit: () => {
+        if (exited) return;
+        exited = true;
+        void (async () => {
+          await fadeOut();
+          s.close();
+          openMap();
+          fadeIn();
+        })();
+      },
+    },
   });
-  const outcomes = await playRound({
-    glasses,
-    playGlass: s.stage.playGlass,
-    events: { onGlassStart: s.onGlassStart, onPourEnd: s.onPourEnd },
-  });
+  let outcomes: (PourOutcome | null)[];
+  try {
+    outcomes = await playRound({
+      glasses,
+      playGlass: s.stage.playGlass,
+      aborted: () => exited,
+      events: { onGlassStart: s.onGlassStart, onPourEnd: s.onPourEnd },
+    });
+  } catch (err: unknown) {
+    // Leaving mid-game stops the round quietly: nothing is submitted, no result shows.
+    if (err instanceof RoundAbortedError) return;
+    throw err;
+  }
+  if (exited) return;
   s.close();
   const scores = outcomes.map((o) => o?.score ?? 0);
   const total = scores.reduce((a, b) => a + b, 0);
@@ -644,25 +694,53 @@ async function playLevelById(id: string): Promise<void> {
   const level = await getLevel(id);
   const num = levelNum(id);
   await fadeOut();
+  let exited = false;
   const s = await openCafe(level.location, `${LOCATION_INFO[level.location].name} · Level ${num}`, level.glasses, {
     goal: `★ ${level.stars[0]}`,
     chalkNight: today?.night ?? 1, // the chalkboard always shows tonight's real night number
     tips: false,
-  });
-  const before = bestStars(id);
-  const result = await playLevel({
-    level,
-    playGlass: s.stage.playGlass,
-    api: gameApi,
-    events: {
-      onGlassStart: s.onGlassStart,
-      onPourEnd: s.onPourEnd,
-      onServerConfirmed: (_stars, p) => {
-        player = p;
+    exit: {
+      ariaLabel: 'Back to level select',
+      onExit: () => {
+        if (exited) return;
+        exited = true;
+        void (async () => {
+          await fadeOut();
+          s.close();
+          try {
+            await openLevelSelect(locationOfLevel(id));
+          } catch (err: unknown) {
+            console.error('[aguamesa] level select:', err);
+            goHome();
+          }
+          fadeIn();
+        })();
       },
-      onError: (err) => console.error('[aguamesa] level/complete:', err),
     },
   });
+  const before = bestStars(id);
+  let result: Awaited<ReturnType<typeof playLevel>>;
+  try {
+    result = await playLevel({
+      level,
+      playGlass: s.stage.playGlass,
+      api: gameApi,
+      aborted: () => exited,
+      events: {
+        onGlassStart: s.onGlassStart,
+        onPourEnd: s.onPourEnd,
+        onServerConfirmed: (_stars, p) => {
+          player = p;
+        },
+        onError: (err) => console.error('[aguamesa] level/complete:', err),
+      },
+    });
+  } catch (err: unknown) {
+    // Leaving mid-level stops quietly: unpoured glasses are not submitted, the level is not ended.
+    if (err instanceof RoundAbortedError) return;
+    throw err;
+  }
+  if (exited) return;
   // Les étoiles s'affichent tout de suite (calcul local, même formule que le serveur) ;
   // on garde la meilleure note même si le serveur n'a pas encore répondu.
   if (player && result.stars > (player.stars[id] ?? 0)) player = { ...player, stars: { ...player.stars, [id]: result.stars } };

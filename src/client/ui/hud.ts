@@ -36,7 +36,24 @@ export interface MuteControl {
   setMuted(muted: boolean): void;
 }
 
-export function createHud(label: string, goal?: string, streak = 0, showTips = true, audio?: MuteControl): Hud {
+/**
+ * What the exit button needs from the caller (game.ts owns the destination:
+ * the island map, or the level select for Levels mode).
+ */
+export interface ExitControl {
+  /** Spoken label for the destination, e.g. 'Back to the map'. */
+  readonly ariaLabel: string;
+  onExit(): void;
+}
+
+export function createHud(
+  label: string,
+  goal?: string,
+  streak = 0,
+  showTips = true,
+  audio?: MuteControl,
+  exit?: ExitControl,
+): Hud {
   const el = document.createElement('div');
   el.className = 'hud';
   el.innerHTML = `
@@ -46,6 +63,7 @@ export function createHud(label: string, goal?: string, streak = 0, showTips = t
       ${goal ? `<span class="hud__goal">${goal}</span>` : ''}
     </div>
     ${audio ? '<button class="hud__mute" data-mute type="button"></button>' : ''}
+    ${exit ? `<button class="btn btn--icon btn--ghost hud__exit" data-exit type="button" aria-label="${exit.ariaLabel}">←</button>` : ''}
     <div class="hud__hint" data-hint>Hold to pour · release on the line</div>
     <div class="hud-pop" data-pop aria-live="polite"></div>`;
   document.body.appendChild(el);
@@ -69,6 +87,12 @@ export function createHud(label: string, goal?: string, streak = 0, showTips = t
     paintMute();
   });
   paintMute();
+
+  // Leave mid-game (the caller owns the destination). Like mute: a separate element
+  // outside the pour input, so tapping it never pours.
+  const exitBtn = el.querySelector<HTMLButtonElement>('[data-exit]');
+  exitBtn?.addEventListener('pointerdown', (e) => e.stopPropagation());
+  exitBtn?.addEventListener('click', () => exit?.onExit());
 
   function setGlass(index: number, count: number, presses = 1): void {
     glassEl.textContent = `Glass ${index + 1}/${count}`;
