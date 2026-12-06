@@ -23,6 +23,9 @@ export const STREAK_REWARD_NAMES: Record<keyof typeof STREAK_REWARD_IDS, string>
   30: 'a neon sign with your name',
 };
 
+/** Front right of the counter, clear of the glass (origin), customers (+x) and pets (back right). */
+const REWARD_CORNER = { x: -0.15, z: -0.06 };
+
 export interface StreakRewards {
   readonly root: THREE.Group;
   dispose(): void;
@@ -168,21 +171,25 @@ export function addStreakRewards(game: GameScene, decorIds: readonly string[], u
   root.name = 'streak_rewards';
   let flame: THREE.Object3D | null = null;
 
+  // A little trophy corner at the front right of the counter (screen right). Customers always
+  // stand on the left of the glass (roster.ts spotFor) and the pets sit further back on the
+  // right, so nothing here ever covers a body or the fill line.
   if (owned.has(STREAK_REWARD_IDS[3])) {
     const t = flameTrophy();
-    t.group.position.set(0.245, 0, 0.24);
+    t.group.position.set(REWARD_CORNER.x - 0.075, 0, REWARD_CORNER.z + 0.02);
     flame = t.flame;
     root.add(t.group);
   }
   if (owned.has(STREAK_REWARD_IDS[7])) {
     const glass = goldenGlass();
-    glass.position.set(0.18, 0, 0.3);
+    glass.position.set(REWARD_CORNER.x + 0.03, 0, REWARD_CORNER.z - 0.05);
+    glass.scale.setScalar(0.85);
     root.add(glass);
   }
   if (owned.has(STREAK_REWARD_IDS[14])) {
     const m = medal();
-    m.position.set(0.285, 0, 0.38);
-    m.rotation.y = 0.35;
+    m.position.set(REWARD_CORNER.x - 0.02, 0, REWARD_CORNER.z + 0.17);
+    m.rotation.y = -0.3; // turned toward the camera (it sits right of centre)
     root.add(m);
   }
   if (owned.has(STREAK_REWARD_IDS[30])) {
