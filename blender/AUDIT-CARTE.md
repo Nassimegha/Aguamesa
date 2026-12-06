@@ -112,3 +112,62 @@ Ce qui marche déjà bien et qu'il faut garder : la vue rapprochée du Café la 
 **D. La police.** Pour une police nette et « dessinée », il faut un fichier de police dans le bundle (Devvit interdit les CDN). Je propose **une seule** police libre (licence OFL), prise sur le dépôt officiel `github.com/google/fonts`, en `woff2`, environ 30 à 60 Ko. Par exemple **Baloo 2** (ronde et chaleureuse) pour les titres, en gardant la police système pour le texte courant. Ce n'est pas un outil, mais c'est un fichier externe : j'attends ton accord.
 
 **E. Outils.** Je n'ai **besoin d'aucune skill ni d'aucun outil à installer.** Blender 5.2, gltf-transform, Playwright et ffmpeg sont déjà là.
+
+---
+
+## Résultat (fin de la branche `p2/carte-premium`, 6 déc)
+
+Les chiffres avant/après sont dans [`PERF.md`](PERF.md). Les captures « après » sont dans [`screenshots/carte-premium/`](screenshots/carte-premium/).
+
+**Décisions prises : A à D, toutes comme recommandé.**
+- A. La branche part de `feat/review-fixes-and-polish`.
+- B. Lieu proche : le joueur marche. Lieu lointain : il court. Au-delà de ~3 s, un nuage de fumée le fait réapparaître ~16 m avant le lieu.
+- C. Une route Château ↔ Café est posée au chargement, et le joueur prend le plus court des deux sens.
+- D. La police Baloo 2 est embarquée.
+
+### Visuel (carte)
+
+| # | État | Ce qui a été fait |
+|---|---|---|
+| V1 | ✅ | Brouillard de jour divisé par 2 : la mer reste bleue. |
+| V2 | ✅ | Sur téléphone, la vue d'ensemble passe de côté et plus haut : l'île occupe la hauteur de l'écran. Sur bureau, la vue classique est gardée. |
+| V3 | ✅ | La goutte est remplacée par le joueur. Il part avec la caméra, va jusqu'à un point visible devant le lieu (vérifié contre le terrain et les murs du lieu), puis salue. |
+| V4 | ✅ | De loin, les pastilles sont compactes (sans « Free play ») et ne s'empilent plus ; sur téléphone, la vue de côté les étale aussi. |
+| V5 | ⚠️ en partie | La caméra rapprochée monte tant qu'une colline cache le lieu (c'était le cas de la Fête foraine). Les gros sapins du premier plan sont toujours là. |
+| V6 | ❌ | Les remparts du Château demandent de rebâtir `island.glb` dans Blender. Pas fait avant lundi (trop risqué). |
+| V7 | ✅ | Nuages plus ronds, posés autour de l'île, jamais devant la caméra. |
+| V8 | ✅ | Les rochers ne semblent plus flotter : ils sont dans une mer bleue. |
+| V9 | ✅ | Le reflet de lune est plus petit et plus doux. |
+| V10 | ✅ | Lampadaires le long de toutes les routes, qui s'allument en vague devant le joueur. |
+| V11 | ✅ | La boucle est fermée par le raccourci Château ↔ Café. |
+| V12 | ✅ | Ombre figée. |
+
+En plus :
+- la lumière de nuit est plus lisible ;
+- les fenêtres des lieux vacillent comme des bougies ;
+- un fantôme tourne autour du Château.
+
+### Interface
+
+| # | État | Ce qui a été fait |
+|---|---|---|
+| U1 | ✅ | Baloo 2 embarquée (OFL), avec la police système en secours. Le `*` de `game.css` utilise la même pile. |
+| U2 | ✅ | Icônes SVG dessinées (île, étoile, podium, étagère, cocktail, tasse, soleil, lune, cadenas, réactions, dé) à la place des emoji principaux. Le 🔥 de la série est gardé (c'est la marque de la série, partagée sur Reddit). |
+| U3 | ✅ | Tous les boutons mesurés font au moins 48 px de haut. Les ronds « Bar level » font 40 px, avec une zone de tap de 48. |
+| U4 | ✅ | « Drag to look around » est sous le titre, plus sur le client. Les réactions et le dé ont des icônes. Les onglets Niveaux tiennent sur 2 lignes à 360 px. |
+| U5 | ✅ | Le sous-titre des pastilles passe à 0,75 rem. |
+
+### Transitions
+
+| De → vers | Maintenant |
+|---|---|
+| Accueil → carte | L'écran reste affiché pendant le chargement, puis s'efface sur l'île. Plus de noir. |
+| Carte → lieu | Le joueur saute vers la porte. La dernière image de la carte reste figée pendant le chargement, puis se fond dans le lieu (zoom léger). Plus d'image noire. |
+| Lieu → carte | Même fondu. La caméra revient **sur le lieu qu'on quitte**, et le joueur change de tenue dans un nuage de fumée, puis salue. |
+| Pendant la marche | Le `.glb` du lieu visé se télécharge (`THREE.Cache`). |
+
+### Reste à faire, si on a le temps (pas avant la soumission sans accord)
+
+- **Un vrai téléphone dans l'app Reddit :** FPS, chargement, et le choix du personnage, qui s'ouvre au premier accès à l'île.
+- **`island.glb` dans Blender :** remparts du Château (V6), terrain moins facetté, lampadaires cuits.
+- **La tenue de pirate :** l'alléger pour passer sous 3 000 triangles.
