@@ -174,6 +174,20 @@ interface MapLocation {
   el: HTMLButtonElement;
   size?: { w: number; h: number };
   lift?: number;
+  stem?: HTMLElement | undefined;
+}
+
+/** Last value written per pin element and style property: the DOM is only touched on change. */
+const pinStyles = new WeakMap<HTMLElement, Map<string, string>>();
+function setPinStyle(el: HTMLElement, prop: 'display' | 'opacity' | 'height' | 'transform' | 'zIndex', value: string): void {
+  let last = pinStyles.get(el);
+  if (!last) {
+    last = new Map();
+    pinStyles.set(el, last);
+  }
+  if (last.get(prop) === value) return;
+  last.set(prop, value);
+  el.style[prop] = value;
 }
 
 function softTexture(): THREE.CanvasTexture {
@@ -819,6 +833,18 @@ export async function loadMap(
   if (dolphin) dolphin.visible = false;
   if (whale) whale.visible = false;
 
+  // The island is still: its hundreds of nodes don't need their matrices rebuilt every frame
+  // (updateMatrixWorld was ~8 % of a close view's CPU). Freeze them, except what moves.
+  island.updateMatrixWorld(true);
+  island.traverse((o) => {
+    o.matrixAutoUpdate = false;
+  });
+  for (const o of [wheel, carousel, dolphin, whale, ...bobbers.map((b) => b.o)]) {
+    o?.traverse((c) => {
+      c.matrixAutoUpdate = true;
+    });
+  }
+
   // fumée de la cheminée du Chalet
   const smoke: THREE.Sprite[] = [];
   const smokeAnchor = named('SMOKE_3');
@@ -870,6 +896,11 @@ export async function loadMap(
 
   // mouettes et chauves-souris
   const birds: THREE.Group[] = [];
+  /**
+   * Small things only worth drawing from close up (bats, the ghost, the player's outline): from
+   * the sky view they're a few pixels, and each costs draw calls. Hidden when the camera is far.
+   */
+  const nearOnly: THREE.Object3D[] = [];
   for (let i = 0; i < (mobile ? 5 : 9); i++) {
     const b = add(makeBird(0xf7f7f2, 1.2));
     skyOnly(b);
@@ -890,6 +921,7 @@ export async function loadMap(
         cx: bp.x, cz: bp.z, flap: 14 + Math.random() * 5,
       };
       birds.push(b);
+      nearOnly.push(b);
     }
   }
 
@@ -912,7 +944,12 @@ export async function loadMap(
     ghost.add(head, body);
     skyOnly(ghost);
     ghost.visible = !!castle && !castle.locked;
+    if (ghost.visible) nearOnly.push(ghost);
   }
+  // the player's cartoon outline: one extra draw per part, invisible from the sky anyway
+  hero.root.traverse((o) => {
+    if (o.name.endsWith('_outline')) nearOnly.push(o);
+  });
 
   // nuages
   const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.55, flatShading: true, transparent: true, opacity: 0.9, fog: true });
@@ -1119,6 +1156,7 @@ export async function loadMap(
 
   // --- boucle -------------------------------------------------------------------------
   const tmp = new THREE.Vector3();
+  let pinRect: DOMRect | null = null;
   let time = 0;
   let frameNo = 0;
   let dolphinState: { t: number; next: number; p?: THREE.Vector3; dir?: THREE.Vector3 } = { t: -1, next: 3 };
@@ -1301,20 +1339,27 @@ export async function loadMap(
     camera.updateMatrixWorld();
 
     // pastilles : projetées à l'écran, à moitié transparentes si l'île les cache
-    const rect = renderer.domElement.getBoundingClientRect();
+    // the canvas rect is read every 30 frames only (reading it right after writing pin styles
+    // forced a layout every frame)
     frameNo++;
+    if (frameNo % 30 === 1 || !pinRect) pinRect = renderer.domElement.getBoundingClientRect();
+    const rect = pinRect;
     // seen from far, pins drop their sub-label ("Free play"): half as tall, they stop stacking up
-    if (frameNo % 15 === 0) overlay.classList.toggle('map-pins--far', camera.position.distanceTo(controls.target) > 140);
+    if (frameNo % 15 === 0) {
+      const far = camera.position.distanceTo(controls.target) > 140;
+      overlay.classList.toggle('map-pins--far', far);
+      for (const o of nearOnly) o.visible = !far;
+    }
     if (frameNo % 30 === 1) for (const L of locations) L.size = { w: L.el.offsetWidth, h: L.el.querySelector('.map-pin__badge')?.clientHeight ?? 36 };
     const placed: { x: number; top: number; w: number; h: number }[] = [];
     const screen: { L: MapLocation; x: number; y: number }[] = [];
     for (const L of locations) {
-      if (frameNo % 12 === 0) L.el.style.opacity = terrain.blocks(camera.position, L.pin) ? '0.35' : '1';
+      if (frameNo % 12 === 0) setPinStyle(L.el, 'opacity', terrain.blocks(camera.position, L.pin) ? '0.35' : '1');
       tmp.copy(L.pin);
       tmp.y += Math.sin(t * 2 + L.id) * 0.35;
       tmp.project(camera);
       const behind = tmp.z > 1;
-      L.el.style.display = behind ? 'none' : 'flex';
+      setPinStyle(L.el, 'display', behind ? 'none' : 'flex');
       if (!behind) {
         screen.push({ L, x: rect.left + (tmp.x * 0.5 + 0.5) * rect.width, y: rect.top + (-tmp.y * 0.5 + 0.5) * rect.height });
       }
@@ -1338,11 +1383,11 @@ export async function loadMap(
       placed.push({ x: s.x, top, w, h });
       const want = base - h - top;
       s.L.lift = (s.L.lift ?? 0) + (want - (s.L.lift ?? 0)) * Math.min(1, dt * 12);
-      const stem = s.L.el.querySelector<HTMLElement>('.map-pin__stem');
-      if (stem) stem.style.height = `${16 + s.L.lift}px`;
-      s.L.el.style.transform = `translate(${s.x}px, ${s.y}px) translate(-50%, -100%)`;
+      const stem = (s.L.stem ??= s.L.el.querySelector<HTMLElement>('.map-pin__stem') ?? undefined);
+      if (stem) setPinStyle(stem, 'height', `${Math.round(16 + s.L.lift)}px`);
+      setPinStyle(s.L.el, 'transform', `translate(${Math.round(s.x * 2) / 2}px, ${Math.round(s.y * 2) / 2}px) translate(-50%, -100%)`);
       // la pastille la plus proche (plus bas à l'écran) passe devant : aucune tige ne barre un nom
-      s.L.el.style.zIndex = s.L === selected ? '10000' : String(Math.round(s.y));
+      setPinStyle(s.L.el, 'zIndex', s.L === selected ? '10000' : String(Math.round(s.y)));
     }
   });
 
