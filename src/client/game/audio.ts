@@ -87,6 +87,8 @@ export function createGameAudio(options: GameAudioOptions = {}): GameAudio {
   let noise: AudioBuffer | null = null;
   let muted = readMuted();
   let unlocked = false;
+  // A press began while the context was still resuming (first gesture).
+  let pendingPour = false;
 
   // The stream currently playing (null when not pouring).
   let stream: { source: AudioBufferSourceNode; filter: BiquadFilterNode; gain: GainNode } | null = null;
@@ -139,8 +141,30 @@ export function createGameAudio(options: GameAudioOptions = {}): GameAudio {
   function pourStart(): void {
     if (!unlocked) unlock(); // pointerdown on a mouse is a valid gesture: try now too
     stopStream(0);
+    pendingPour = false;
+    if (live()) {
+      startStream();
+      return;
+    }
+    // First press: resume() is async, so the context is still 'suspended' here.
+    // Start the stream as soon as it is running, if the press is still held.
+    if (!muted && ctx && ctx.state === 'suspended') {
+      pendingPour = true;
+      void ctx.resume().then(
+        () => {
+          if (pendingPour && live()) startStream();
+          pendingPour = false;
+        },
+        () => {
+          pendingPour = false;
+        },
+      );
+    }
+  }
+
+  function startStream(): void {
     const c = live();
-    if (!c || !noise || !master) return;
+    if (!c || !noise || !master || stream) return;
     const source = c.createBufferSource();
     source.buffer = noise;
     source.loop = true;
@@ -166,6 +190,7 @@ export function createGameAudio(options: GameAudioOptions = {}): GameAudio {
   }
 
   function stopStream(fadeSeconds: number): void {
+    pendingPour = false; // released / muted before the context was ready
     if (!stream) return;
     const { source, gain } = stream;
     stream = null;
