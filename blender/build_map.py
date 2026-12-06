@@ -853,6 +853,149 @@ def hull_mesh(g, secs, cdeck, chigh, clow):
     g.poly(deck, [tuple(range(len(deck)))], cdeck)
 
 
+# ------------------------------------------------------------------ layout check (collisions)
+# Each place lists the ground footprint of what stands on it, in the place's LOCAL frame
+# (metres, the place's centre at (0, 0), its front = -Y):
+#   dict(name, shape='circle', c=(x, y), r=...) or dict(name, shape='rect', c=(x, y), w=..., d=...)
+#   z=(bottom, top)  height range above the place's ground (two things only collide if both overlap)
+#   cls='ride'       big pieces (attractions, buildings): at least RIDE_GAP of air between two rides
+#   cls='decor'      everything else: may stand close, but never INTO anything else
+#   group='x'        parts of one thing (a carousel and its rope fence) are not checked against each other
+#   off=True         meant to be outside the plateau (beach parasols, a moored ship, a graveyard on the slope)
+# Strings (bunting, bulbs) are segments: they must not pass through a ride.
+RIDE_GAP = 1.5
+LAYOUT_REPORT = {}
+
+
+def _gap(a, b):
+    """2D distance between two footprints (negative = they overlap by that much)."""
+    if a['shape'] == 'circle' and b['shape'] == 'circle':
+        return math.hypot(a['c'][0] - b['c'][0], a['c'][1] - b['c'][1]) - a['r'] - b['r']
+    if a['shape'] == 'rect' and b['shape'] == 'rect':
+        ox = (a['w'] + b['w']) / 2 - abs(a['c'][0] - b['c'][0])
+        oy = (a['d'] + b['d']) / 2 - abs(a['c'][1] - b['c'][1])
+        if ox > 0 and oy > 0:
+            return -min(ox, oy)
+        return math.hypot(max(-ox, 0), max(-oy, 0))
+    c, r = (a, b) if a['shape'] == 'circle' else (b, a)
+    hx, hy = r['w'] / 2, r['d'] / 2
+    dx, dy = c['c'][0] - r['c'][0], c['c'][1] - r['c'][1]
+    qx, qy = max(-hx, min(hx, dx)), max(-hy, min(hy, dy))
+    if abs(dx) <= hx and abs(dy) <= hy:  # centre inside the rectangle
+        return -(c['r'] + min(hx - abs(dx), hy - abs(dy)))
+    return math.hypot(dx - qx, dy - qy) - c['r']
+
+
+def _reach(f):
+    """How far from the place's centre a footprint goes."""
+    if f['shape'] == 'circle':
+        return math.hypot(*f['c']) + f['r']
+    return max(math.hypot(f['c'][0] + sx * f['w'] / 2, f['c'][1] + sy * f['d'] / 2) for sx in (-1, 1) for sy in (-1, 1))
+
+
+def _inside(f, px, py, margin=0.0):
+    if f['shape'] == 'circle':
+        return math.hypot(px - f['c'][0], py - f['c'][1]) < f['r'] + margin
+    return abs(px - f['c'][0]) < f['w'] / 2 + margin and abs(py - f['c'][1]) < f['d'] / 2 + margin
+
+
+def check_layout(L, items, strings=()):
+    """Logs one line per problem and returns them. 0 lines = a clean place."""
+    errs = []
+    for i, a in enumerate(items):
+        za = a.get('z', (0.0, 99.0))
+        for b in items[i + 1:]:
+            if a.get('group') and a.get('group') == b.get('group'):
+                continue
+            zb = b.get('z', (0.0, 99.0))
+            if za[1] <= zb[0] or zb[1] <= za[0]:
+                continue  # one sits above the other
+            gap = _gap(a, b)
+            both_rides = a.get('cls') == 'ride' and b.get('cls') == 'ride'
+            need = RIDE_GAP if both_rides else 0.0
+            if gap < need - 1e-6:
+                what = 'too close' if gap >= 0 else 'overlap'
+                errs.append(f"{a['name']} / {b['name']}: {what} ({gap:+.2f} m, needs {need:.1f})")
+        if not a.get('off') and _reach(a) > L['pad'] + 1e-6:
+            errs.append(f"{a['name']}: leaves the plateau ({_reach(a):.2f} m > pad {L['pad']:.1f})")
+    for (name, p0, p1, allowed) in strings:
+        n = max(2, int(math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / 0.25))
+        hit = set()
+        for k in range(n + 1):
+            t = k / n
+            px, py = p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t
+            for f in items:
+                if f.get('cls') == 'ride' and f.get('group') not in allowed and _inside(f, px, py):
+                    hit.add(f['name'])
+        for h in sorted(hit):
+            errs.append(f"string {name} passes through {h}")
+    LAYOUT_REPORT[L['key']] = errs
+    for e in errs:
+        log(f"LAYOUT ERROR {L['key']}: {e}")
+    log(f"layout {L['key']}: {len(errs)} problem(s)")
+    return errs
+
+
+def other_footprints():
+    """The 5 other places, read off their builders (local frames, front = -Y; the Pirate Ship's
+    frame: x = along the shore, y = out to sea). Check only: nothing here moves anything."""
+    s, plen = LOC['ship'].get('dock', (20.0, 25.0))
+    R = lambda name, c, w, d, z, cls='decor', **k: dict(name=name, shape='rect', c=c, w=w, d=d, z=z, cls=cls, **k)  # noqa: E731
+    O = lambda name, c, r, z, cls='decor', **k: dict(name=name, shape='circle', c=c, r=r, z=z, cls=cls, **k)  # noqa: E731
+    return {
+        'cafe': [
+            R('café base', (0, 0), 8.0, 6.4, (-1.2, 0.3), 'ride', group='cafe'),
+            R('café building', (0, 0.4), 6.0, 4.4, (0.3, 5.6), 'ride', group='cafe'),
+            *[O(f'terrace table {i}', (tx, ty), 0.62, (0, 1.3), group=f't{i}') for i, (tx, ty) in enumerate([(-2, -4.6), (0, -5.6), (2, -4.6)])],
+            *[R(f'terrace chairs {i}', (tx, ty), 2.5, 0.5, (0, 1.3), group=f't{i}') for i, (tx, ty) in enumerate([(-2, -4.6), (0, -5.6), (2, -4.6)])],
+            *[O(f'lamp post {i}', (lx, -3.4), 0.1, (0.25, 3.6)) for i, lx in enumerate((-3.9, 3.9))],
+            R('chalkboard', (-3.0, -5.83), 1.0, 0.6, (0.3, 1.5)),
+            *[R(f'planter {i}', (px, -2.2), 1.1, 0.5, (0.3, 1.3)) for i, px in enumerate((-2.6, 2.6))],
+            R('garden fence', (0, 3.8), 9.0, 0.2, (0, 0.9)),
+        ],
+        'beachbar': [
+            R('bar deck', (0, 0), 6.4, 5.2, (-1.0, 0.65), 'ride', group='hut'),
+            O('straw roof', (0, 0), 4.5, (3.2, 5.8), 'ride', group='hut'),
+            R('bar counter', (0, -1.3), 4.2, 0.7, (0.65, 1.8), group='hut'),
+            *[O(f'stool {i}', (sx, -2.3), 0.3, (0.65, 1.4)) for i, sx in enumerate((-1.5, 0.0, 1.5))],
+            *[O(f'tiki torch {i}', (sx, -2.8), 0.18, (0, 2.6)) for i, sx in enumerate((-3.6, 3.6))],
+            *[O(f'palm {i}', (lx, ly), 0.3, (0, 6), off=True) for i, (lx, ly) in enumerate([(-5.2, 1.5), (5.4, 2.6), (6.5, -3.8), (-6.5, -3.2), (-9, 0.5)])],
+            *[O(f'parasol {i}', (lx, ly), 0.1, (0, 2.6), off=True) for i, (lx, ly) in enumerate([(-4.0, -6.5), (0.5, -7.4), (4.3, -6.8)])],
+            *[R(f'lounger {i}', (lx + 0.9, ly), 0.7, 2.3, (0, 1.0), off=True) for i, (lx, ly) in enumerate([(-4.0, -6.5), (0.5, -7.4), (4.3, -6.8)])],
+            *[O(f'surfboard {i}', c, 0.35, (0, 2.2), group='boards', off=True) for i, c in enumerate([(-7.5, -2.0), (-8.1, -1.4), (-7.0, -1.1)])],
+        ],
+        'chalet': [
+            R('rock plinth', (0, 0), 6.4, 5.4, (-1.5, 0.5), 'ride', group='house'),
+            R('log walls', (0, 0), 5.6, 4.6, (0.5, 3.1), 'ride', group='house'),
+            R('balcony', (0, -3.0), 4.6, 1.2, (2.87, 3.9), group='house'),
+            R('firewood stack', (3.2, -0.76), 1.1, 2.06, (0.06, 1.2)),
+            R('sled', (-3.4, -3.2), 0.8, 1.9, (0.09, 0.4)),
+            O('snowman', (3.5, -4.0), 0.6, (0, 1.6)),
+            R('doormat', (0, -2.95), 1.3, 0.7, (0.5, 0.56)),
+        ],
+        'ship': [
+            R('pier', (0, plen / 2), 2.6, plen, (0, 1.2), off=True),
+            R('pirate ship', (4.6, s), 4.3, 11.4, (-1.0, 12.0), 'ride', off=True),
+        ],
+        'castle': [
+            R('castle base', (0, 1.0), 11.0, 9.5, (-1.9, 0.3), 'ride', group='castle'),
+            R('keep', (0, 1.0), 8.0, 6.6, (0.3, 5.6), 'ride', group='castle'),
+            *[O(f'tower {i}', c, 1.4, (0, 12), 'ride', group='castle') for i, c in enumerate([(-4.3, -2.6), (4.3, -2.6), (-4.3, 4.6), (4.3, 4.6)])],
+            *[R(f'curtain wall {i}', ((a + b) / 2, -6.5), b - a, 0.9, (0, 3.2)) for i, (a, b) in enumerate([(-9, -4), (-1, 2), (6, 9)])],
+            R('graveyard', (-6.4, -10.6), 4.8, 4.8, (0, 1.1), off=True),
+        ],
+    }
+
+
+def report_layouts():
+    """Runs the collision check on the 5 other places and writes layout_report.json next to
+    the export (the Funfair is checked while it is built)."""
+    for key, items in other_footprints().items():
+        check_layout(LOC[key], items)
+    with open(os.path.join(OUT, "layout_report.json"), "w", encoding="utf-8") as f:
+        json.dump(LAYOUT_REPORT, f, ensure_ascii=False, indent=1)
+
+
 # ------------------------------------------------------------------ locations
 def loc_root(L):
     key = f"LOC_{L['id']}_{L['key']}"
@@ -1170,39 +1313,33 @@ def build_chalet():
     return loc_finish(L, g, extra=[smoke] + walkers)
 
 
-def build_funfair():
-    L = LOC['funfair']
-    root, coll, z = loc_root(L)
-    x, y = L['pos']
-    yaw = face_yaw(-x, -y)
-    g = G("fair")
+def _funfair_v1_replay(x, y, z, yaw):
+    """The first Funfair (rides overlapping), rebuilt into throw-away meshes ONLY to consume the
+    random numbers it used to: the island shares one random sequence, so everything built after
+    the Funfair (ship, castle, forests, islets) stays exactly as it was. Nothing reaches the scene."""
+    g = G("fair_v1")
     g.at((x, y, z), yaw)
     M = g.T.copy()
-    # ferris wheel support
     g.box((0, 3, 0.1), (7.5, 3.6, 0.5), P['cream'])
     for sy in (2.0, 4.0):
         for sx in (-3.0, 3.0):
             g.beam((sx, sy, 0.2), (0, sy, 8.0), 0.3, P['white'])
     g.beam((0, 1.7, 8.0), (0, 4.3, 8.0), 0.4, P['gray'])
-    # ticket booth
     g.box((4.8, -1.0, 1.0), (1.6, 1.4, 2.0), P['pink'])
     g.box((4.8, -1.72, 1.3), (1.0, 0.06, 0.7), P['glow'], mat=1)
     g.prism((4.8, -1.0, 2.0), 1.9, 1.7, 0.8, P['white'])
-    # tent
     tc = (-6.0, -3.5, 0)
     g.cyl(tc, 3.0, 3.0, 2.4, P['red'], seg=12, stripes=(P['red'], P['cream'], 12))
     g.cyl((tc[0], tc[1], 2.4), 3.35, 0.0, 2.8, P['red'], seg=12, stripes=(P['red'], P['cream'], 12))
     g.cyl((tc[0], tc[1], 5.1), 0.05, 0.05, 1.3, P['black'], seg=4)
     g.box((tc[0] + 0.35, tc[1], 6.15), (0.7, 0.04, 0.4), P['yellow'])
     g.box((tc[0], tc[1] - 2.95, 0.9), (1.2, 0.2, 1.8), P['wood_dark'])
-    # balloons
     for k in range(6):
         bx, by = 6.2 + random.uniform(-0.6, 0.6), -2.2 + random.uniform(-0.6, 0.6)
         bz = 2.6 + random.uniform(0, 1.0)
         g.beam((5.6, -1.8, 1.2), (bx, by, bz), 0.02, P['white'])
         g.ico((bx, by, bz + 0.3), 0.32, random.choice([P['red'], P['yellow'], P['blue'], P['pink'], P['green']]),
               sub=1, sc=(1, 1, 1.2))
-    # bunting around
     poles = [(-9.5, -7.5), (-3, -9.5), (3.5, -9.0), (9.0, -5.5), (10, 1.5)]
     cols = [P['red'], P['yellow'], P['blue'], P['green'], P['pink'], P['orange']]
     for (px, py) in poles:
@@ -1218,13 +1355,185 @@ def build_funfair():
             p1 = A.lerp(B, t1) - Vector((0, 0, 0.8 * math.sin(math.pi * t1)))
             pm = (p0 + p1) / 2 - Vector((0, 0, 0.55))
             g.poly([p0, p1, pm], [(0, 1, 2)], cols[k % len(cols)])
-    # benches + lanterns
     for (bx, by) in [(-2, -7), (2.5, -7)]:
         g.box((bx, by, 0.5), (1.8, 0.5, 0.1), P['wood'])
         g.box((bx, by + 0.25, 0.85), (1.8, 0.08, 0.5), P['wood'])
     g.ident()
+    cg = G("Carousel_v1")
+    cg.cyl((0, 0, 0), 3.0, 3.0, 0.4, P['cream'], seg=12, stripes=(P['cream'], P['pink'], 12))
+    cg.cyl((0, 0, 0.4), 0.3, 0.3, 3.0, P['yellow'], seg=8)
+    cg.cyl((0, 0, 3.3), 3.3, 3.3, 0.35, P['red'], seg=12, stripes=(P['red'], P['white'], 12))
+    cg.cyl((0, 0, 3.65), 3.3, 0.0, 1.5, P['red'], seg=12, stripes=(P['red'], P['white'], 12))
+    cg.ico((0, 0, 5.25), 0.25, P['yellow'], sub=1)
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        px, py = math.cos(a) * 2.3, math.sin(a) * 2.3
+        hz = 1.3 + 0.3 * (k % 2)
+        cg.cyl((px, py, 0.4), 0.05, 0.05, 2.9, P['yellow'], seg=4)
+        hc = [P['white'], P['blue'], P['pink'], P['yellow']][k % 4]
+        cg.at((px, py, hz), a)
+        cg.box((0, 0, 0), (0.35, 0.9, 0.45), hc)
+        cg.box((0, 0.45, 0.35), (0.28, 0.3, 0.5), hc)
+        cg.box((0, 0.2, 0.5), (0.4, 0.15, 0.06), P['red'])
+        cg.ident()
+        cg.ico((math.cos(a) * 3.1, math.sin(a) * 3.1, 3.45), 0.09, P['glow'], sub=1, mat=1)
+    fw = G("FerrisWheel_v1")
+    Rw = 6.0
+    for yy in (-0.55, 0.55):
+        for k in range(16):
+            a = 2 * math.pi * (k + 0.5) / 16
+            fw.box((Rw * math.cos(a), yy, Rw * math.sin(a)), (0.22, 0.2, 2 * math.pi * Rw / 16 + 0.05), P['white'], ry=-a)
+            fw.ico((Rw * math.cos(a) * 1.02, yy * 1.2, Rw * math.sin(a) * 1.02), 0.08, P['glow'], sub=1, mat=1)
+        for k in range(8):
+            a = 2 * math.pi * k / 8
+            fw.box((Rw / 2 * math.cos(a), yy, Rw / 2 * math.sin(a)), (Rw, 0.12, 0.12), P['white'], ry=-a)
+    fw.cyl((0, -0.8, 0), 0.6, 0.6, 1.6, P['red'], seg=8, rot=Matrix.Rotation(-math.pi / 2, 4, 'X'))
+    gcols = [P['red'], P['yellow'], P['blue'], P['teal'], P['pink'], P['orange'], P['purple'], P['green']]
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        cx, cz = Rw * math.cos(a), Rw * math.sin(a)
+        fw.box((cx, 0, cz), (0.08, 1.2, 0.08), P['gray'])
+        fw.box((cx, 0, cz - 0.75), (1.0, 0.9, 0.8), gcols[k])
+        fw.box((cx, 0, cz - 0.28), (1.15, 1.0, 0.1), P['white'])
+    for gg in (g, cg, fw):
+        gg.bm.free()
+
+
+# The Funfair, laid out like a real little fair (local frame: front = -Y = toward the island
+# centre, where the path arrives and where the map camera stands). Every number is checked by
+# check_layout(): rides keep >= 1.5 m of air between them, nothing goes through anything.
+FAIR_WHEEL = (0.0, 6.0)          # at the back, centred: the centrepiece, its face toward the camera
+FAIR_CAROUSEL = (7.5, -2.0)      # front right
+FAIR_TENT = (-7.5, -2.0)         # front left
+FAIR_BOOTH = (2.5, -9.2)         # at the entrance, by the path
+FAIR_BENCHES = [(-1.3, 0.9), (1.3, 0.9)]
+FAIR_LANTERNS = [(-2.0, -5.2), (2.0, -5.2)]
+FAIR_POLES = [(-3.4, -7.2), (3.4, -7.2), (3.25, -2.0), (3.4, 3.5), (-3.4, 3.5), (-3.25, -2.0)]
+FAIR_DOOR = (0.0, -3.2)          # where the player waits: the middle of the square
+FAIR_GATE = (0.0, -10.8)         # where the walkway meets the path
+
+
+def funfair_footprints():
+    W, C, T, B = FAIR_WHEEL, FAIR_CAROUSEL, FAIR_TENT, FAIR_BOOTH
+    items = [
+        dict(name='ferris wheel', shape='rect', c=W, w=13.2, d=3.6, z=(0, 14.6), cls='ride', group='wheel'),
+        dict(name='carousel', shape='circle', c=C, r=3.3, z=(0, 5.5), cls='ride', group='carousel'),
+        dict(name='carousel rope', shape='circle', c=C, r=4.0, z=(0, 0.9), cls='decor', group='carousel'),
+        dict(name='big top', shape='circle', c=T, r=3.35, z=(0, 6.7), cls='ride', group='tent'),
+        dict(name='big top rope', shape='circle', c=T, r=4.0, z=(0, 0.9), cls='decor', group='tent'),
+        dict(name='ticket booth', shape='rect', c=B, w=1.9, d=1.7, z=(0, 2.8), cls='ride', group='booth'),
+        dict(name='balloons', shape='circle', c=(B[0] + 1.4, B[1] - 0.7), r=0.9, z=(1.2, 4.2), cls='decor', group='booth'),
+    ]
+    items += [dict(name=f'bench {i}', shape='rect', c=b, w=1.8, d=0.6, z=(0, 1.1), cls='decor') for i, b in enumerate(FAIR_BENCHES)]
+    items += [dict(name=f'lantern {i}', shape='circle', c=p, r=0.2, z=(0, 2.9), cls='decor') for i, p in enumerate(FAIR_LANTERNS)]
+    items += [dict(name=f'pole {i}', shape='circle', c=p, r=0.12, z=(0, 4.6), cls='decor') for i, p in enumerate(FAIR_POLES)]
+    P_ = FAIR_POLES
+    strings = [('front', P_[0], P_[1], ()), ('right', P_[1], P_[2], ()), ('right2', P_[2], P_[3], ()),
+               ('back', P_[3], P_[4], ()), ('left2', P_[4], P_[5], ()), ('left', P_[5], P_[0], ()),
+               ('to carousel', P_[2], C, ('carousel',)), ('to big top', P_[5], T, ('tent',)),
+               ('to wheel R', P_[3], (0.0, W[1] - 1.4), ('wheel',)), ('to wheel L', P_[4], (0.0, W[1] - 1.4), ('wheel',))]
+    return items, strings
+
+
+def _fence(g, c, r, gap_angle, posts=7, col=None):
+    """Low rope fence on a circle, with an opening toward gap_angle (the way in)."""
+    col = col or P['red']
+    angs = [gap_angle + math.pi / posts + k * (2 * math.pi - 2 * math.pi / posts) / (posts - 1) for k in range(posts)]
+    pts = [(c[0] + math.cos(a) * r, c[1] + math.sin(a) * r) for a in angs]
+    for (px, py) in pts:
+        g.cyl((px, py, 0.0), 0.07, 0.06, 0.8, col, seg=3)
+    for (ax, ay), (bx, by) in zip(pts, pts[1:]):  # the rope: one flat strip (2 triangles)
+        g.poly([(ax, ay, 0.6), (bx, by, 0.6), (bx, by, 0.67), (ax, ay, 0.67)], [(0, 1, 2, 3)], P['cream'])
+
+
+def _bulbs(g, a, b, n, sag=0.6):
+    """A sagging string of glowing bulbs (one lit triangle each: cheap)."""
+    A, B = Vector(a), Vector(b)
+    for k in range(1, n):
+        t = k / n
+        p = A.lerp(B, t) - Vector((0, 0, sag * math.sin(math.pi * t)))
+        g.poly([p + Vector((-0.11, 0, 0)), p + Vector((0.11, 0, 0)), p + Vector((0, 0, -0.2))], [(0, 1, 2)], P['glow'], mat=1)
+
+
+def build_funfair():
+    L = LOC['funfair']
+    root, coll, z = loc_root(L)
+    x, y = L['pos']
+    yaw = face_yaw(-x, -y)
+    st = random.getstate()
+    _funfair_v1_replay(x, y, z, yaw)
+    after = random.getstate()
+    random.setstate(st)
+
+    items, strings = funfair_footprints()
+    check_layout(L, items, strings)
+
+    g = G("fair")
+    g.at((x, y, z), yaw)
+    M = g.T.copy()
+    W, C, T, B = FAIR_WHEEL, FAIR_CAROUSEL, FAIR_TENT, FAIR_BOOTH
+    # the square: warm planks, and a walkway from the gate
+    for k in range(5):
+        g.box((-2.48 + k * 1.24, -2.5, 0.03), (1.22, 9.8, 0.06), P['deck'] if k % 2 else P['wood_light'])
+    g.box((0, -9.6, 0.03), (2.2, 4.4, 0.06), P['deck'])
+    # ferris wheel support (the rotor is a separate object, below)
+    g.box((W[0], W[1], 0.1), (7.5, 3.6, 0.5), P['cream'])
+    for sy in (W[1] - 1.0, W[1] + 1.0):
+        for sx in (-3.0, 3.0):
+            g.beam((sx, sy, 0.2), (0, sy, 8.0), 0.3, P['white'])
+    g.beam((0, W[1] - 1.3, 8.0), (0, W[1] + 1.3, 8.0), 0.4, P['gray'])
+    # ticket booth at the entrance (its window looks at whoever arrives)
+    g.box((B[0], B[1], 1.0), (1.6, 1.4, 2.0), P['pink'])
+    g.box((B[0], B[1] - 0.72, 1.3), (1.0, 0.06, 0.7), P['glow'], mat=1)
+    g.prism((B[0], B[1], 2.0), 1.9, 1.7, 0.8, P['white'])
+    # big top (its door opens onto the square)
+    g.cyl((T[0], T[1], 0), 3.0, 3.0, 2.4, P['red'], seg=12, stripes=(P['red'], P['cream'], 12))
+    g.cyl((T[0], T[1], 2.4), 3.35, 0.0, 2.8, P['red'], seg=12, stripes=(P['red'], P['cream'], 12))
+    g.cyl((T[0], T[1], 5.1), 0.05, 0.05, 1.3, P['black'], seg=4)
+    g.box((T[0] + 0.35, T[1], 6.15), (0.7, 0.04, 0.4), P['yellow'])
+    g.box((T[0] + 2.95, T[1], 0.9), (0.2, 1.2, 1.8), P['wood_dark'])
+    # rope fences, open toward the square
+    _fence(g, C, 4.0, math.pi)
+    _fence(g, T, 4.0, 0.0)
+    # balloons tied to the booth
+    for k in range(6):
+        bx, by = B[0] + 1.4 + random.uniform(-0.5, 0.5), B[1] - 0.7 + random.uniform(-0.5, 0.5)
+        bz = 2.6 + random.uniform(0, 1.0)
+        g.beam((B[0] + 0.8, B[1] - 0.6, 1.2), (bx, by, bz), 0.02, P['white'])
+        g.ico((bx, by, bz + 0.3), 0.32, random.choice([P['red'], P['yellow'], P['blue'], P['pink'], P['green']]),
+              sub=1, sc=(1, 1, 1.2))
+    # benches facing the camera, lanterns on the square
+    for (bx, by) in FAIR_BENCHES:
+        g.box((bx, by, 0.5), (1.8, 0.5, 0.1), P['wood'])
+        g.box((bx, by + 0.25, 0.85), (1.8, 0.08, 0.5), P['wood'])
+    for (lx, ly) in FAIR_LANTERNS:
+        g.cyl((lx, ly, 0.0), 0.07, 0.06, 2.6, P['black'], seg=5)
+        g.box((lx, ly, 2.75), (0.3, 0.3, 0.32), P['glow'], mat=1)
+    # string poles around the square, bunting at the front, bulbs everywhere else
+    for (px, py) in FAIR_POLES:
+        g.cyl((px, py, -0.3), 0.08, 0.07, 4.9, P['white'], seg=5)
+        g.box((px, py, 4.65), (0.2, 0.2, 0.2), P['yellow'])
+    cols = [P['red'], P['yellow'], P['blue'], P['green'], P['pink'], P['orange']]
+    A = Vector((FAIR_POLES[0][0], FAIR_POLES[0][1], 4.3))
+    Bv = Vector((FAIR_POLES[1][0], FAIR_POLES[1][1], 4.3))
+    for k in range(9):
+        t0, t1 = k / 9, (k + 0.6) / 9
+        p0 = A.lerp(Bv, t0) - Vector((0, 0, 0.8 * math.sin(math.pi * t0)))
+        p1 = A.lerp(Bv, t1) - Vector((0, 0, 0.8 * math.sin(math.pi * t1)))
+        g.poly([p0, p1, (p0 + p1) / 2 - Vector((0, 0, 0.55))], [(0, 1, 2)], cols[k % len(cols)])
+    top = lambda p, h=4.3: (p[0], p[1], h)  # noqa: E731
+    Pl = FAIR_POLES
+    for a, b, n in [(Pl[1], Pl[2], 7), (Pl[2], Pl[3], 7), (Pl[3], Pl[4], 8), (Pl[4], Pl[5], 7), (Pl[5], Pl[0], 7)]:
+        _bulbs(g, top(a), top(b), n)
+    # ... and up to each ride, so at night the whole fair is tied together by light
+    _bulbs(g, top(Pl[2]), (C[0], C[1], 5.3), 6, sag=0.3)
+    _bulbs(g, top(Pl[5]), (T[0], T[1], 6.0), 6, sag=0.3)
+    for p in (Pl[3], Pl[4]):
+        _bulbs(g, top(p), (0.0, W[1] - 1.4, 8.0), 6, sag=0.5)
+    g.ident()
+
     # carousel (separate rotating object)
-    cpos = M @ Vector((6.5, 5.0, 0))
+    cpos = M @ Vector((C[0], C[1], 0))
     cg = G("Carousel")
     cg.cyl((0, 0, 0), 3.0, 3.0, 0.4, P['cream'], seg=12, stripes=(P['cream'], P['pink'], 12))
     cg.cyl((0, 0, 0.4), 0.3, 0.3, 3.0, P['yellow'], seg=8)
@@ -1244,8 +1553,8 @@ def build_funfair():
         cg.ident()
         cg.ico((math.cos(a) * 3.1, math.sin(a) * 3.1, 3.45), 0.09, P['glow'], sub=1, mat=1)
     car = cg.obj("Carousel", loc=(cpos.x, cpos.y, gz(cpos.x, cpos.y) - 0.05), coll=coll)
-    # ferris wheel rotor (axis = local Y)
-    hub = M @ Vector((0, 3, 8.0))
+    # ferris wheel rotor (axis = local Y: its face looks at the camera, front = -Y)
+    hub = M @ Vector((W[0], W[1], 8.0))
     fw = G("FerrisWheel")
     Rw = 6.0
     gcols = [P['red'], P['yellow'], P['blue'], P['teal'], P['pink'], P['orange'], P['purple'], P['green']]
@@ -1265,7 +1574,13 @@ def build_funfair():
         fw.box((cx, 0, cz - 0.75), (1.0, 0.9, 0.8), gcols[k])
         fw.box((cx, 0, cz - 0.28), (1.15, 1.0, 0.1), P['white'])
     wheel = fw.obj("FerrisWheel", loc=tuple(hub), rz=yaw, coll=coll)
-    return loc_finish(L, g, extra=[car, wheel])
+    # the player's spot on the square, and the way in from the path (read by map.ts)
+    walkers = []
+    for name, (lx, ly) in ((f"DOORWAY_{L['id']}_0", FAIR_GATE), (f"DOOR_{L['id']}", FAIR_DOOR)):
+        wp = M @ Vector((lx, ly, 0))
+        walkers.append(empty(name, (wp.x, wp.y, gz(wp.x, wp.y)), coll, size=0.5, kind='PLAIN_AXES'))
+    random.setstate(after)
+    return loc_finish(L, g, extra=[car, wheel] + walkers)
 
 
 def build_ship():
@@ -1280,6 +1595,7 @@ def build_ship():
     while s < 34 and gz(x + ux * s - uy * 4.6, y + uy * s + ux * 4.6) > -2.2:
         s += 1.0
     plen = s + 5
+    L['dock'] = (s, plen)  # for the layout check (nothing else uses it)
     pier(g, x, y, ux, uy, plen, width=2.6, z=1.05)
     # crates + barrels on the dock
     yawp = face_yaw(-ux, -uy)
@@ -1913,6 +2229,7 @@ def step_done():
     with open(os.path.join(OUT, "build_done.json"), "w") as f:
         json.dump(info, f, indent=1)
     log(f"DONE  {tris} triangles")
+    report_layouts()
     CAM['loc'] = Vector((0, 0, 0)); CAM['dist'] = 175
     return None
 

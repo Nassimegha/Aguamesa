@@ -1,0 +1,15 @@
+{
+ "funfair": [],
+ "cafe": [],
+ "beachbar": [],
+ "chalet": [
+  "rock plinth / firewood stack: overlap (-0.55 m, needs 0.0)",
+  "rock plinth / sled: overlap (-0.20 m, needs 0.0)",
+  "log walls / firewood stack: overlap (-0.15 m, needs 0.0)"
+ ],
+ "ship": [],
+ "castle": [
+  "curtain wall 0: leaves the plateau (11.37 m > pad 10.0)",
+  "curtain wall 2: leaves the plateau (11.37 m > pad 10.0)"
+ ]
+}
