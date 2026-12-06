@@ -48,7 +48,10 @@ export function parseDrinkProposal(body: string): string | undefined {
   const trimmed = body.trimStart();
   const prefix = DRINK_PREFIXES.find((p) => trimmed.toLowerCase().startsWith(p));
   if (prefix === undefined) return undefined;
-  const text = trimmed.slice(prefix.length).trim();
+  const rest = trimmed.slice(prefix.length);
+  // Word boundary: '!drinks for everyone' is not a '!drink' proposal ('s for everyone').
+  if (rest.length > 0 && !/^\s/.test(rest)) return undefined;
+  const text = rest.trim();
   if (text.length === 0 || text.length > DRINK_MAX_LENGTH) return undefined;
   if (text.includes('\n')) return undefined;
   return text;

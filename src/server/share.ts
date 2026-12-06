@@ -8,6 +8,14 @@ export function shareKey(dayId: string, username: string): string {
   return `day:${dayId}:share:${username}`;
 }
 
+/** Atomic share guard: incrBy wins for exactly one concurrent share. */
+export function shareClaimKey(dayId: string, username: string): string {
+  return `day:${dayId}:share:${username}:claim`;
+}
+
+/** A claim never wedges its night: after this long a stuck claim can be re-taken. */
+export const SHARE_CLAIM_TTL_SEC = 300;
+
 /** Minimal Reddit surface shareNight needs (faked in tests). */
 export type CommentPoster = {
   submitPlayerComment(input: { postId: string; text: string }): Promise<{ commentUrl: string }>;
@@ -46,13 +54,29 @@ export async function shareNight(
   if (existing !== undefined && existing.length > 0) {
     return { ok: true, commentUrl: existing, replayed: true };
   }
+  // Atomic claim: a double tap must post one comment, not two.
+  const claim = await store.incrBy(shareClaimKey(dayId, username), 1);
+  if (claim !== 1) {
+    // Lost the race: re-read, the winner may already be done.
+    const winner = await store.get(shareKey(dayId, username));
+    if (winner !== undefined && winner.length > 0) {
+      return { ok: true, commentUrl: winner, replayed: true };
+    }
+    return { ok: false, error: 'Share already in progress, retry in a bit' };
+  }
+  await store.expire(shareClaimKey(dayId, username), SHARE_CLAIM_TTL_SEC).catch(() => undefined);
   let commentUrl: string;
   try {
     commentUrl = (await poster.submitPlayerComment({ postId, text: shareText })).commentUrl;
   } catch (error) {
+    // Release the claim: the failure is poster's, a retry may share.
+    await store.set(shareClaimKey(dayId, username), '0');
     return { ok: false, error: `Comment posting failed: ${String(error)}` };
   }
-  if (commentUrl.length === 0) return { ok: false, error: 'Reddit returned an empty comment URL' };
+  if (commentUrl.length === 0) {
+    await store.set(shareClaimKey(dayId, username), '0');
+    return { ok: false, error: 'Reddit returned an empty comment URL' };
+  }
   await store.set(shareKey(dayId, username), commentUrl);
   return { ok: true, commentUrl, replayed: false };
 }

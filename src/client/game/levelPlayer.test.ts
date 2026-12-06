@@ -10,7 +10,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import type { Level, PlayerState } from '../../shared/types';
 import { holdMsForLevel, pour } from '../../shared/pour.ts';
 import { parseLevel, playLevel, starsFor } from './levelPlayer.ts';
-import type { PlayGlass } from './round.ts';
+import { RoundAbortedError, type PlayGlass } from './round.ts';
 
 const LEVELS_DIR = new URL('../../../levels/', import.meta.url);
 const levelFiles = readdirSync(LEVELS_DIR).filter((f) => f.endsWith('.json'));
@@ -143,4 +143,33 @@ test('the stars show right away, even if the server fails', async () => {
   assert.deepEqual(shown, [3]);
   assert.equal(result.stars, 3);
   assert.equal(errors.length, 1);
+});
+
+test('aborting a level never calls completeLevel and shows no stars', async () => {
+  let completed = 0;
+  const shown: number[] = [];
+  let stop = false;
+  await assert.rejects(
+    playLevel({
+      level: sampleLevel,
+      playGlass: playerWithOffset(0),
+      wait: noWait,
+      aborted: () => stop,
+      api: {
+        completeLevel: async () => {
+          completed++;
+          return { stars: 3, player: {} as PlayerState };
+        },
+      },
+      events: {
+        onPourEnd: () => {
+          stop = true;
+        },
+        onLevelEnd: (r) => shown.push(r.stars),
+      },
+    }),
+    RoundAbortedError,
+  );
+  assert.equal(completed, 0);
+  assert.deepEqual(shown, []);
 });

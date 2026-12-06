@@ -80,8 +80,12 @@ export function createGlassStage(options: GlassStageOptions): GlassStage {
     crowd: CrowdLine | null;
     stopTick: () => void;
   } | null = null;
+  // Bumped by every clear(): a glass that finishes loading after the player left
+  // (exit button) is thrown away instead of appearing on the next screen.
+  let generation = 0;
 
   function clear(): void {
+    generation++;
     if (!current) return;
     current.stopTick();
     current.crowd?.dispose();
@@ -92,7 +96,14 @@ export function createGlassStage(options: GlassStageOptions): GlassStage {
 
   async function playGlass(spec: GlassSpec, index: number, hooks: GlassHooks) {
     clear();
+    const seen = generation;
     const glass = await loadGlass((url) => game.loadGLB(url), spec.model, options.baseUrl);
+    if (seen !== generation) {
+      // The stage was cleared while this glass loaded (the player left mid-game):
+      // drop it and never resolve, so the round loop stays parked and submits nothing.
+      glass.dispose();
+      return new Promise<never>(() => {});
+    }
     options.placeGlass?.(glass.root);
     game.scene.add(glass.root);
 
