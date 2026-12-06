@@ -12,6 +12,13 @@
 //   lb:all                         sorted set username -> best total (Task 4)
 //   lb:streak                      sorted set username -> best streak (Task 3)
 //   day:{dayId}:night:{user}       NightSummary as JSON (Task 3)
+//   day:{dayId}:post               nightly post id (publish-once; see :claim)
+//   day:{dayId}:post:claim         atomic publish guard (incrBy; the winner posts)
+//   day:{dayId}:share:{user}       share comment URL (once per night; see :claim)
+//   day:{dayId}:share:{user}:claim atomic share guard (incrBy; the winner posts)
+//   drink:picked:{postId}          mod-validated drink text for that post's night
+//   drink:day:{dayId}              live drink overlay for a published day
+//   rl:{user}:{route}:{window}     rate-limit counter for the window
 
 // ---------- key builders ----------
 

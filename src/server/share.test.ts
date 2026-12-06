@@ -67,4 +67,34 @@ describe('share', () => {
     assert.equal(retry.ok, true);
     if (retry.ok) assert.equal(retry.replayed, false);
   });
+
+  test('a concurrent double share posts a single comment', async () => {
+    const store = new MemoryStore();
+    await store.set(nightKey('2026-11-24', 'marwa'), JSON.stringify(SUMMARY));
+    const inner = fakePoster();
+    const slow: CommentPoster & { calls: () => number } = {
+      calls: inner.calls,
+      submitPlayerComment: async (input) => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return inner.submitPlayerComment(input);
+      },
+    };
+    const [first, second] = await Promise.all([
+      shareNight(store, slow, '2026-11-24', 'marwa', 't3_post'),
+      shareNight(store, slow, '2026-11-24', 'marwa', 't3_post'),
+    ]);
+    assert.equal(inner.calls(), 1);
+    const ok = [first, second].find((o) => o.ok);
+    const err = [first, second].find((o) => !o.ok);
+    assert.ok(ok && ok.ok);
+    assert.ok(err && !err.ok);
+    if (!ok || !ok.ok || !err || err.ok) return;
+    assert.match(err.error, /in progress/);
+    const third = await shareNight(store, slow, '2026-11-24', 'marwa', 't3_post');
+    assert.equal(third.ok, true);
+    if (!third.ok) return;
+    assert.equal(third.replayed, true);
+    assert.equal(third.commentUrl, ok.commentUrl);
+    assert.equal(inner.calls(), 1);
+  });
 });

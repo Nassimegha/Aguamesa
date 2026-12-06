@@ -21,7 +21,7 @@ import { checkRateLimit, type RateLimit } from '../rateLimit';
 import { shareNight } from '../share';
 import { createCommentPoster, createFlairSetter } from '../social';
 import { getLevel, scoreLevel, starsForTotal } from '../levels';
-import { getPlayedToday, loadOrCreatePlayer, savePlayer } from '../player';
+import { addDecorItem, getPlayedToday, loadOrCreatePlayer, savePlayer } from '../player';
 import type { Store } from '../redis';
 import { pourGlass } from '../score';
 
@@ -228,14 +228,15 @@ api.post('/decor/buy', async (c) => {
     return c.json({ error: 'Login required' }, 401);
   }
   const body = await readBody(c);
-  if (!isRecord(body) || typeof body['item'] !== 'string') {
+  if (!isRecord(body)) {
     return c.json({ error: 'Expected { item }' }, 400);
   }
   const player = await loadOrCreatePlayer(store, username);
-  if (!player.decor.includes(body['item'])) {
-    const updated = { ...player, decor: [...player.decor, body['item']] };
-    await savePlayer(store, updated);
-    return c.json(updated);
+  const outcome = addDecorItem(player, body['item']);
+  if (!outcome.ok) {
+    return c.json({ error: outcome.error }, 400);
   }
-  return c.json(player);
+  if (!outcome.added) return c.json(outcome.player);
+  await savePlayer(store, outcome.player);
+  return c.json(outcome.player);
 });

@@ -74,6 +74,30 @@ export async function savePlayer(store: Store, player: PlayerState): Promise<voi
   await store.set(playerKey(player.username), JSON.stringify(player));
 }
 
+/** Longest decor id the shop accepts (real ids are ~20 chars; longer is junk). */
+export const DECOR_ITEM_MAX_LENGTH = 64;
+/** Hard cap so a broken client cannot grow the decor list without bound. */
+export const DECOR_MAX_ITEMS = 100;
+
+export type AddDecorOutcome =
+  | { ok: true; player: PlayerState; added: boolean }
+  | { ok: false; error: string };
+
+/** Validates and appends a shop decor id (POST /decor/buy). Duplicates are a no-op. */
+export function addDecorItem(player: PlayerState, item: unknown): AddDecorOutcome {
+  if (typeof item !== 'string' || item.trim().length === 0) {
+    return { ok: false, error: 'Expected { item }' };
+  }
+  if (item.length > DECOR_ITEM_MAX_LENGTH) {
+    return { ok: false, error: `Decor id too long (max ${DECOR_ITEM_MAX_LENGTH})` };
+  }
+  if (player.decor.includes(item)) return { ok: true, player, added: false };
+  if (player.decor.length >= DECOR_MAX_ITEMS) {
+    return { ok: false, error: 'Too many decor items' };
+  }
+  return { ok: true, player: { ...player, decor: [...player.decor, item] }, added: true };
+}
+
 /**
  * One flag per glass of the day: true when a pour is already recorded.
  * Sized by the day's glass count (5, or 7 on saturday_rush).

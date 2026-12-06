@@ -40,6 +40,14 @@ describe('drink', () => {
     assert.equal(parseDrinkProposal('!drink'), undefined);
   });
 
+  test('the prefix needs a word boundary (!drinks is not !drink)', () => {
+    assert.equal(parseDrinkProposal('!drinks for everyone'), undefined);
+    assert.equal(parseDrinkProposal('!drinkx'), undefined);
+    assert.equal(parseDrinkProposal('!boissons du jour'), undefined);
+    assert.equal(parseDrinkProposal('!drink:Mocha'), undefined);
+    assert.equal(parseDrinkProposal('!drink\tMocha'), 'Mocha');
+  });
+
   test('top score wins, ties break toward the earliest', () => {
     const comments = [
       { id: 'c1', body: '!boisson Thé', score: 5 },

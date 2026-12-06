@@ -20,6 +20,17 @@ function fakePoster(fail = false): NightPoster & { calls: () => number } {
   };
 }
 
+function slowPoster(ms: number): NightPoster & { calls: () => number } {
+  const inner = fakePoster();
+  return {
+    calls: inner.calls,
+    submitNightPost: async (input) => {
+      await new Promise((resolve) => setTimeout(resolve, ms));
+      return inner.submitNightPost(input);
+    },
+  };
+}
+
 describe('daily', () => {
   test('post title matches the brief wording', () => {
     assert.equal(nightPostTitle(24), 'Night #24 · one pour each, stop on the line');
@@ -145,5 +156,64 @@ describe('daily', () => {
     const noSub = await publishNight(store, fakePoster(), '', '2026-11-27');
     assert.equal(noSub.ok, false);
     assert.equal(await store.get('day:2026-11-27:post'), undefined);
+  });
+
+  test('concurrent publishNight posts once: the loser retries into the replay', async () => {
+    const store = new MemoryStore();
+    const poster = slowPoster(20);
+    const [first, second] = await Promise.all([
+      publishNight(store, poster, 'aguamesa_dev', '2026-11-28'),
+      publishNight(store, poster, 'aguamesa_dev', '2026-11-28'),
+    ]);
+    assert.equal(poster.calls(), 1);
+    const ok = [first, second].find((o) => o.ok);
+    const err = [first, second].find((o) => !o.ok);
+    assert.ok(ok && ok.ok);
+    assert.ok(err && !err.ok);
+    if (!ok || !ok.ok || !err || err.ok) return;
+    assert.match(err.error, /in progress/);
+    // Once the winner is done, every later call replays the same post.
+    const third = await publishNight(store, poster, 'aguamesa_dev', '2026-11-28');
+    assert.equal(third.ok, true);
+    if (!third.ok) return;
+    assert.equal(third.replayed, true);
+    assert.equal(third.postId, ok.postId);
+    assert.equal(poster.calls(), 1);
+  });
+
+  test('a failed publish releases its claim, so a retry can post', async () => {
+    const store = new MemoryStore();
+    const failing = await publishNight(store, fakePoster(true), 'aguamesa_dev', '2026-11-29');
+    assert.equal(failing.ok, false);
+    const retry = await publishNight(store, fakePoster(), 'aguamesa_dev', '2026-11-29');
+    assert.equal(retry.ok, true);
+    if (!retry.ok) return;
+    assert.equal(retry.replayed, false);
+  });
+
+  test('publishNight rejects a dayId that is not a real date', async () => {
+    const store = new MemoryStore();
+    const poster = fakePoster();
+    for (const dayId of ['not-a-day', '2026-13-45', '2026-02-30', '']) {
+      const outcome = await publishNight(store, poster, 'aguamesa_dev', dayId);
+      assert.equal(outcome.ok, false, dayId);
+    }
+    assert.equal(poster.calls(), 0);
+  });
+
+  test('a replayed publish still reports the day drink', async () => {
+    const store = new MemoryStore();
+    const poster = fakePoster();
+    await publishNight(store, poster, 'aguamesa_dev', '2026-12-15');
+    await store.set('drink:picked:t3_post_for_2026-12-15', 'Thé à la menthe');
+    const first = await publishNight(store, poster, 'aguamesa_dev', '2026-12-16');
+    assert.equal(first.ok, true);
+    if (!first.ok) return;
+    assert.equal(first.drinkOfTheDay, 'Thé à la menthe');
+    const replay = await publishNight(store, poster, 'aguamesa_dev', '2026-12-16');
+    assert.equal(replay.ok, true);
+    if (!replay.ok) return;
+    assert.equal(replay.replayed, true);
+    assert.equal(replay.drinkOfTheDay, 'Thé à la menthe');
   });
 });
