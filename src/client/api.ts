@@ -64,7 +64,19 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
     headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
   });
   if (!res.ok) {
-    throw new Error(`API ${path} failed: ${res.status} ${res.statusText}`);
+    // The server answers failures as { error: string }: surface its words, not
+    // just the status — a bare "400 Bad Request" once hid a broken share for
+    // a whole night (the server error names the exact fix).
+    let detail: string | undefined;
+    try {
+      const body: unknown = await res.json();
+      if (typeof body === 'object' && body !== null && 'error' in body && typeof body.error === 'string') {
+        detail = body.error;
+      }
+    } catch {
+      // Non-JSON error body: fall through to the status line.
+    }
+    throw new Error(detail ?? `API ${path} failed: ${res.status} ${res.statusText}`);
   }
   return (await res.json()) as T;
 }

@@ -4,7 +4,8 @@
   "permissions": {
     "redis": true,
     "reddit": {
-      "scope": "user"
+      "scope": "user",
+      "asUser": ["SUBMIT_COMMENT"]
     }
   },
   "post": {

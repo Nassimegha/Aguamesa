@@ -11,8 +11,12 @@ import type { NightSummary } from '../../shared/types';
 import { STREAK_REWARD_NAMES } from '../world/streakRewards';
 
 export interface NightResultActions {
-  /** Posts the share comment; resolves with its URL (the button shows the state). */
-  onShare(): Promise<{ commentUrl: string }>;
+  /**
+   * Posts the share comment; resolves with its URL (the button shows the state).
+   * Gets the click event: posting as the player needs Reddit's run-as-user
+   * consent, which only a trusted event can trigger (canRunAsUser).
+   */
+  onShare(event: MouseEvent): Promise<{ commentUrl: string }>;
   /** Opens the posted comment (Reddit navigateTo). */
   onOpenComment?(url: string): void;
   onClose(): void;
@@ -71,6 +75,7 @@ export function showNightResult(summary: NightSummary, actions: NightResultActio
       }
       <div class="night-result__sharetext">${escapeHtml(summary.shareText)}</div>
       <button class="btn btn--primary night-result__share" data-share>💬 Share in the comments</button>
+      <div class="night-result__share-error" data-share-error hidden></div>
       ${
         actions.onPlayMore
           ? `<button class="btn night-result__more" data-more>${ICONS.island} Keep playing · Free Play</button>
@@ -94,9 +99,10 @@ export function showNightResult(summary: NightSummary, actions: NightResultActio
   }
 
   const shareBtn = screen.el.querySelector<HTMLButtonElement>('[data-share]')!;
+  const shareError = screen.el.querySelector<HTMLDivElement>('[data-share-error]')!;
   let commentUrl: string | null = null;
   let busy = false;
-  shareBtn.addEventListener('click', () => {
+  shareBtn.addEventListener('click', (event) => {
     if (busy) return;
     if (commentUrl) {
       actions.onOpenComment?.(commentUrl);
@@ -105,8 +111,10 @@ export function showNightResult(summary: NightSummary, actions: NightResultActio
     busy = true;
     shareBtn.disabled = true;
     shareBtn.textContent = 'Posting…';
+    shareError.hidden = true;
+    shareError.textContent = '';
     actions
-      .onShare()
+      .onShare(event)
       .then((res) => {
         commentUrl = res.commentUrl;
         shareBtn.classList.add('night-result__share--done');
@@ -114,6 +122,10 @@ export function showNightResult(summary: NightSummary, actions: NightResultActio
       })
       .catch((err: unknown) => {
         console.error('[aguamesa] share:', err);
+        // Show the real reason (the server's own error), not just "try again":
+        // a hidden detail once made a config failure look like a flaky button.
+        shareError.textContent = err instanceof Error ? err.message : String(err);
+        shareError.hidden = false;
         shareBtn.textContent = "Couldn't post · Tap to retry";
       })
       .finally(() => {

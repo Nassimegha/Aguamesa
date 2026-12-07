@@ -152,22 +152,31 @@ api.post('/night/finish', async (c) => {
 api.post('/share', async (c) => {
   const username = loggedInUser();
   if (username === undefined) {
+    console.error('[aguamesa] share failed: login required');
     return c.json({ error: 'Login required' }, 401);
   }
   const body = await readBody(c);
   if (!isRecord(body) || typeof body['dayId'] !== 'string') {
+    console.error(`[aguamesa] share failed for ${username}: malformed body`);
     return c.json({ error: 'Expected { dayId }' }, 400);
   }
   const day = resolvePostDay(context.postData);
   if (body['dayId'] !== day.dayId) {
+    console.error(
+      `[aguamesa] share failed for ${username}: stale day (client ${body['dayId']}, post plays ${day.dayId})`
+    );
     return c.json({ error: `Stale day: post plays ${day.dayId}` }, 400);
   }
   const postId = context.postId;
   if (postId === undefined) {
+    console.error(`[aguamesa] share failed for ${username} on ${day.dayId}: no post id in context`);
     return c.json({ error: 'Share from inside the nightly post' }, 400);
   }
   const outcome = await shareNight(store, commentPoster, day.dayId, username, postId);
   if (!outcome.ok) {
+    // Log every failure: `devvit logs` was silent for a whole broken night
+    // because this route only ever answered JSON.
+    console.error(`[aguamesa] share failed for ${username} on ${day.dayId}: ${outcome.error}`);
     return c.json({ error: outcome.error }, 400);
   }
   return c.json({ commentUrl: outcome.commentUrl });

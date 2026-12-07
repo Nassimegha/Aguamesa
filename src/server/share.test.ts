@@ -58,6 +58,36 @@ describe('share', () => {
     assert.equal(poster.calls(), 1);
   });
 
+  test('regression: a UserActions refusal (missing asUser scope) surfaces verbatim and frees the retry', async () => {
+    // Night #37 (real Reddit): submitComment runAs USER threw this because
+    // devvit.json declared no asUser scopes. The words must reach the caller —
+    // the client shows them on the result screen — and the claim must be
+    // released so a retry after the fix posts exactly once.
+    const store = new MemoryStore();
+    await store.set(nightKey('2026-11-24', 'nassime'), JSON.stringify(SUMMARY));
+    const refused: CommentPoster = {
+      submitPlayerComment: async () => {
+        throw new Error(
+          'UserActions plugin is not enabled. To use \'runAs: "USER"\', set \'permissions.reddit.asUser: [ "PERMISSION_SCOPE_NAME" ]\' in your devvit.json file.'
+        );
+      },
+    };
+    const outcome = await shareNight(store, refused, '2026-11-24', 'nassime', 't3_post');
+    assert.equal(outcome.ok, false);
+    if (outcome.ok) return;
+    assert.match(outcome.error, /UserActions plugin is not enabled/);
+    assert.match(outcome.error, /SUBMIT_COMMENT|PERMISSION_SCOPE_NAME/);
+    const poster = fakePoster();
+    const retry = await shareNight(store, poster, '2026-11-24', 'nassime', 't3_post');
+    assert.equal(retry.ok, true);
+    if (!retry.ok) return;
+    assert.equal(retry.replayed, false);
+    const again = await shareNight(store, poster, '2026-11-24', 'nassime', 't3_post');
+    assert.equal(again.ok, true);
+    if (again.ok) assert.equal(again.replayed, true);
+    assert.equal(poster.calls(), 1);
+  });
+
   test('poster failures surface as errors and store nothing', async () => {
     const store = new MemoryStore();
     await store.set(nightKey('2026-11-24', 'nassime'), JSON.stringify(SUMMARY));

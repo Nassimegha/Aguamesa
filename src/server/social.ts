@@ -2,8 +2,10 @@
 // Real Reddit adapters for sharing and flair (unit tests fake these
 // interfaces instead of importing this module):
 //   - comments are posted runAs USER: the score comment appears under the
-//     player's own name. Requires "reddit": { "scope": "user" } in
-//     devvit.json (Devvit prompts/permits user actions on that scope).
+//     player's own name. Requires "reddit": { "scope": "user",
+//     "asUser": ["SUBMIT_COMMENT"] } in devvit.json — without the asUser
+//     scope the runtime throws "UserActions plugin is not enabled" — plus
+//     the player's consent (client canRunAsUser, see game.ts onShare).
 //   - flairs are set from the app account (moderator power on install).
 import { reddit } from '@devvit/web/server';
 import { isT3 } from '@devvit/web/shared';

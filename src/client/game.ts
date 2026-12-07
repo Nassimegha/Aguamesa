@@ -560,7 +560,28 @@ async function playTonight(night: DailyService): Promise<void> {
           activeScreen = showNightResult(
             summary,
             {
-              onShare: () => gameApi.share(summary.dayId),
+              onShare: async (event) => {
+                // Posting as the player needs Reddit's run-as-user consent for
+                // SUBMIT_COMMENT (declared as asUser in devvit.json): ask from
+                // this trusted tap, or the server's submitComment(runAs USER)
+                // is refused. Local dev has no Devvit shell (and uses mockApi
+                // anyway), so skip the check there.
+                if (!isLocal) {
+                  let allowed = true;
+                  try {
+                    const { canRunAsUser } = await import('@devvit/web/client');
+                    allowed = await canRunAsUser(event);
+                  } catch (err: unknown) {
+                    // Consent check unavailable (old client): try the share
+                    // anyway; the server's answer will say what is missing.
+                    console.error('[aguamesa] canRunAsUser:', err);
+                  }
+                  if (!allowed) {
+                    throw new Error('Reddit needs your OK to post as you — tap Share and allow it');
+                  }
+                }
+                return gameApi.share(summary.dayId);
+              },
               onOpenComment: (url) => openUrl(url),
               onClose: () => goHome(),
               // jamais bloqué jusqu'au lendemain : on continue en Free Play

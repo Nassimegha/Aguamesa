@@ -386,6 +386,16 @@
   opacity: 0.75;
 }
 
+/* Why Share failed, in the server's own words (never a bare "try again"). */
+.night-result__share-error {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #ffb3ab;
+  text-align: center;
+  word-break: break-word;
+}
+
 .night-result__more {
   width: 100%;
   margin-top: 10px;
