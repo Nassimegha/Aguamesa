@@ -32,7 +32,7 @@ export const scorePresses: PourFn = (spec, holds) => {
 };
 
 /** Holds longer than this are rejected (broken client or abuse). */
-export const MAX_HOLD_MS = 60_000;
+export const MAX_HOLD_MS = 30_000;
 /** layers3 is the most presses a glass can take. */
 export const MAX_PRESSES = 3;
 

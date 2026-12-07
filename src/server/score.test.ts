@@ -161,4 +161,23 @@ describe('pourGlass', () => {
     }
     assert.equal(calls(), 0);
   });
+
+  test('hold cap harmonized with shared pour: 30_000 accepted, 30_001 rejected', async () => {
+    const day = makeDay();
+    const { fn } = stubPour(0.7, 100);
+    const atCap = await pourGlass(
+      new MemoryStore(),
+      day,
+      { username: 'u', dayId: day.dayId, glassIndex: 0, holdMs: 30_000 },
+      fn
+    );
+    assert.equal(atCap.ok, true);
+    const overCap = await pourGlass(
+      new MemoryStore(),
+      day,
+      { username: 'u', dayId: day.dayId, glassIndex: 0, holdMs: 30_001 },
+      fn
+    );
+    assert.equal(overCap.ok, false);
+  });
 });
