@@ -4,6 +4,7 @@
 // to play. Designed for the team while building AND for the judges: all of the game's content
 // is visible in a few taps.
 import { ICONS } from './icons';
+import { VISIT_DRAG_HINT_MS } from './timings';
 
 export interface VisitCustomer {
   id: string;
@@ -157,7 +158,7 @@ export function showVisitPanel(info: VisitInfo, actions: VisitActions): VisitPan
   const drag = el.querySelector<HTMLElement>('.visit__drag')!;
   const hideDrag = (): void => drag.classList.add('visit__drag--off');
   window.addEventListener('pointerdown', hideDrag, { once: true });
-  const t = window.setTimeout(hideDrag, 4500);
+  const t = window.setTimeout(hideDrag, VISIT_DRAG_HINT_MS);
 
   return {
     dispose() {

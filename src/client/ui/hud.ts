@@ -4,13 +4,20 @@
 // the crowd line when the server answers (PourResult.crowdLine, beatPercent).
 // A glass's tips follow the score with the same rule as the server; the night's
 // official total stays NightSummary.tips. Levels mode has no tips.
+import { SCORE_CARD_MS } from './timings';
 
 export interface Hud {
   /** presses > 1 for layered drinks (layers2 / layers3): one press per line. */
   setGlass(index: number, count: number, presses?: number): void;
   showPour(score: number, overflow: boolean): void;
-  /** `seeded`: fewer than 5 players poured this glass yet (no real crowd to compare with). */
-  showServer(info: { beatPercent: number; crowdLine: number; level: number; seeded?: boolean }): void;
+  /**
+   * The server's answer for glass `glass` (0-based). `seeded`: fewer than 5 players poured this
+   * glass yet (no real crowd to compare with). Ignored if that glass's score card is already
+   * closed, or another glass's card is showing: a late answer never brings a card back.
+   */
+  showServer(glass: number, info: { beatPercent: number; crowdLine: number; level: number; seeded?: boolean }): void;
+  /** Closes the score card now (the player pressed to pour). */
+  hidePop(): void;
   dispose(): void;
 }
 
@@ -72,6 +79,9 @@ export function createHud(
   const hint = el.querySelector<HTMLElement>('[data-hint]')!;
   let hideTimer = 0;
   let sum = 0;
+  /** The glass being played (setGlass), and the glass whose card is open (-1: none). */
+  let glassIndex = 0;
+  let popGlass = -1;
 
   // Sound on/off (remembered by game/audio.ts). A separate element: tapping it never pours.
   const muteBtn = el.querySelector<HTMLButtonElement>('[data-mute]');
@@ -95,6 +105,7 @@ export function createHud(
   exitBtn?.addEventListener('click', () => exit?.onExit());
 
   function setGlass(index: number, count: number, presses = 1): void {
+    glassIndex = index;
     glassEl.textContent = `Glass ${index + 1}/${count}`;
     if (presses > 1) {
       hint.textContent = `Layered drink · ${presses} pours, one per line`;
@@ -122,12 +133,24 @@ export function createHud(
     pop.innerHTML = `<b class="hud-pop__score">${score}</b><span class="hud-pop__verdict">${v.text}</span>
       <span class="hud-pop__tip">${tipText}total ${sum}</span>
       <span class="hud-pop__crowd" data-crowd></span>`;
-    requestAnimationFrame(() => pop.classList.add('hud-pop--in'));
+    popGlass = glassIndex;
+    const shown = popGlass;
+    requestAnimationFrame(() => {
+      // pressed again before this frame: the card stays closed
+      if (popGlass === shown) pop.classList.add('hud-pop--in');
+    });
     clearTimeout(hideTimer);
-    hideTimer = window.setTimeout(() => pop.classList.remove('hud-pop--in'), 3400);
+    hideTimer = window.setTimeout(hidePop, SCORE_CARD_MS);
   }
 
-  function showServer(info: { beatPercent: number; crowdLine: number; level: number; seeded?: boolean }): void {
+  function hidePop(): void {
+    clearTimeout(hideTimer);
+    popGlass = -1;
+    pop.classList.remove('hud-pop--in');
+  }
+
+  function showServer(glass: number, info: { beatPercent: number; crowdLine: number; level: number; seeded?: boolean }): void {
+    if (glass !== popGlass) return; // card closed, or it is another glass's card
     const crowd = pop.querySelector<HTMLElement>('[data-crowd]');
     if (!crowd) return;
     if (info.seeded) {
@@ -145,5 +168,5 @@ export function createHud(
     el.remove();
   }
 
-  return { setGlass, showPour, showServer, dispose };
+  return { setGlass, showPour, showServer, hidePop, dispose };
 }

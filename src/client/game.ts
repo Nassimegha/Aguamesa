@@ -34,6 +34,7 @@ import { showLevelSelect, showLevelResult, type LevelCard } from './ui/levels';
 import { showVisitPanel } from './ui/visit';
 import { hasSeenTour, showTour } from './ui/tour';
 import { showToast } from './ui/toast';
+import { SPEECH_MS, SPEECH_REACTION_MS } from './ui/timings';
 import { STREAK_REWARD_IDS } from './world/streakRewards';
 import { createHud, tipFor, type ExitControl, type Hud } from './ui/hud';
 import type { Screen } from './ui/screen';
@@ -316,7 +317,7 @@ function preload(urls: Iterable<string>): void {
 interface Counter {
   show(info: CustomerInfo): void;
   react(outcome: PourOutcome): void;
-  say(name: string, text: string, seconds?: number): void;
+  say(name: string, text: string, ms?: number): void;
   idle(): void;
   dispose(): void;
 }
@@ -373,9 +374,9 @@ function createCounter(loc: LoadedLocation): Counter {
     react(outcome) {
       active?.reactTo(outcome);
     },
-    say(name, text, seconds = 3.4) {
+    say(name, text, ms = SPEECH_MS) {
       bubble.innerHTML = `<b>${esc(name)}</b>${esc(text)}`;
-      bubbleUntil = clock + seconds;
+      bubbleUntil = clock + ms / 1000;
     },
     idle() {
       active?.idle();
@@ -451,6 +452,15 @@ async function openCafe(
   let current: CustomerInfo | null = null;
   let tutorial: Tutorial | null = null;
   let tutorialShown = false;
+  // Pressing to pour (finger, mouse or Space, like game/input.ts) closes the score card at once.
+  const hidePopOnPointer = (e: PointerEvent): void => {
+    if (e.isPrimary) hud.hidePop();
+  };
+  const hidePopOnKey = (e: KeyboardEvent): void => {
+    if (e.code === 'Space') hud.hidePop();
+  };
+  canvas.addEventListener('pointerdown', hidePopOnPointer);
+  window.addEventListener('keydown', hidePopOnKey);
 
   return {
     loc,
@@ -482,9 +492,11 @@ async function openCafe(
     onPourEnd(index, outcome) {
       counter.react(outcome);
       hud.showPour(outcome.score, outcome.overflow);
-      if (current) counter.say(current.name, reactionFor(outcome, current.id, index), 2.4);
+      if (current) counter.say(current.name, reactionFor(outcome, current.id, index), SPEECH_REACTION_MS);
     },
     close() {
+      canvas.removeEventListener('pointerdown', hidePopOnPointer);
+      window.removeEventListener('keydown', hidePopOnKey);
       tutorial?.dismiss();
       counter.dispose();
       hud.dispose();
@@ -548,7 +560,7 @@ async function playTonight(night: DailyService): Promise<void> {
           const line = night.glasses[index]?.line;
           const seeded = result.beatPercent === 50 && line !== undefined && Math.abs(result.crowdLine - line) < 1e-6;
           if (!seeded) s.stage.showCrowd(index, result);
-          s.hud.showServer({ ...result, seeded });
+          s.hud.showServer(index, { ...result, seeded });
         },
         onGlassSkipped: (index) => console.log(`[aguamesa] glass ${index + 1} already played today`),
         onError: (err) => console.error('[aguamesa] night:', err),
@@ -915,7 +927,7 @@ async function visitLocation(id: LocationId): Promise<void> {
       onCustomer: (i) => {
         const c = cast[i]!;
         counter.show(c);
-        counter.say(c.name, c.line, 3);
+        counter.say(c.name, c.line);
         // the next one is already downloaded when › is pressed
         preload([`/assets/models/char_${cast[(i + 1) % cast.length]!.id}.glb`]);
       },

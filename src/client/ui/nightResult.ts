@@ -6,6 +6,7 @@
 //   "Play Again", without touching the server, the streak or the leaderboard.
 import { mountScreen, header, bindBack, type Screen } from './screen';
 import { createStreakWidget } from './streak';
+import { MESSAGE_FADE_MS, STREAK_TOAST_DELAY_MS, STREAK_TOAST_MS } from './timings';
 import { ICONS } from './icons';
 import type { NightSummary } from '../../shared/types';
 import { STREAK_REWARD_NAMES } from '../world/streakRewards';
@@ -91,11 +92,13 @@ export function showNightResult(summary: NightSummary, actions: NightResultActio
   const streakWidget = createStreakWidget(summary.streak, 0);
   screen.el.querySelector('.night-result__streak')!.appendChild(streakWidget.el);
 
+  // The two streak toasts share one spot: the second waits until the first has left.
   if (summary.streakMilestone) {
-    setTimeout(() => streakWidget.playMilestone(summary.streakMilestone!), 400);
+    setTimeout(() => streakWidget.playMilestone(summary.streakMilestone!), STREAK_TOAST_DELAY_MS);
   }
   if (summary.freezeUsed) {
-    setTimeout(() => streakWidget.playFreezeUsed(), 1200);
+    const after = summary.streakMilestone ? STREAK_TOAST_MS + MESSAGE_FADE_MS : 0;
+    setTimeout(() => streakWidget.playFreezeUsed(), STREAK_TOAST_DELAY_MS + after);
   }
 
   const shareBtn = screen.el.querySelector<HTMLButtonElement>('[data-share]')!;

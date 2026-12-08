@@ -4,6 +4,7 @@
 // when freezeUsed is true (contract 00 §1, §6.1 NightSummary).
 
 import { STREAK_REWARD_NAMES } from '../world/streakRewards';
+import { MESSAGE_FADE_MS, STREAK_TOAST_MS } from './timings';
 
 export interface StreakWidget {
   readonly el: HTMLDivElement;
@@ -37,34 +38,36 @@ export function createStreakWidget(streak: number, streakFreezes: number): Strea
     `;
   }
 
-  function playMilestone(milestone: 3 | 7 | 14 | 30): void {
+  function popToast(cls: string, html: string): void {
     const toast = document.createElement('div');
-    toast.className = 'streak-toast';
-    toast.innerHTML = `
-      <div class="streak-toast__title">🔥 ${milestone} nights!</div>
-      <div class="streak-toast__body">Reward unlocked: ${MILESTONE_REWARD_LABEL[milestone]}</div>
-    `;
+    toast.className = cls;
+    toast.innerHTML = html;
     document.body.appendChild(toast);
     requestAnimationFrame(() => toast.classList.add('streak-toast--in'));
     setTimeout(() => {
       toast.classList.remove('streak-toast--in');
-      setTimeout(() => toast.remove(), 400);
-    }, 2600);
+      setTimeout(() => toast.remove(), MESSAGE_FADE_MS);
+    }, STREAK_TOAST_MS);
+  }
+
+  function playMilestone(milestone: 3 | 7 | 14 | 30): void {
+    popToast(
+      'streak-toast',
+      `
+      <div class="streak-toast__title">🔥 ${milestone} nights!</div>
+      <div class="streak-toast__body">Reward unlocked: ${MILESTONE_REWARD_LABEL[milestone]}</div>
+    `,
+    );
   }
 
   function playFreezeUsed(): void {
-    const toast = document.createElement('div');
-    toast.className = 'streak-toast streak-toast--freeze';
-    toast.innerHTML = `
+    popToast(
+      'streak-toast streak-toast--freeze',
+      `
       <div class="streak-toast__title">🧊 Your streak is safe</div>
       <div class="streak-toast__body">A streak freeze covered last night.</div>
-    `;
-    document.body.appendChild(toast);
-    requestAnimationFrame(() => toast.classList.add('streak-toast--in'));
-    setTimeout(() => {
-      toast.classList.remove('streak-toast--in');
-      setTimeout(() => toast.remove(), 400);
-    }, 2600);
+    `,
+    );
   }
 
   function dispose(): void {
