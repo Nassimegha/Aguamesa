@@ -427,9 +427,53 @@ docs/                judges' guide · team briefs and contract · readme/ (this 
 
 ## Team
 
-<p align="center">
-  <img src="docs/readme/team.svg" width="100%" alt="Marwa, @marwa541, P1 Gameplay: the pour formula, the liquid, the twists and the levels. Nassime, @Nassimegha, P2 World and interface: six 3D bars, 180 customers, the island map, every screen. Mohamed, @bbenrachid, P3 Reddit and server: nightly posts, server scoring, streaks, leaderboards, sharing. Aymane, @ikaymane, Video and pitch: the submission film, the pitch and the judges' presentation. Yassine, @BelaidiYassinee, Testing and QA: playtests on real phones, bug reports and release checks.">
-</p>
+Five people: three code owners who meet at one shared contract
+([`src/shared/types.ts`](src/shared/types.ts)), plus film and testing.
+
+<table align="center">
+  <tr>
+    <td align="center" valign="top" width="20%">
+      <a href="https://github.com/marwa541"><img src="https://github.com/marwa541.png?size=240" width="110" alt="Marwa"></a><br>
+      <b>Marwa</b><br>
+      <a href="https://github.com/marwa541"><sub>@marwa541</sub></a><br><br>
+      <img src="https://img.shields.io/badge/P1-Gameplay-e0703c?style=flat-square" alt="P1 · Gameplay"><br><br>
+      The pour formula, the liquid, the twists and the 60 levels<br><br>
+      <code>game/</code> · <code>pour.ts</code> · <code>levels/</code>
+    </td>
+    <td align="center" valign="top" width="20%">
+      <a href="https://github.com/Nassimegha"><img src="https://github.com/Nassimegha.png?size=240" width="110" alt="Nassime"></a><br>
+      <b>Nassime</b><br>
+      <a href="https://github.com/Nassimegha"><sub>@Nassimegha</sub></a><br><br>
+      <img src="https://img.shields.io/badge/P2-World%20%26%20interface-e0a93c?style=flat-square" alt="P2 · World and interface"><br><br>
+      Six 3D bars, 180 customers, the island map and every screen<br><br>
+      <code>world/</code> · <code>ui/</code> · <code>blender/</code>
+    </td>
+    <td align="center" valign="top" width="20%">
+      <a href="https://github.com/bbenrachid"><img src="https://github.com/bbenrachid.png?size=240" width="110" alt="Mohamed"></a><br>
+      <b>Mohamed</b><br>
+      <a href="https://github.com/bbenrachid"><sub>@bbenrachid</sub></a><br><br>
+      <img src="https://img.shields.io/badge/P3-Reddit%20%26%20server-4fb0a8?style=flat-square" alt="P3 · Reddit and server"><br><br>
+      Nightly posts, server scoring, streaks, leaderboards and sharing<br><br>
+      <code>server/</code> · <code>content/</code> · <code>devvit.json</code>
+    </td>
+    <td align="center" valign="top" width="20%">
+      <a href="https://github.com/ikaymane"><img src="https://github.com/ikaymane.png?size=240" width="110" alt="Aymane"></a><br>
+      <b>Aymane</b><br>
+      <a href="https://github.com/ikaymane"><sub>@ikaymane</sub></a><br><br>
+      <img src="https://img.shields.io/badge/Media-Video%20%26%20pitch-c0567a?style=flat-square" alt="Video and pitch"><br><br>
+      The submission film, the pitch and the judges' presentation<br><br>
+      <i>the story the judges see first</i>
+    </td>
+    <td align="center" valign="top" width="20%">
+      <a href="https://github.com/BelaidiYassinee"><img src="https://github.com/BelaidiYassinee.png?size=240" width="110" alt="Yassine"></a><br>
+      <b>Yassine</b><br>
+      <a href="https://github.com/BelaidiYassinee"><sub>@BelaidiYassinee</sub></a><br><br>
+      <img src="https://img.shields.io/badge/QA-Testing-6a7fc4?style=flat-square" alt="Testing and QA"><br><br>
+      Playtests on real phones, bug reports and release checks<br><br>
+      <i>every night, before the players</i>
+    </td>
+  </tr>
+</table>
 
 <p align="center">
   Built for the <b>Reddit Game of the Day Hackathon 2026</b> · Devvit Web · Three.js · Hono · Redis<br>
