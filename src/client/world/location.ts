@@ -33,6 +33,8 @@ export interface ChalkboardInfo {
   specials: string[];
   /** The community's drink of the day (picked from `!drink` comments), if any. */
   drink?: string | undefined;
+  /** The player's chosen name (PlayerState.displayName), drawn on the canvas, never as HTML. */
+  server?: string | undefined;
 }
 
 export interface LoadedLocation {
@@ -105,8 +107,15 @@ function paintChalkboard(info: ChalkboardInfo): THREE.CanvasTexture {
   g.font = '700 44px "Trebuchet MS", sans-serif';
   g.fillText("TONIGHT'S SPECIALS", 256, 66);
   g.fillStyle = '#e0a93c';
-  g.font = '600 26px "Trebuchet MS", sans-serif';
-  g.fillText(`Night #${info.night}`, 256, 104);
+  // "Night #24 · Nassime's shift": the player's chosen name, shrunk to fit the board
+  const nightLine = info.server ? `Night #${info.night} · ${info.server}'s shift` : `Night #${info.night}`;
+  let size = 26;
+  g.font = `600 ${size}px "Trebuchet MS", sans-serif`;
+  while (size > 16 && g.measureText(nightLine).width > 470) {
+    size -= 1;
+    g.font = `600 ${size}px "Trebuchet MS", sans-serif`;
+  }
+  g.fillText(nightLine, 256, 104);
   let y = 158;
   if (info.drink) {
     // the community's pick, in gold, above the house specials

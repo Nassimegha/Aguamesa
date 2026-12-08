@@ -21,7 +21,7 @@ import { checkRateLimit, type RateLimit } from '../rateLimit';
 import { shareNight } from '../share';
 import { createCommentPoster, createFlairSetter } from '../social';
 import { getLevel, scoreLevel, starsForTotal } from '../levels';
-import { addDecorItem, getPlayedToday, loadOrCreatePlayer, savePlayer } from '../player';
+import { addDecorItem, applyProfile, getPlayedToday, loadOrCreatePlayer, savePlayer } from '../player';
 import type { Store } from '../redis';
 import { pourGlass } from '../score';
 
@@ -47,6 +47,7 @@ const RATE_LIMITS: Record<string, RateLimit> = {
   '/leaderboard': { limit: 60, windowSec: 60 },
   '/level/complete': { limit: 30, windowSec: 60 },
   '/decor/buy': { limit: 30, windowSec: 60 },
+  '/profile': { limit: 10, windowSec: 60 },
 };
 
 api.use(async (c, next) => {
@@ -228,6 +229,25 @@ api.post('/level/complete', async (c) => {
   const updated = { ...player, stars: { ...player.stars, [levelId]: best } };
   await savePlayer(store, updated);
   return c.json({ stars, player: updated });
+});
+
+/**
+ * POST /profile — { displayName, look }: the name and character the player chose,
+ * stored in player:{user} for good (localStorage is wiped on every app update and
+ * does not follow the player to another device). The name rule is shared/profile.ts.
+ */
+api.post('/profile', async (c) => {
+  const username = loggedInUser();
+  if (username === undefined) {
+    return c.json({ error: 'Login required' }, 401);
+  }
+  const player = await loadOrCreatePlayer(store, username);
+  const outcome = applyProfile(player, await readBody(c));
+  if (!outcome.ok) {
+    return c.json({ error: outcome.error }, 400);
+  }
+  await savePlayer(store, outcome.player);
+  return c.json(outcome.player);
 });
 
 /** POST /decor/buy — persisted, but free: decor prices are not in the contract (§12 cut list). */

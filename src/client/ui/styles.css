@@ -356,6 +356,7 @@
   line-height: 1.35;
   text-align: center;
   word-break: break-word;
+  white-space: pre-line; /* the comment's line break, as Reddit shows it */
 }
 
 .night-result__grew {
@@ -1660,6 +1661,90 @@
   font-size: 0.85rem;
   color: var(--chalk);
   opacity: 0.7;
+}
+
+/* "What's your name?" (ui/playerName.ts): same frame as the pick, a paper name tag at the bottom. */
+.name__form {
+  margin-top: auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.name__label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--chalk);
+  opacity: 0.8;
+  text-align: center;
+  margin-bottom: 6px;
+}
+
+.name__input {
+  width: 100%;
+  min-height: 56px;
+  padding: 0 16px;
+  border-radius: 16px;
+  border: 3px solid var(--gold);
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 1.5rem var(--font);
+  text-align: center;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+  outline: none;
+}
+
+.name__input:focus {
+  border-color: var(--accent);
+}
+
+.name__hint {
+  min-height: 1.4em;
+  margin-top: 6px;
+  font-size: 0.85rem;
+  color: var(--chalk);
+  opacity: 0.75;
+  text-align: center;
+}
+
+.name__hint--error {
+  color: #ffb08a;
+  opacity: 1;
+  font-weight: 700;
+}
+
+/* Home: the player's chosen name with a small pencil to change name or character. */
+.home__me {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 14px;
+  font-size: 0.95rem;
+}
+
+.home__me svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Island map: the player's name above their head. */
+.map-hero-name {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 10001; /* above every pin (pins stack by screen y, the selected one at 10000) */
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(20, 16, 28, 0.72);
+  color: var(--chalk);
+  font: 700 13px/1.4 var(--font);
+  white-space: nowrap;
+  pointer-events: none;
+  will-change: transform;
 }
 
 .home__links {

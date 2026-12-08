@@ -6,11 +6,14 @@ import {
   DECOR_ITEM_MAX_LENGTH,
   DECOR_MAX_ITEMS,
   addDecorItem,
+  applyProfile,
   defaultPlayer,
   getPlayedToday,
   loadOrCreatePlayer,
   savePlayer,
+  shownName,
 } from './player';
+import { checkDisplayName } from '../shared/profile';
 import { playerKey, poursKey } from './redis';
 
 describe('player', () => {
@@ -78,5 +81,82 @@ describe('player', () => {
       decor: Array.from({ length: DECOR_MAX_ITEMS }, (_, i) => `item-${i}`),
     };
     assert.equal(addDecorItem(full, 'one-more').ok, false);
+  });
+});
+
+describe('profile (POST /profile)', () => {
+  const nassime = defaultPlayer('nassime');
+
+  test('a valid name and look are stored, tidied (trim, single spaces)', async () => {
+    const outcome = applyProfile(nassime, { displayName: '  Nassime   El  ', look: 'man' });
+    assert.equal(outcome.ok, true);
+    if (!outcome.ok) return;
+    assert.equal(outcome.player.displayName, 'Nassime El');
+    assert.equal(outcome.player.look, 'man');
+    assert.equal(outcome.player.username, 'nassime'); // the Reddit name never changes
+    const store = new MemoryStore();
+    await savePlayer(store, outcome.player);
+    const reloaded = await loadOrCreatePlayer(store, 'nassime');
+    assert.equal(reloaded.displayName, 'Nassime El');
+    assert.equal(reloaded.look, 'man');
+  });
+
+  test('accents, Arabic, digits, - and _ are welcome', () => {
+    for (const name of ['Zoé', 'Hélène-Marie', 'نسيم', 'Marwa_99', 'Mo 7', 'Ñandú']) {
+      const check = checkDisplayName(name);
+      assert.equal(check.ok, true, name);
+    }
+  });
+
+  test('too short and too long names are refused', () => {
+    for (const name of ['', ' ', 'A', '  B  ', 'x'.repeat(17)]) {
+      assert.equal(checkDisplayName(name).ok, false, JSON.stringify(name));
+    }
+    assert.equal(checkDisplayName('Ab').ok, true);
+    assert.equal(checkDisplayName('x'.repeat(16)).ok, true);
+    assert.equal(checkDisplayName('ساره').ok, true); // 4 letters, counted as the player sees them
+  });
+
+  test('forbidden characters and HTML are refused', () => {
+    for (const name of ['<b>Nas</b>', 'Nas"ime', "O'Neil", 'nas@reddit', 'emoji😀', 'a.b', '---', '__', 42, null]) {
+      assert.equal(checkDisplayName(name).ok, false, JSON.stringify(name));
+    }
+  });
+
+  test('insults are refused with a clear message, ordinary names pass', () => {
+    for (const name of ['fuck you', 'F_U_C_K', 'salope', 'Qahba', 'zamel 9', 'pute', 'قحبة']) {
+      const check = checkDisplayName(name);
+      assert.equal(check.ok, false, name);
+      if (!check.ok) assert.equal(check.error, 'Please pick another name');
+    }
+    for (const name of ['Dickens', 'Monique', 'Computer', 'Nik', 'Scunthorpe Sam', 'نيكول']) {
+      assert.equal(checkDisplayName(name).ok, true, name);
+    }
+  });
+
+  test('a bad look or a bad body is refused', () => {
+    assert.equal(applyProfile(nassime, { displayName: 'Nassime', look: 'cat' }).ok, false);
+    assert.equal(applyProfile(nassime, { displayName: 'Nassime' }).ok, false);
+    assert.equal(applyProfile(nassime, undefined).ok, false);
+  });
+
+  test('an old profile without the new fields still loads (and keeps its streak)', async () => {
+    const store = new MemoryStore();
+    const old = { ...defaultPlayer('marwa'), streak: 9 };
+    await store.set(playerKey('marwa'), JSON.stringify(old));
+    const loaded = await loadOrCreatePlayer(store, 'marwa');
+    assert.equal(loaded.streak, 9);
+    assert.equal(loaded.displayName, undefined);
+    assert.equal(loaded.look, undefined);
+    assert.equal(shownName(loaded), 'marwa');
+  });
+
+  test('a broken name or look in Redis is dropped, not the whole profile', async () => {
+    const store = new MemoryStore();
+    await store.set(playerKey('mohamed'), JSON.stringify({ ...defaultPlayer('mohamed'), streak: 4, displayName: '<script>', look: 'robot' }));
+    const loaded = await loadOrCreatePlayer(store, 'mohamed');
+    assert.equal(loaded.streak, 4);
+    assert.equal(loaded.displayName, undefined);
+    assert.equal(loaded.look, undefined);
   });
 });

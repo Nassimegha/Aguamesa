@@ -13,7 +13,7 @@ const SUMMARY = {
   streak: 12,
   freezeUsed: false,
   rank: 1,
-  shareText: '☕ Night #24 🍺98 🧚100 👻71 ⛵88 🧙94 = 451 · 🔥12',
+  shareText: 'Nassime served Night #24: 451/500 · 🔥12 nights\n\n🟩🟩🟨🟨🟨',
 };
 
 function fakePoster(fail = false): CommentPoster & { calls: () => number; texts: () => string[] } {

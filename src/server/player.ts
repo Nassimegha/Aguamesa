@@ -2,6 +2,7 @@
 // Player profiles in Redis (player:{user} as JSON) and the playedToday
 // flags derived from the recorded pours.
 import type { PlayerState } from '../shared/types';
+import { checkDisplayName, isLookChoice } from '../shared/profile';
 import { playerKey, poursKey, type Store } from './redis';
 
 export function defaultPlayer(username: string): PlayerState {
@@ -50,8 +51,39 @@ function parsePlayer(raw: string | undefined, username: string): PlayerState | u
   } catch {
     return undefined;
   }
-  if (isPlayerState(parsed) && parsed.username === username) return parsed;
+  if (isPlayerState(parsed) && parsed.username === username) return withValidProfile(parsed);
   return undefined;
+}
+
+/**
+ * displayName and look are optional (older profiles have neither). A broken value is
+ * dropped, never the whole profile: the streak and tips must survive it.
+ */
+function withValidProfile(player: PlayerState): PlayerState {
+  const { displayName, look, ...rest } = player;
+  const name = checkDisplayName(displayName);
+  return {
+    ...rest,
+    ...(name.ok ? { displayName: name.name } : {}),
+    ...(isLookChoice(look) ? { look } : {}),
+  };
+}
+
+export type ProfileOutcome = { ok: true; player: PlayerState } | { ok: false; error: string };
+
+/** POST /profile: the chosen name (checked) and character, kept for good in player:{user}. */
+export function applyProfile(player: PlayerState, body: unknown): ProfileOutcome {
+  if (!isRecord(body)) return { ok: false, error: 'Expected { displayName, look }' };
+  const { displayName, look } = body;
+  if (!isLookChoice(look)) return { ok: false, error: "look must be 'man' or 'woman'" };
+  const name = checkDisplayName(displayName);
+  if (!name.ok) return name;
+  return { ok: true, player: { ...player, displayName: name.name, look } };
+}
+
+/** The name to show for a player: the one they chose, else their Reddit username. */
+export function shownName(player: PlayerState): string {
+  return player.displayName ?? player.username;
 }
 
 /** Current streak from a raw profile, 0 when missing or corrupt. */

@@ -320,8 +320,10 @@ const easeInOut = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow
 export type MapPinTags = Partial<Record<LocationId, { label: string; real?: boolean }>>;
 
 export type MapOptions = {
-  /** The player's character (chosen once, saved on the device). */
+  /** The player's character (chosen once, kept in the server profile). */
   look?: PlayerLook;
+  /** The player's chosen name, in a small tag above their head (textContent only). */
+  name?: string | undefined;
   /** The place the player just left: they start there and change into its outfit. */
   from?: LocationId | null;
   /** The player set off toward this place (a good moment to download it). */
@@ -566,6 +568,15 @@ export async function loadMap(
   const overlay = document.createElement('div');
   overlay.className = 'map-pins';
   document.body.appendChild(overlay);
+  // The player's name tag, above the head (inside the pins overlay: removed with it)
+  let heroTag: HTMLDivElement | null = null;
+  if (opts.name) {
+    heroTag = document.createElement('div');
+    heroTag.className = 'map-hero-name';
+    heroTag.textContent = opts.name;
+    overlay.appendChild(heroTag);
+  }
+  const heroHead = new THREE.Vector3();
 
   const portrait = (): number => THREE.MathUtils.clamp(0.75 / camera.aspect, 1, 1.9);
   const worldOf = (name: string, fallback: Vec3): THREE.Vector3 => {
@@ -1384,7 +1395,19 @@ export async function loadMap(
       overlay.classList.toggle('map-pins--far', far);
       for (const o of nearOnly) o.visible = !far;
     }
-    if (frameNo % 30 === 1) for (const L of locations) L.size = { w: L.el.offsetWidth, h: L.el.querySelector('.map-pin__badge')?.clientHeight ?? 36 };
+    if (heroTag) {
+      heroHead.copy(hero.root.position);
+      heroHead.y += PLAYER_HEIGHT * 1.12;
+      heroHead.project(camera);
+      const hidden = heroHead.z > 1;
+      setPinStyle(heroTag, 'display', hidden ? 'none' : 'block');
+      if (!hidden) {
+        const hx = rect.left + (heroHead.x * 0.5 + 0.5) * rect.width;
+        const hy = rect.top + (-heroHead.y * 0.5 + 0.5) * rect.height;
+        setPinStyle(heroTag, 'transform', `translate(${Math.round(hx)}px, ${Math.round(hy)}px) translate(-50%, -100%)`);
+      }
+    }
+    if (frameNo % 30 === 1) for (const L of locations) L.size ={ w: L.el.offsetWidth, h: L.el.querySelector('.map-pin__badge')?.clientHeight ?? 36 };
     const placed: { x: number; top: number; w: number; h: number }[] = [];
     const screen: { L: MapLocation; x: number; y: number }[] = [];
     for (const L of locations) {

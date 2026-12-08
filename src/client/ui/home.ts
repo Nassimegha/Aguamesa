@@ -17,7 +17,7 @@ export interface HomeActions {
   onShelf(): void;
   /** "How it works" tour. */
   onHow?(): void;
-  /** Change the character who walks the island. */
+  /** Change the name and the character who walks the island (never required). */
   onLook?(): void;
 }
 
@@ -65,7 +65,7 @@ export function showHome(player: PlayerState, actions: HomeActions, options: Hom
       <div class="home__footer">${ICONS.cup} Server Lv. ${player.serverLevel} · ${player.tips} tips</div>
       <div class="home__links">
         ${actions.onHow ? '<button class="btn home__how" data-how>How it works</button>' : ''}
-        ${actions.onLook ? '<button class="btn home__how" data-look>Your server</button>' : ''}
+        ${actions.onLook ? `<button class="btn home__how home__me" data-look>${ICONS.pencil}<span data-me></span></button>` : ''}
       </div>
     </div>
     `,
@@ -82,7 +82,13 @@ export function showHome(player: PlayerState, actions: HomeActions, options: Hom
   screen.el.querySelector('[data-leaderboard]')?.addEventListener('click', actions.onLeaderboard);
   screen.el.querySelector('[data-shelf]')?.addEventListener('click', actions.onShelf);
   if (actions.onHow) screen.el.querySelector('[data-how]')?.addEventListener('click', actions.onHow);
-  if (actions.onLook) screen.el.querySelector('[data-look]')?.addEventListener('click', actions.onLook);
+  if (actions.onLook) {
+    screen.el.querySelector('[data-look]')?.addEventListener('click', actions.onLook);
+    // the player's own words: textContent only
+    const me = screen.el.querySelector<HTMLElement>('[data-me]');
+    if (me) me.textContent = player.displayName ?? 'Your server';
+    screen.el.querySelector('[data-look]')?.setAttribute('aria-label', 'Change your name or character');
+  }
 
   return screen;
 }

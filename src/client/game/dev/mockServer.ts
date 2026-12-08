@@ -8,6 +8,7 @@
 
 import type { DailyService, NightSummary, PlayerState, PourResult } from '../../../shared/types';
 import { pourSequence } from '../../../shared/pour';
+import { buildShareText } from '../../../shared/shareText';
 import type { NightApi, PourRequestWithHolds } from '../round';
 import { starsFor, type LevelApi } from '../levelPlayer';
 import { loadLevel } from '../levels';
@@ -26,12 +27,12 @@ export const MOCK_TODAY: DailyService = {
   ],
 };
 
-const EMOJI: Record<string, string> = { giant: '🍺', fairy: '🧚', ghost: '👻' };
 const FAKE_LATENCY_MS = 250;
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 export function createMockServer(today: DailyService = MOCK_TODAY): NightApi & LevelApi {
   const scores: (number | null)[] = today.glasses.map(() => null);
+  const spilled: boolean[] = today.glasses.map(() => false);
   const player: PlayerState = {
     username: 'marwa', serverLevel: 1, streak: 4, bestStreak: 4, streakFreezes: 0,
     lastPlayedDayId: '2026-11-23', tips: 0, stars: {}, collection: ['pint'], decor: [],
@@ -48,6 +49,7 @@ export function createMockServer(today: DailyService = MOCK_TODAY): NightApi & L
       const detail = pourSequence(spec, request.holds ?? [request.holdMs]);
       const result = { level: Math.min(detail.level, 1), score: detail.score, overflow: detail.overflow };
       scores[request.glassIndex] = result.score;
+      spilled[request.glassIndex] = result.overflow;
       player.playedToday[request.glassIndex] = true;
       // Pretend the crowd stops a bit below the line, and beat% follows the score.
       return { ...result, crowdLine: Math.max(0, spec.line - 0.04), beatPercent: Math.round(result.score * 0.9) };
@@ -58,11 +60,10 @@ export function createMockServer(today: DailyService = MOCK_TODAY): NightApi & L
       if (scores.some((s) => s === null)) throw new Error('409 night not finished');
       const final = scores as number[];
       const total = final.reduce((a, b) => a + b, 0);
-      const parts = today.glasses.map((g, i) => `${EMOJI[g.customer] ?? '🥤'}${final[i]}`).join(' ');
       return {
         dayId, scores: final, total, tips: Math.round(total / 10), streak: player.streak + 1,
         freezeUsed: false, rank: 7,
-        shareText: `☕ Night #${today.night} ${parts} = ${total} · 🔥${player.streak + 1}`,
+        shareText: buildShareText(player.username, today.night, final.map((score, i) => ({ score, overflow: spilled[i] ?? false })), total, player.streak + 1),
       };
     },
 

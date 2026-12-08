@@ -25,7 +25,7 @@ const MOCK_PLAYER: PlayerState = {
 const MOCK_NIGHT: NightSummary = {
   dayId: '2026-11-24', scores: [98, 100, 71, 88, 94], total: 451, tips: 58, streak: 12,
   streakMilestone: 14, freezeUsed: true, rank: 7,
-  shareText: '☕ Night #24 🍺98 🧚100 👻71 ⛵88 🧙94 = 451 · 🔥12',
+  shareText: 'nassime served Night #24: 451/500 · 🔥12 nights\n\n🟩🟩🟨🟨🟨',
 };
 
 const MOCK_LEADERBOARD: LeaderboardRow[] = [

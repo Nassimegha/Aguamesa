@@ -28,4 +28,5 @@ export const ICONS = {
   splash: svg('<path d="M12 3.5c3 4 5 6.8 5 9.6a5 5 0 0 1-10 0c0-2.8 2-5.6 5-9.6z"/><path d="M4 9.2l-1.3-1.5M20 9.2l1.3-1.5M5.3 4.8l-.6-1.6M18.7 4.8l.6-1.6"/>'),
   dice: svg('<rect x="4" y="4" width="16" height="16" rx="3.2"/><path d="M8.5 8.5h.1M15.5 15.5h.1M15.5 8.5h.1M8.5 15.5h.1M12 12h.1" stroke-width="2.8"/>'),
   play: svg('<path d="M8 5.5v13l10.2-6.5z" fill="currentColor" stroke-width="1.6"/>'),
+  pencil: svg('<path d="M4.5 19.5l1-4.4L15.9 4.7a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.9 18.5z"/><path d="M13.9 6.7l3.4 3.4"/>'),
 } satisfies Record<string, string>;

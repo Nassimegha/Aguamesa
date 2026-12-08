@@ -6,13 +6,12 @@
 //   - base tips = 30% of the total (ratio of the §10/§6.1 mock: 135/451),
 //     then the streak multiplier (+1%/night, +30% max). Scores untouched.
 //   - serverLevel = 1 + floor(tips / 100): ~1 level per 3 good nights.
-//   - shareText guests = the client's seeded pick (shared/guests.ts), NOT
-//     GlassSpec.customer: the client shows pickGuestIds(day.location, dayId).
-//   - customer→emoji = shared emojiForCustomer (§6.1 glyphs for the
-//     classic five, stable palette pick for the other 175).
+//   - shareText (2026-12-08): "<name> served Night #N: total/max · 🔥S nights"
+//     then one square per glass (shared/shareText.ts). <name> = the player's
+//     chosen displayName, else the Reddit username.
 import type { DailyService, GlassModel, NightSummary, PlayerState, PourResult } from '../shared/types';
-import { CUSTOMER_ROSTER } from '../shared/customerRoster';
-import { emojiForCustomer, pickGuestIds } from '../shared/guests';
+import { buildShareText, type SharedGlass } from '../shared/shareText';
+import { shownName } from './player';
 import { applyStreak } from './streak';
 import {
   allBoardKey,
@@ -27,20 +26,7 @@ import {
 export const TIPS_RATE = 0.3;
 export const TIPS_PER_LEVEL = 100;
 
-/** `☕ Night #24 🍺98 🧚100 👻71 ⛵88 🧙94 = 451 · 🔥12` (§6.1 shape, in English for the feed). */
-export function buildShareText(
-  night: number,
-  customers: string[],
-  scores: number[],
-  total: number,
-  streak: number
-): string {
-  const parts = scores.map((score, i) => {
-    const emoji = emojiForCustomer(customers[i] ?? '');
-    return `${emoji}${score}`;
-  });
-  return `☕ Night #${night} ${parts.join(' ')} = ${total} · 🔥${streak}`;
-}
+export { buildShareText };
 
 /** Adds the glasses served tonight to the collection, keeping order and no duplicates. */
 export function collectGlasses(collection: readonly GlassModel[], served: readonly GlassModel[]): GlassModel[] {
@@ -139,6 +125,7 @@ export async function finishNight(
   // finish can never be followed by new pours for the same night.
   const pours = await store.hGetAll(poursKey(day.dayId, username));
   const scores: number[] = [];
+  const glasses: SharedGlass[] = [];
   for (let i = 0; i < day.glasses.length; i += 1) {
     const raw = pours[String(i)];
     if (raw === undefined) {
@@ -153,6 +140,7 @@ export async function finishNight(
     }
     if (result === undefined) return { ok: false, error: `Glass ${i} has a corrupt record` };
     scores.push(result.score);
+    glasses.push({ score: result.score, overflow: result.overflow });
   }
 
   const total = scores.reduce((sum, s) => sum + s, 0);
@@ -174,8 +162,6 @@ export async function finishNight(
   await recordBest(store, allBoardKey(), username, total);
   await recordBest(store, streakBoardKey(), username, updated.bestStreak);
 
-  // The guests the client actually showed: same seeded pick, same dayId.
-  const guests = pickGuestIds(CUSTOMER_ROSTER, day.location, day.glasses.length, day.dayId);
   const summary: NightSummary = {
     dayId: day.dayId,
     scores,
@@ -185,7 +171,7 @@ export async function finishNight(
     ...(streak.streakMilestone === undefined ? {} : { streakMilestone: streak.streakMilestone }),
     freezeUsed: streak.freezeUsed,
     rank,
-    shareText: buildShareText(day.night, guests, scores, total, updated.streak),
+    shareText: buildShareText(shownName(player), day.night, glasses, total, updated.streak),
   };
   await store.set(nightKey(day.dayId, username), JSON.stringify(summary));
   return { ok: true, summary };

@@ -26,6 +26,8 @@ import type {
   PourResult,
 } from '../shared/types';
 import { pourSequence } from '../shared/pour';
+import { checkDisplayName, isLookChoice } from '../shared/profile';
+import { buildShareText } from '../shared/shareText';
 import type {
   GameApi,
   InitResponse,
@@ -76,9 +78,8 @@ export const mockPourResult: PourResult = {
 
 /**
  * DERIVED stub (no §10 example exists for /api/night/finish).
- * Scores/total/shareText match the §6.1 shareText example:
- * "☕ Night #24 🍺98 🧚100 👻71 ⛵88 🧙94 = 451 · 🔥12".
- * `tips` (135) and `rank` (3) are stub values.
+ * Scores/total match the §6.1 example; shareText is the 2026-12-08 shape
+ * (shared/shareText.ts). `tips` (135) and `rank` (3) are stub values.
  */
 export const mockNightSummary: NightSummary = {
   dayId: '2026-11-24',
@@ -88,7 +89,7 @@ export const mockNightSummary: NightSummary = {
   streak: 12,
   freezeUsed: false,
   rank: 3,
-  shareText: '☕ Night #24 🍺98 🧚100 👻71 ⛵88 🧙94 = 451 · 🔥12',
+  shareText: 'nassime served Night #24: 451/500 · 🔥12 nights\n\n🟩🟩🟨🟨🟨',
 };
 
 /** DERIVED stub (no §10 example exists for /api/leaderboard). */
@@ -115,6 +116,25 @@ const playerState: PlayerState = {
 };
 /** Local pours of tonight's glasses (resets on reload). */
 const localPours = new Map<number, PourResult>();
+
+// The profile (name + character) stands in for Redis: it survives a reload, so local dev
+// can check that a second opening asks nothing. Clear it with ?resetProfile=1.
+const MOCK_PROFILE_KEY = 'aguamesa.mockServer.profile';
+function loadMockProfile(): void {
+  try {
+    if (new URLSearchParams(globalThis.location?.search ?? '').has('resetProfile')) localStorage.removeItem(MOCK_PROFILE_KEY);
+    const raw = localStorage.getItem(MOCK_PROFILE_KEY);
+    if (!raw) return;
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null) return;
+    const name = checkDisplayName('displayName' in parsed ? parsed.displayName : undefined);
+    const look = 'look' in parsed ? parsed.look : undefined;
+    if (name.ok && isLookChoice(look)) Object.assign(playerState, { displayName: name.name, look });
+  } catch {
+    // no storage (tests, private window): the mock starts without a profile
+  }
+}
+loadMockProfile();
 
 export const mockApi: GameApi = {
   init: async (): Promise<InitResponse> => ({
@@ -145,14 +165,15 @@ export const mockApi: GameApi = {
     if (localPours.size < mockToday.glasses.length) return { ...mockNightSummary, dayId };
     const scores = mockToday.glasses.map((_, i) => localPours.get(i)?.score ?? 0);
     const total = scores.reduce((a, b) => a + b, 0);
-    const emojis = ['🍺', '🧚', '👻', '⛵', '🧙'];
+    const glasses = mockToday.glasses.map((_, i) => ({ score: localPours.get(i)?.score ?? 0, overflow: localPours.get(i)?.overflow ?? false }));
     return {
       ...mockNightSummary,
       dayId,
       scores,
       total,
       tips: Math.round(total * 0.3 * (1 + Math.min(playerState.streak, 30) / 100)),
-      shareText: `☕ Night #${mockToday.night} ${scores.map((s, i) => `${emojis[i] ?? '🥤'}${s}`).join(' ')} = ${total} · 🔥${playerState.streak}`,
+      // same builder as the server (night.ts)
+      shareText: buildShareText(playerState.displayName ?? playerState.username, mockToday.night, glasses, total, playerState.streak),
     };
   },
 
@@ -182,5 +203,18 @@ export const mockApi: GameApi = {
       playerState.decor.push(item);
     }
     return { ...playerState, decor: [...playerState.decor] };
+  },
+
+  saveProfile: async (displayName: string, look: 'man' | 'woman'): Promise<PlayerState> => {
+    // same rule as the server (shared/profile.ts), same error words
+    const name = checkDisplayName(displayName);
+    if (!name.ok) throw new Error(name.error);
+    Object.assign(playerState, { displayName: name.name, look });
+    try {
+      localStorage.setItem(MOCK_PROFILE_KEY, JSON.stringify({ displayName: name.name, look }));
+    } catch {
+      // no storage: kept for this page only
+    }
+    return { ...playerState, playedToday: [...playerState.playedToday] };
   },
 };

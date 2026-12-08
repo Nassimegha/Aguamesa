@@ -74,7 +74,7 @@ export function showNightResult(summary: NightSummary, actions: NightResultActio
              <span>New at the ${escapeHtml(grew.place)}: ${escapeHtml(grew.what)}. It's in every place you serve.</span></div>`
           : ''
       }
-      <div class="night-result__sharetext">${escapeHtml(summary.shareText)}</div>
+      <div class="night-result__sharetext" data-sharetext></div>
       <button class="btn btn--primary night-result__share" data-share>💬 Share in the comments</button>
       <div class="night-result__share-error" data-share-error hidden></div>
       ${
@@ -88,6 +88,9 @@ export function showNightResult(summary: NightSummary, actions: NightResultActio
     `,
     'night-result-screen',
   );
+
+  // The exact comment the server will post (it holds the player's chosen name: textContent only).
+  screen.el.querySelector<HTMLElement>('[data-sharetext]')!.textContent = summary.shareText;
 
   const streakWidget = createStreakWidget(summary.streak, 0);
   screen.el.querySelector('.night-result__streak')!.appendChild(streakWidget.el);

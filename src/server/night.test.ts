@@ -2,7 +2,6 @@
 import { describe, test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import type { DailyService } from '../shared/types';
-import { getDay } from './content';
 import { MemoryStore } from './memoryStore';
 import { buildShareText, collectGlasses, finishNight } from './night';
 import { defaultPlayer } from './player';
@@ -24,13 +23,13 @@ function makeDay(dayId: string, night: number): DailyService {
   return day;
 }
 
-async function seedPours(store: MemoryStore, dayId: string, username: string, scores: number[]) {
+async function seedPours(store: MemoryStore, dayId: string, username: string, scores: number[], spilled: number[] = []) {
   const fields: Record<string, string> = {};
   scores.forEach((score, i) => {
     fields[String(i)] = JSON.stringify({
       score,
       level: 0.7,
-      overflow: false,
+      overflow: spilled.includes(i),
       crowdLine: 0.7,
       beatPercent: 50,
     });
@@ -39,37 +38,45 @@ async function seedPours(store: MemoryStore, dayId: string, username: string, sc
 }
 
 describe('night', () => {
-  test('shareText matches the §6.1 example exactly on §10 data', () => {
-    const day = getDay('2026-11-24');
-    assert.ok(day !== undefined);
-    assert.equal(
-      buildShareText(
-        day.night,
-        day.glasses.map((g) => g.customer),
-        [98, 100, 71, 88, 94],
-        451,
-        12
-      ),
-      '☕ Night #24 🍺98 🧚100 👻71 ⛵88 🧙94 = 451 · 🔥12'
-    );
+  test('shareText: name, night, total out of 500, streak, then one square per glass', () => {
+    const glasses = [
+      { score: 98, overflow: false },
+      { score: 95, overflow: false },
+      { score: 94, overflow: false },
+      { score: 70, overflow: false },
+      { score: 69, overflow: false },
+    ];
+    const text = buildShareText('Nassime', 12, glasses, 426, 5);
+    assert.equal(text, 'Nassime served Night #12: 426/500 · 🔥5 nights\n\n🟩🟩🟨🟨🟧');
+    assert.ok(text.length < 120);
+    assert.ok(!text.includes('http'), 'no link');
+    assert.equal(text.split('#').length, 2, 'no hashtag: the only # is "Night #"');
+    assert.equal(buildShareText('Zoé', 3, glasses.slice(0, 1), 98, 1), 'Zoé served Night #3: 98/100 · 🔥1 night\n\n🟩');
   });
 
-  test("finish shareText names the seeded guests for the night's location, not GlassSpec.customer", async () => {
-    const store = new MemoryStore();
+  test('shareText: a spill is red whatever its score, and a rush night is out of 700', () => {
+    const rush = Array.from({ length: 7 }, (_, i) => ({ score: 96, overflow: i === 6 }));
+    const longest = buildShareText('x'.repeat(16), 9999, rush, 576, 999);
+    assert.ok(longest.endsWith('🟩🟩🟩🟩🟩🟩🟥'));
+    assert.ok(longest.includes('/700'));
+    assert.ok(longest.length < 120, `${longest.length} chars`);
+  });
+
+  test("finish shareText uses the player's chosen name, else the Reddit username", async () => {
     const day = makeDay('2026-11-24', 24);
-    // Decoys: classic customers would give 🍺×5 if the server still read
-    // the specs. The client shows the seeded pick for the night's ACTUAL
-    // location (cafe here), so the server must too.
-    for (const glass of day.glasses) glass.customer = 'giant';
-    await seedPours(store, day.dayId, 'nassime', [98, 100, 71, 88, 94]);
-    const outcome = await finishNight(store, day, 'nassime', defaultPlayer('nassime'));
+    const store = new MemoryStore();
+    await seedPours(store, day.dayId, 'nassime', [98, 100, 71, 88, 94], [3]);
+    const named = { ...defaultPlayer('nassime'), displayName: 'Nassime' };
+    const outcome = await finishNight(store, day, 'nassime', named);
     assert.equal(outcome.ok, true);
     if (!outcome.ok) return;
-    assert.equal(
-      outcome.summary.shareText,
-      '☕ Night #24 ☕98 ⛰️100 🧙71 🎭88 🧃94 = 451 · 🔥1'
-    );
-    assert.ok(!outcome.summary.shareText.includes('🍺'));
+    assert.equal(outcome.summary.shareText, 'Nassime served Night #24: 451/500 · 🔥1 night\n\n🟩🟩🟨🟥🟨');
+
+    const other = new MemoryStore();
+    await seedPours(other, day.dayId, 'marwa', [98, 100, 71, 88, 94]);
+    const plain = await finishNight(other, day, 'marwa', defaultPlayer('marwa'));
+    assert.equal(plain.ok, true);
+    if (plain.ok) assert.ok(plain.summary.shareText.startsWith('marwa served Night #24'));
   });
 
   test('finish computes total, tips with streak bonus, rank and persists everything', async () => {

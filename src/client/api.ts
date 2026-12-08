@@ -56,6 +56,11 @@ export interface GameApi {
   completeLevel(levelId: string, scores: number[], holds?: number[][]): Promise<LevelCompleteResponse>;
   /** POST /api/decor/buy — returns the updated player. */
   buyDecor(item: string): Promise<PlayerState>;
+  /**
+   * POST /api/profile — the chosen name and character, kept server-side (Redis) for good:
+   * localStorage is wiped on every app update and stays on one device.
+   */
+  saveProfile(displayName: string, look: 'man' | 'woman'): Promise<PlayerState>;
 }
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
@@ -103,4 +108,7 @@ export const api: GameApi = {
     postJson<LevelCompleteResponse>('/api/level/complete', { levelId, scores, holds }),
 
   buyDecor: (item: string) => postJson<PlayerState>('/api/decor/buy', { item }),
+
+  saveProfile: (displayName: string, look: 'man' | 'woman') =>
+    postJson<PlayerState>('/api/profile', { displayName, look }),
 };

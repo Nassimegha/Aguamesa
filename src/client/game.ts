@@ -25,6 +25,8 @@ import { loadMap } from './world/map';
 import { saveLook, savedLook } from './world/player';
 import { showPlayerStage } from './world/playerStage';
 import { showPlayerPick } from './ui/playerPick';
+import { showPlayerName } from './ui/playerName';
+import type { PlayerLook } from './world/player';
 import { showHome } from './ui/home';
 import { showNightResult, showPracticeResult } from './ui/nightResult';
 import { showLeaderboard } from './ui/leaderboard';
@@ -102,6 +104,18 @@ if (isLocal) Object.assign(window, { __aguamesa: { game, THREE } });
 let activeScreen: Screen | null = null;
 let player: PlayerState | null = null;
 let today: DailyService | null = null;
+
+/**
+ * The player's character: the server profile first (it survives app updates and follows the
+ * player to every device), then this device's cache, then a default.
+ */
+function currentLook(): PlayerLook {
+  return player?.look ?? savedLook() ?? 'woman';
+}
+/** Name + character are on the server: the pick and name screens never show again by themselves. */
+function hasProfile(): boolean {
+  return Boolean(player?.displayName && player.look);
+}
 /** True for the location Tonight's Shift plays at — the server's night.location for today. */
 const isRealShift = (l: LocationId): boolean => today?.location === l;
 function closeScreen(): void {
@@ -299,7 +313,6 @@ function barGrowth(night: DailyService, tipsTonight: number): { tier: number; wh
   return { tier: after, what: DECOR_TIER_NAMES[night.location][after - 2] ?? 'something new', place: LOCATION_INFO[night.location].name };
 }
 
-const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 /**
  * Downloads a session's customer and glass .glb files ahead of time (THREE.Cache keeps
@@ -375,7 +388,10 @@ function createCounter(loc: LoadedLocation): Counter {
       active?.reactTo(outcome);
     },
     say(name, text, ms = SPEECH_MS) {
-      bubble.innerHTML = `<b>${esc(name)}</b>${esc(text)}`;
+      // text only (the line may hold the player's chosen name): no HTML ever
+      const who = document.createElement('b');
+      who.textContent = name;
+      bubble.replaceChildren(who, document.createTextNode(text));
       bubbleUntil = clock + ms / 1000;
     },
     idle() {
@@ -447,7 +463,13 @@ async function openCafe(
   const sound = createGameAudio();
   const stage = createGlassStage({ game, inputElement: canvas, placeGlass: (root) => loc.placeGlass(root), sound });
   const hud = createHud(hudLabel, options.goal, streak, options.tips, sound, options.exit);
-  loc.setChalkboard({ night: options.chalkNight, streak, specials: LOCATION_INFO[location].specials, drink: today?.drinkOfTheDay });
+  loc.setChalkboard({
+    night: options.chalkNight,
+    streak,
+    specials: LOCATION_INFO[location].specials,
+    drink: today?.drinkOfTheDay,
+    server: player?.displayName,
+  });
   const counter = createCounter(loc);
   let current: CustomerInfo | null = null;
   let tutorial: Tutorial | null = null;
@@ -472,7 +494,9 @@ async function openCafe(
       counter.show(current);
       // The first customer notices the streak (00 §1), the next ones say their line.
       const talk = index === 0 ? streakLine(streak) : null;
-      counter.say(current.name, talk ?? current.line);
+      // ...and greets the player by the name they chose ("Hey Nassime! ...").
+      const hello = index === 0 && player?.displayName ? `Hey ${player.displayName}! ` : '';
+      counter.say(current.name, hello + (talk ?? current.line));
       // First time ever (or ?tutorial=1): the animated hand shows "hold to pour" on the first
       // glass. It points at the glass once it is on the counter, and leaves on the first press.
       if (!tutorialShown) {
@@ -862,7 +886,13 @@ async function visitLocation(id: LocationId): Promise<void> {
   dressBar(loc, id);
   frameGameplayCamera();
   fadeIn();
-  loc.setChalkboard({ night: today?.night ?? 1, streak: player?.streak ?? 0, specials: info.specials, drink: today?.drinkOfTheDay });
+  loc.setChalkboard({
+    night: today?.night ?? 1,
+    streak: player?.streak ?? 0,
+    specials: info.specials,
+    drink: today?.drinkOfTheDay,
+    server: player?.displayName,
+  });
   const counter = createCounter(loc);
 
   // Free but bounded camera: orbit around the counter without leaving the decor.
@@ -964,37 +994,62 @@ async function visitLocation(id: LocationId): Promise<void> {
 // Island map: the 6 locations. Tap a location → the camera flies there → "Enter" → Visit.
 // ---------------------------------------------------------------------------
 /**
- * "Who's serving tonight?": pick the character who walks the island (first time the island
- * opens, or "Your server" on the home screen). Saved on this device.
+ * "Who's serving tonight?" then "What's your name?": the character who walks the island and
+ * the name customers greet. Shown once (the first time the island opens, while the server
+ * profile has no name), or on demand from the pencil on the home screen. Saved server-side
+ * (POST /api/profile); localStorage only caches the look for a fast first frame.
  */
 function chooseLook(then: () => void, canGoBack = false): void {
   closeScreen();
   void showPlayerStage(game)
+    .catch((err: unknown) => {
+      // the 3D characters are a nicety: without them, the two screens still work
+      console.error('[aguamesa] player picker:', err);
+      return null;
+    })
     .then((stage) => {
-      const pick = showPlayerPick(
-        {
-          onSelect: (look) => stage.highlight(look),
-          onConfirm: (look) => {
-            saveLook(look);
-            closeScreen();
-            then();
-          },
-          ...(canGoBack ? { onBack: () => goHome() } : {}),
-        },
-        savedLook(),
-      );
+      let current: Screen | null = null;
+      const none = document.createElement('div');
       activeScreen = {
-        el: pick.el,
+        get el() {
+          return current?.el ?? none;
+        },
         unmount: () => {
-          pick.unmount();
-          stage.dispose();
+          current?.unmount();
+          stage?.dispose();
         },
       };
-    })
-    .catch((err: unknown) => {
-      // the picker is a nicety: if the models fail, go on with the default character
-      console.error('[aguamesa] player picker:', err);
-      then();
+      const showPick = (): void => {
+        current?.unmount();
+        stage?.both();
+        current = showPlayerPick(
+          {
+            onSelect: (look) => stage?.highlight(look),
+            onConfirm: (look) => showName(look),
+            ...(canGoBack ? { onBack: () => goHome() } : {}),
+          },
+          player?.look ?? savedLook(),
+        );
+      };
+      const showName = (look: PlayerLook): void => {
+        current?.unmount();
+        stage?.solo(look);
+        current = showPlayerName(
+          {
+            onConfirm: async (name) => {
+              const saved = await gameApi.saveProfile(name, look);
+              // only the profile fields: playedToday and the session's stars stay as they are
+              if (player) player = { ...player, displayName: saved.displayName ?? name, look: saved.look ?? look };
+              saveLook(look);
+              closeScreen();
+              then();
+            },
+            onBack: showPick,
+          },
+          player?.displayName ?? player?.username ?? '',
+        );
+      };
+      showPick();
     });
 }
 
@@ -1003,7 +1058,8 @@ function chooseLook(then: () => void, canGoBack = false): void {
  * then fades away over it: no black screen in between. Resolves once the island is on screen.
  */
 function openMap(from: LocationId | null = null): Promise<void> {
-  if (!savedLook()) {
+  // Asked once ever: a profile with a name and a character is never asked again (any device).
+  if (!hasProfile()) {
     chooseLook(() => void openMap(from));
     return Promise.resolve();
   }
@@ -1044,7 +1100,8 @@ function openMap(from: LocationId | null = null): Promise<void> {
     },
     tags,
     {
-      look: savedLook() ?? 'woman',
+      look: currentLook(),
+      name: player?.displayName,
       from,
       // while the player walks there, the place's model downloads (THREE.Cache keeps it)
       onHeading: (id) => preload([`/assets/models/loc_${id}.glb`]),
@@ -1081,6 +1138,8 @@ async function boot(): Promise<void> {
   today = init.today;
   // Keeps the stars earned during this session if the server (or the mock) answers first.
   player = player ? { ...init.player, stars: { ...init.player.stars, ...player.stars } } : init.player;
+  // the server profile wins; this device's cache follows it (another phone may have changed it)
+  if (player.look) saveLook(player.look);
   const me = player;
   const night = init.today;
   console.log(`[aguamesa] night #${night.night} (${night.dayId}), location ${night.location}, streak 🔥${me.streak}`);

@@ -60,7 +60,7 @@ export interface NightSummary {
   streakMilestone?: 3 | 7 | 14 | 30;   // present only on the night a milestone is reached
   freezeUsed: boolean;   // true if a freeze protected last night
   rank: number;
-  shareText: string;     // "☕ Night #24 🍺98 🧚100 👻71 ⛵88 🧙94 = 451 · 🔥12"
+  shareText: string;     // "nassime served Night #24: 451/500 · 🔥12 nights\n\n🟩🟩🟨🟨🟨" (shared/shareText.ts)
 }
 
 // ---------- player ----------
@@ -76,6 +76,9 @@ export interface PlayerState {
   collection: GlassModel[];
   decor: string[];                 // café decor bought
   playedToday: boolean[];          // 5 slots, true = glass already poured today
+  // Added 2026-12-08 (POST /api/profile). Optional: profiles stored before have neither.
+  displayName?: string;            // the name the player chose (2-16 chars, shared/profile.ts)
+  look?: 'man' | 'woman';          // the character who walks the island
 }
 
 export interface LeaderboardRow { rank: number; username: string; total: number; streak: number; }

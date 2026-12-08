@@ -161,7 +161,7 @@ export interface NightSummary {
   streakMilestone?: 3 | 7 | 14 | 30;   // présent seulement la nuit où on atteint un palier
   freezeUsed: boolean;   // true si un glaçon a protégé la nuit d'hier
   rank: number;
-  shareText: string;     // "☕ Nuit #24 🍺98 🧚100 👻71 ⛵88 🧙94 = 451 · 🔥12"
+  shareText: string;     // "nassime served Night #24: 451/500 · 🔥12 nights\n\n🟩🟩🟨🟨🟨" (depuis le 8 déc, shared/shareText.ts)
 }
 
 // ---------- player ----------
@@ -177,6 +177,9 @@ export interface PlayerState {
   collection: GlassModel[];
   decor: string[];                 // déco du café achetée
   playedToday: boolean[];          // 5 cases, true = verre déjà versé aujourd'hui
+  // Ajoutés le 8 déc (POST /api/profile). Optionnels : les anciens profils ne les ont pas.
+  displayName?: string;            // nom choisi par le joueur (2 à 16 caractères, shared/profile.ts)
+  look?: 'man' | 'woman';          // personnage qui marche sur l'île
 }
 
 export interface LeaderboardRow { rank: number; username: string; total: number; streak: number; }
@@ -193,6 +196,7 @@ export interface LeaderboardRow { rank: number; username: string; total: number;
 | `GET /api/leaderboard?scope=day\|all` | — | `LeaderboardRow[]` (top 50 + le joueur) | |
 | `POST /api/level/complete` | `{ levelId, scores: number[] }` | `{ stars, player: PlayerState }` | mode Niveaux, recalcul serveur aussi |
 | `POST /api/decor/buy` | `{ item }` | `PlayerState` | |
+| `POST /api/profile` | `{ displayName, look }` | `PlayerState` | nom + personnage, gardés dans Redis pour toujours ; 400 si le nom est refusé |
 
 ### 6.3 Les fichiers 3D (P2 → P1)
 
