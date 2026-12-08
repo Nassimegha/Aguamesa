@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-labelledby="t d">
+  <title id="t">One night of Aguamesa, from midnight to the share comment</title>
+  <desc id="d">Five stations on a rail between two floors. On Reddit's servers: at 00:00 UTC the scheduler posts tonight's night; the server pours again with the same formula; the share comment is posted. On your phone: you hold and release, sending only the hold time; the crowd line and beat percent appear. A drop travels along the rail.</desc>
+  <defs>
+    <clipPath id="card"><rect width="1280" height="420" rx="24"/></clipPath>
+    <style>
+      .f { font-family: 'Baloo 2', 'Trebuchet MS', 'Segoe UI', Arial, sans-serif; }
+      .h { font-size: 19px; font-weight: 700; fill: #f3ecd0; }
+      .s { font-size: 14px; fill: #f3ecd0; fill-opacity: 0.78; }
+      .top text { paint-order: stroke; stroke: #1d2622; stroke-width: 8px; stroke-linejoin: round; }
+      .bot text { paint-order: stroke; stroke: #211827; stroke-width: 8px; stroke-linejoin: round; }
+      .floor { font-size: 13px; font-weight: 700; letter-spacing: 2px; }
+    </style>
+  </defs>
+  <g clip-path="url(#card)">
+    <rect width="1280" height="420" fill="#16111c"/>
+    <!-- floors -->
+    <rect y="0" width="1280" height="210" fill="#1d2622"/>
+    <rect y="210" width="1280" height="210" fill="#211827"/>
+    <text x="28" y="34" class="f floor" fill="#4fb0a8">ON REDDIT'S SERVERS · DEVVIT + REDIS</text>
+    <text x="28" y="404" class="f floor" fill="#e0a93c">ON YOUR PHONE · INSIDE THE POST</text>
+
+    <!-- rail -->
+    <path id="rail" d="M130 96 C 250 96, 250 330, 370 330 C 490 330, 490 96, 640 96 C 790 96, 790 330, 910 330 C 1030 330, 1030 96, 1150 96"
+          fill="none" stroke="#f3ecd0" stroke-opacity="0.25" stroke-width="3" stroke-dasharray="8 8"/>
+    <!-- the drop that travels -->
+    <path d="M0 -11 C5 -4 9 0 9 4 A9 9 0 0 1 -9 4 C-9 0 -5 -4 0 -11 Z" fill="#e0703c">
+      <animateMotion dur="7s" repeatCount="indefinite" rotate="0">
+        <mpath href="#rail"/>
+      </animateMotion>
+    </path>
+
+    <!-- 1 -->
+    <g class="top" transform="translate(130 96)">
+      <circle r="30" fill="#2f3b36" stroke="#4fb0a8" stroke-width="3"/>
+      <circle r="15" fill="none" stroke="#f3ecd0" stroke-width="3"/>
+      <path d="M0 -9 V0 L7 5" stroke="#f3ecd0" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <text x="0" y="58" text-anchor="middle" class="f h">00:00 UTC</text>
+      <text x="0" y="78" text-anchor="middle" class="f s">the scheduler posts tonight</text>
+    </g>
+    <!-- 2 -->
+    <g class="bot" transform="translate(370 330)">
+      <circle r="30" fill="#3a2a22" stroke="#e0a93c" stroke-width="3"/>
+      <path d="M-9 -13 L9 -13 L6 13 L-6 13 Z" fill="none" stroke="#f3ecd0" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="-7" y="2" width="14" height="9" fill="#e0a93c"/>
+      <text x="0" y="-66" text-anchor="middle" class="f h">Hold, release</text>
+      <text x="0" y="-46" text-anchor="middle" class="f s">the phone sends only holdMs</text>
+    </g>
+    <!-- 3 -->
+    <g class="top" transform="translate(640 96)">
+      <circle r="30" fill="#2f3b36" stroke="#4fb0a8" stroke-width="3"/>
+      <path d="M-11 -8 H11 M-11 0 H11 M-11 8 H11" stroke="#f3ecd0" stroke-width="3" stroke-linecap="round"/>
+      <text x="0" y="58" text-anchor="middle" class="f h">The server pours again</text>
+      <text x="0" y="78" text-anchor="middle" class="f s">same formula: shared/pour.ts</text>
+    </g>
+    <!-- 4 -->
+    <g class="bot" transform="translate(910 330)">
+      <circle r="30" fill="#3a2a22" stroke="#e0a93c" stroke-width="3"/>
+      <line x1="-14" y1="4" x2="14" y2="4" stroke="#4fb0a8" stroke-width="4" stroke-linecap="round"/>
+      <line x1="-14" y1="-6" x2="14" y2="-6" stroke="#e0a93c" stroke-width="3" stroke-dasharray="5 4"/>
+      <text x="0" y="-66" text-anchor="middle" class="f h">The crowd line</text>
+      <text x="0" y="-46" text-anchor="middle" class="f s">"Beat 82% of players"</text>
+    </g>
+    <!-- 5 -->
+    <g class="top" transform="translate(1150 96)">
+      <circle r="30" fill="#2f3b36" stroke="#4fb0a8" stroke-width="3"/>
+      <path d="M-13 -10 H13 V6 H-2 L-9 13 V6 H-13 Z" fill="none" stroke="#f3ecd0" stroke-width="3" stroke-linejoin="round"/>
+      <text x="0" y="58" text-anchor="middle" class="f h">One-tap share</text>
+      <text x="0" y="78" text-anchor="middle" class="f s">a comment, as you</text>
+    </g>
+  </g>
+</svg>

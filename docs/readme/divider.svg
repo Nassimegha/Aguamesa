@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="28" viewBox="0 0 1280 28" aria-hidden="true">
+  <line x1="40" y1="14" x2="600" y2="14" stroke="#e0a93c" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="10 8" stroke-linecap="round"/>
+  <line x1="680" y1="14" x2="1240" y2="14" stroke="#e0a93c" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="10 8" stroke-linecap="round"/>
+  <path d="M640 3 C646 11 652 15 652 20 A12 12 0 0 1 628 20 C628 15 634 11 640 3 Z" fill="#e0703c">
+    <animate attributeName="opacity" values="1;0.55;1" dur="2.4s" repeatCount="indefinite"/>
+  </path>
+</svg>

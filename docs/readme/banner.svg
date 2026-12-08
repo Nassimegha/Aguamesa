@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="440" viewBox="0 0 1280 440" role="img" aria-labelledby="t d">
+  <title id="t">Aguamesa: hold to pour, release on the line</title>
+  <desc id="d">A midnight café at night. A brass tap pours amber into a glass; the liquid rises to a dashed gold line, a few last drops fall, and a paper card says 100, Perfect.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#120e18"/>
+      <stop offset="1" stop-color="#211827"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.74" cy="0.62" r="0.42">
+      <stop offset="0" stop-color="#e0a93c" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#e0a93c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="amber" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2b54a"/>
+      <stop offset="1" stop-color="#c9661f"/>
+    </linearGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8a6a2e"/>
+      <stop offset="0.5" stop-color="#e8c37a"/>
+      <stop offset="1" stop-color="#8a6a2e"/>
+    </linearGradient>
+    <clipPath id="glass">
+      <path d="M898 148 L1052 148 L1036 352 Q1034 362 1024 362 L926 362 Q916 362 914 352 Z"/>
+    </clipPath>
+    <clipPath id="card"><rect width="1280" height="440" rx="28"/></clipPath>
+    <style>
+      .serif { font-family: 'Baloo 2', 'Trebuchet MS', 'Segoe UI', Arial, sans-serif; }
+    </style>
+  </defs>
+
+  <g clip-path="url(#card)">
+  <rect width="1280" height="440" rx="28" fill="url(#sky)"/>
+  <rect width="1280" height="440" rx="28" fill="url(#glow)"/>
+
+  <!-- stars -->
+  <g fill="#f3ecd0">
+    <circle cx="90" cy="60" r="1.6"><animate attributeName="opacity" values="0.2;1;0.2" dur="3.1s" repeatCount="indefinite"/></circle>
+    <circle cx="300" cy="34" r="1.2"><animate attributeName="opacity" values="1;0.3;1" dur="2.4s" repeatCount="indefinite"/></circle>
+    <circle cx="520" cy="70" r="1.8"><animate attributeName="opacity" values="0.3;1;0.3" dur="3.7s" repeatCount="indefinite"/></circle>
+    <circle cx="700" cy="40" r="1.3"><animate attributeName="opacity" values="1;0.2;1" dur="2.9s" repeatCount="indefinite"/></circle>
+    <circle cx="1180" cy="64" r="1.5"><animate attributeName="opacity" values="0.4;1;0.4" dur="3.3s" repeatCount="indefinite"/></circle>
+    <circle cx="1230" cy="220" r="1.1"><animate attributeName="opacity" values="1;0.3;1" dur="2.6s" repeatCount="indefinite"/></circle>
+    <circle cx="640" cy="380" r="1.2"><animate attributeName="opacity" values="0.3;1;0.3" dur="4.1s" repeatCount="indefinite"/></circle>
+  </g>
+  <!-- moon -->
+  <circle cx="1196" cy="92" r="26" fill="#f3ecd0" opacity="0.9"/>
+  <circle cx="1208" cy="84" r="24" fill="#16111c"/>
+
+  <!-- words -->
+  <text x="72" y="146" class="serif" font-size="96" font-weight="700" fill="#f3ecd0" letter-spacing="1">Aguamesa</text>
+  <text x="76" y="198" class="serif" font-size="30" font-weight="700" fill="#e0a93c">Hold to pour. Release on the line.</text>
+  <text x="76" y="244" class="serif" font-size="19" fill="#f3ecd0" opacity="0.82">A daily 3D pouring game inside a Reddit post.</text>
+  <text x="76" y="272" class="serif" font-size="19" fill="#f3ecd0" opacity="0.82">One night for everyone, five strange customers, one try.</text>
+
+  <!-- chips -->
+  <g class="serif" font-size="15" font-weight="700">
+    <rect x="76" y="304" width="128" height="34" rx="17" fill="none" stroke="#4fb0a8" stroke-width="2"/>
+    <text x="140" y="326" text-anchor="middle" fill="#4fb0a8">Devvit Web</text>
+    <rect x="214" y="304" width="112" height="34" rx="17" fill="none" stroke="#e0a93c" stroke-width="2"/>
+    <text x="270" y="326" text-anchor="middle" fill="#e0a93c">Three.js</text>
+    <rect x="336" y="304" width="150" height="34" rx="17" fill="none" stroke="#e0703c" stroke-width="2"/>
+    <text x="411" y="326" text-anchor="middle" fill="#e0703c">Phone first</text>
+    <rect x="496" y="304" width="190" height="34" rx="17" fill="none" stroke="#f3ecd0" stroke-opacity="0.5" stroke-width="2"/>
+    <text x="591" y="326" text-anchor="middle" fill="#f3ecd0" fill-opacity="0.8">A new night at 00:00</text>
+  </g>
+
+  <!-- counter -->
+  <rect x="0" y="362" width="1280" height="16" fill="#5a3b26"/>
+  <rect x="0" y="378" width="1280" height="62" fill="#3d281b"/>
+
+  <!-- tap -->
+  <rect x="930" y="18" width="94" height="26" rx="10" fill="url(#brass)"/>
+  <rect x="964" y="40" width="26" height="30" rx="6" fill="url(#brass)"/>
+  <rect x="969" y="66" width="16" height="12" rx="4" fill="#6e5222"/>
+
+  <!-- stream: only while the finger is down -->
+  <rect x="973" y="76" width="8" height="280" rx="4" fill="url(#amber)" opacity="0">
+    <animate attributeName="opacity" values="0;0;0.95;0.95;0;0" keyTimes="0;0.08;0.1;0.4;0.43;1" dur="6s" repeatCount="indefinite"/>
+  </rect>
+  <!-- last drops after release -->
+  <circle cx="977" cy="80" r="4.5" fill="#f2b54a" opacity="0">
+    <animate attributeName="cy" values="80;80;80;196;196" keyTimes="0;0.43;0.44;0.52;1" dur="6s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.43;0.44;0.51;0.52;1" dur="6s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="977" cy="80" r="3.5" fill="#f2b54a" opacity="0">
+    <animate attributeName="cy" values="80;80;80;196;196" keyTimes="0;0.47;0.48;0.56;1" dur="6s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.47;0.48;0.55;0.56;1" dur="6s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- liquid, clipped to the glass -->
+  <g clip-path="url(#glass)">
+    <rect x="890" y="148" width="170" height="220" fill="#f3ecd0" opacity="0.05"/>
+    <g>
+      <rect x="890" y="192" width="170" height="200" fill="url(#amber)"/>
+      <rect x="890" y="188" width="170" height="9" rx="4" fill="#fff4d6" opacity="0.85"/>
+      <animateTransform attributeName="transform" type="translate" values="0 180;0 180;0 2;0 0;0 0;0 180" keyTimes="0;0.08;0.42;0.5;0.93;1" dur="6s" repeatCount="indefinite"/>
+    </g>
+  </g>
+  <!-- glass outline -->
+  <path d="M898 148 L1052 148 L1036 352 Q1034 362 1024 362 L926 362 Q916 362 914 352 Z" fill="none" stroke="#f3ecd0" stroke-width="5" stroke-linejoin="round" opacity="0.9"/>
+  <path d="M912 166 L924 330" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.25"/>
+
+  <!-- the line -->
+  <line x1="888" y1="190" x2="1062" y2="190" stroke="#e0a93c" stroke-width="3" stroke-dasharray="10 7"/>
+  <text x="880" y="186" class="serif" font-size="15" font-weight="700" fill="#e0a93c" text-anchor="end">the line</text>
+  <!-- crowd line (where everyone else stopped) -->
+  <line x1="1046" y1="206" x2="1074" y2="206" stroke="#4fb0a8" stroke-width="3"/>
+  <text x="1080" y="211" class="serif" font-size="14" font-weight="700" fill="#4fb0a8">crowd</text>
+
+  <!-- score card -->
+  <g opacity="0">
+    <rect x="1092" y="246" width="150" height="100" rx="18" fill="#fbf1dc"/>
+    <text x="1167" y="304" class="serif" font-size="48" font-weight="700" fill="#3f9e5c" text-anchor="middle">100</text>
+    <text x="1167" y="330" class="serif" font-size="16" font-weight="700" fill="#3b2a1e" text-anchor="middle" letter-spacing="2">PERFECT!</text>
+    <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.55;0.6;0.86;0.92;1" dur="6s" repeatCount="indefinite"/>
+  </g>
+  </g>
+</svg>

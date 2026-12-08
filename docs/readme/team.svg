@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="250" viewBox="0 0 1280 250" role="img" aria-labelledby="t d">
+  <title id="t">The team behind Aguamesa</title>
+  <desc id="d">Three paper cards. Marwa, @marwa541, P1 Gameplay: the pour formula, liquid and twists, the levels. Nassime, @Nassimegha, P2 World and interface: six 3D bars, 180 customers, the island map, every screen. Mohamed, @bbenrachid, P3 Reddit and server: nightly posts, server scoring, streaks, leaderboards, the share comment.</desc>
+  <defs>
+    <style>
+      .f { font-family: 'Baloo 2', 'Trebuchet MS', 'Segoe UI', Arial, sans-serif; }
+      .name { font-size: 28px; font-weight: 700; fill: #3b2a1e; }
+      .at { font-size: 15px; font-weight: 700; fill: #a94f28; }
+      .role { font-size: 13px; font-weight: 700; letter-spacing: 2px; }
+      .t { font-size: 15px; fill: #3b2a1e; }
+    </style>
+  </defs>
+
+  <g>
+    <rect x="8" y="10" width="404" height="230" rx="20" fill="#fbf1dc"/>
+    <rect x="8" y="10" width="404" height="10" rx="5" fill="#e0703c"/>
+    <text x="36" y="58" class="f role" fill="#e0703c">P1 · GAMEPLAY</text>
+    <text x="36" y="98" class="f name">Marwa</text>
+    <text x="36" y="122" class="f at">@marwa541</text>
+    <text x="36" y="160" class="f t">The pour formula, the liquid,</text>
+    <text x="36" y="182" class="f t">the twists and the levels.</text>
+    <text x="36" y="214" class="f t" fill-opacity="0.7">src/client/game · src/shared/pour.ts</text>
+  </g>
+  <g transform="translate(430 0)">
+    <rect x="8" y="10" width="404" height="230" rx="20" fill="#fbf1dc"/>
+    <rect x="8" y="10" width="404" height="10" rx="5" fill="#e0a93c"/>
+    <text x="36" y="58" class="f role" fill="#b07e1f">P2 · WORLD AND INTERFACE</text>
+    <text x="36" y="98" class="f name">Nassime</text>
+    <text x="36" y="122" class="f at">@Nassimegha</text>
+    <text x="36" y="160" class="f t">Six 3D bars, 180 customers,</text>
+    <text x="36" y="182" class="f t">the island map, every screen.</text>
+    <text x="36" y="214" class="f t" fill-opacity="0.7">src/client/world · src/client/ui · blender</text>
+  </g>
+  <g transform="translate(860 0)">
+    <rect x="8" y="10" width="404" height="230" rx="20" fill="#fbf1dc"/>
+    <rect x="8" y="10" width="404" height="10" rx="5" fill="#4fb0a8"/>
+    <text x="36" y="58" class="f role" fill="#2f8a83">P3 · REDDIT AND SERVER</text>
+    <text x="36" y="98" class="f name">Mohamed</text>
+    <text x="36" y="122" class="f at">@bbenrachid</text>
+    <text x="36" y="160" class="f t">Nightly posts, server scoring,</text>
+    <text x="36" y="182" class="f t">streaks, leaderboards, sharing.</text>
+    <text x="36" y="214" class="f t" fill-opacity="0.7">src/server · content · devvit.json</text>
+  </g>
+</svg>

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="170" viewBox="0 0 1280 170" role="img" aria-labelledby="t d">
+  <title id="t">Aguamesa in numbers</title>
+  <desc id="d">6 hand-built 3D bars, 180 animated customers, 60 levels, 8 glasses, 9 twists, 334 automated tests.</desc>
+  <defs>
+    <style>
+      .f { font-family: 'Baloo 2', 'Trebuchet MS', 'Segoe UI', Arial, sans-serif; }
+      .n { font-size: 54px; font-weight: 700; }
+      .l { font-size: 16px; fill: #f3ecd0; fill-opacity: 0.8; }
+    </style>
+  </defs>
+  <rect width="1280" height="170" rx="24" fill="#16111c"/>
+  <g class="f" text-anchor="middle">
+    <text x="107" y="92" class="n" fill="#e0703c">6</text>
+    <text x="107" y="124" class="l">hand-built 3D bars</text>
+    <text x="320" y="92" class="n" fill="#e0a93c">180</text>
+    <text x="320" y="124" class="l">animated customers</text>
+    <text x="533" y="92" class="n" fill="#4fb0a8">60</text>
+    <text x="533" y="124" class="l">levels, 1 to 3 stars</text>
+    <text x="746" y="92" class="n" fill="#f3ecd0">8</text>
+    <text x="746" y="124" class="l">glasses to collect</text>
+    <text x="959" y="92" class="n" fill="#e0703c">9</text>
+    <text x="959" y="124" class="l">twists</text>
+    <text x="1172" y="92" class="n" fill="#78b159">334</text>
+    <text x="1172" y="124" class="l">automated tests</text>
+  </g>
+  <g stroke="#f3ecd0" stroke-opacity="0.12" stroke-width="2">
+    <line x1="213" y1="44" x2="213" y2="132"/>
+    <line x1="426" y1="44" x2="426" y2="132"/>
+    <line x1="640" y1="44" x2="640" y2="132"/>
+    <line x1="853" y1="44" x2="853" y2="132"/>
+    <line x1="1066" y1="44" x2="1066" y2="132"/>
+  </g>
+</svg>

@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="300" viewBox="0 0 1280 300" role="img" aria-labelledby="t d">
+  <title id="t">The week at Aguamesa</title>
+  <desc id="d">Four chalkboard cards. Monday to Thursday, Regular Night: 5 glasses, a new twist each time. Friday, Lights Out: the line vanishes the moment you start pouring. Saturday, Rush Hour: 7 glasses, scored out of 700. Sunday, Boss Cocktail: the last glass has 3 layers, stop 3 times.</desc>
+  <defs>
+    <style>
+      .f { font-family: 'Baloo 2', 'Trebuchet MS', 'Segoe UI', Arial, sans-serif; }
+      .day { font-size: 14px; font-weight: 700; letter-spacing: 2px; fill: #e0a93c; }
+      .name { font-size: 24px; font-weight: 700; fill: #f3ecd0; }
+      .line { font-size: 15px; fill: #f3ecd0; fill-opacity: 0.8; }
+      .glass { fill: none; stroke: #f3ecd0; stroke-width: 3.5; stroke-linejoin: round; }
+    </style>
+  </defs>
+
+  <!-- card frame helper: wooden rim + chalkboard -->
+  <g>
+    <rect x="8" y="8" width="302" height="284" rx="18" fill="#6b4630"/>
+    <rect x="18" y="18" width="282" height="264" rx="12" fill="#2f3b36"/>
+    <text x="40" y="52" class="f day">MON – THU</text>
+    <text x="40" y="84" class="f name">Regular Night</text>
+    <text x="40" y="110" class="f line">5 glasses, a new twist</text>
+    <text x="40" y="130" class="f line">each time.</text>
+    <g transform="translate(159 0)">
+      <path class="glass" d="M-34 160 H34 L27 260 H-27 Z"/>
+      <rect x="-30" y="214" width="58" height="44" fill="#e0703c" opacity="0.85"/>
+      <line x1="-40" y1="200" x2="40" y2="200" stroke="#e0a93c" stroke-width="3" stroke-dasharray="8 6"/>
+    </g>
+  </g>
+
+  <g transform="translate(320 0)">
+    <rect x="8" y="8" width="302" height="284" rx="18" fill="#6b4630"/>
+    <rect x="18" y="18" width="282" height="264" rx="12" fill="#2f3b36"/>
+    <text x="40" y="52" class="f day">FRIDAY</text>
+    <text x="40" y="84" class="f name">Lights Out</text>
+    <text x="40" y="110" class="f line">The line vanishes the moment</text>
+    <text x="40" y="130" class="f line">you start pouring.</text>
+    <g transform="translate(159 0)">
+      <path class="glass" d="M-34 160 H34 L27 260 H-27 Z"/>
+      <rect x="-30" y="226" width="58" height="32" fill="#e0703c" opacity="0.85">
+        <animate attributeName="y" values="250;250;206;206;250" keyTimes="0;0.2;0.7;0.95;1" dur="4s" repeatCount="indefinite"/>
+        <animate attributeName="height" values="8;8;52;52;8" keyTimes="0;0.2;0.7;0.95;1" dur="4s" repeatCount="indefinite"/>
+      </rect>
+      <line x1="-40" y1="200" x2="40" y2="200" stroke="#e0a93c" stroke-width="3" stroke-dasharray="8 6">
+        <animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.2;0.26;0.95;1" dur="4s" repeatCount="indefinite"/>
+      </line>
+    </g>
+  </g>
+
+  <g transform="translate(640 0)">
+    <rect x="8" y="8" width="302" height="284" rx="18" fill="#6b4630"/>
+    <rect x="18" y="18" width="282" height="264" rx="12" fill="#2f3b36"/>
+    <text x="40" y="52" class="f day">SATURDAY</text>
+    <text x="40" y="84" class="f name">Rush Hour</text>
+    <text x="40" y="110" class="f line">7 glasses back to back,</text>
+    <text x="40" y="130" class="f line">scored out of 700.</text>
+    <g fill="none" stroke="#f3ecd0" stroke-width="2.5" stroke-linejoin="round">
+      <path d="M44 200 H72 L69 250 H47 Z"/>
+      <path d="M80 200 H108 L105 250 H83 Z"/>
+      <path d="M116 200 H144 L141 250 H119 Z"/>
+      <path d="M152 200 H180 L177 250 H155 Z"/>
+      <path d="M188 200 H216 L213 250 H191 Z"/>
+      <path d="M224 200 H252 L249 250 H227 Z"/>
+      <path d="M260 200 H288 L285 250 H263 Z" stroke="#e0a93c"/>
+    </g>
+    <g fill="#e0703c" opacity="0.85">
+      <rect x="47" y="222" width="22" height="27"/>
+      <rect x="83" y="220" width="22" height="29"/>
+      <rect x="119" y="224" width="22" height="25"/>
+      <rect x="155" y="219" width="22" height="30"/>
+      <rect x="191" y="223" width="22" height="26"/>
+      <rect x="227" y="221" width="22" height="28"/>
+    </g>
+    <text x="274" y="272" class="f" font-size="14" font-weight="700" fill="#e0a93c" text-anchor="middle">/700</text>
+  </g>
+
+  <g transform="translate(960 0)">
+    <rect x="8" y="8" width="302" height="284" rx="18" fill="#6b4630"/>
+    <rect x="18" y="18" width="282" height="264" rx="12" fill="#2f3b36"/>
+    <text x="40" y="52" class="f day">SUNDAY</text>
+    <text x="40" y="84" class="f name">Boss Cocktail</text>
+    <text x="40" y="110" class="f line">The last glass has 3 layers:</text>
+    <text x="40" y="130" class="f line">stop 3 times.</text>
+    <g transform="translate(159 0)">
+      <path class="glass" d="M-40 160 H40 L4 214 V252 H22 V258 H-22 V252 H-4 V214 Z"/>
+      <path d="M-33 167 H33 L22 184 H-22 Z" fill="#e0a93c"/>
+      <path d="M-22 184 H22 L14 196 H-14 Z" fill="#e0703c"/>
+      <path d="M-14 196 H14 L5 209 H-5 Z" fill="#4fb0a8"/>
+      <line x1="-46" y1="184" x2="-36" y2="184" stroke="#f3ecd0" stroke-width="2"/>
+      <line x1="-46" y1="196" x2="-26" y2="196" stroke="#f3ecd0" stroke-width="2"/>
+      <line x1="-46" y1="167" x2="-38" y2="167" stroke="#f3ecd0" stroke-width="2"/>
+    </g>
+  </g>
+</svg>
