@@ -60,6 +60,8 @@ export function createHud(
   showTips = true,
   audio?: MuteControl,
   exit?: ExitControl,
+  /** A short line under the bar, e.g. the next decor reward ("2 more levels → The café cat"). */
+  note?: string,
 ): Hud {
   const el = document.createElement('div');
   el.className = 'hud';
@@ -69,6 +71,7 @@ export function createHud(
       <span class="hud__glass" data-glass></span>
       ${goal ? `<span class="hud__goal">${goal}</span>` : ''}
     </div>
+    ${note ? '<div class="hud__note" data-note></div>' : ''}
     ${audio ? '<button class="hud__mute" data-mute type="button"></button>' : ''}
     ${exit ? `<button class="btn btn--icon btn--ghost hud__exit" data-exit type="button" aria-label="${exit.ariaLabel}">←</button>` : ''}
     <div class="hud__hint" data-hint>Hold to pour · release on the line</div>
@@ -77,6 +80,8 @@ export function createHud(
   const glassEl = el.querySelector<HTMLElement>('[data-glass]')!;
   const pop = el.querySelector<HTMLElement>('[data-pop]')!;
   const hint = el.querySelector<HTMLElement>('[data-hint]')!;
+  const noteEl = el.querySelector<HTMLElement>('[data-note]');
+  if (noteEl && note) noteEl.textContent = note;
   let hideTimer = 0;
   let sum = 0;
   /** The glass being played (setGlass), and the glass whose card is open (-1: none). */

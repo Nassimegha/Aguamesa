@@ -123,6 +123,8 @@ export interface LevelResultView {
    * labelled `nextLabel`) and "Map". No Replay, no level list.
    */
   fromMap?: { nextLabel: string };
+  /** Player mode: the next decor reward ("2 more levels → The café cat"), text only. */
+  decorLine?: string;
 }
 
 export interface LevelResultActions {
@@ -164,6 +166,7 @@ export function showLevelResult(view: LevelResultView, actions: LevelResultActio
         ${view.thresholds.map(bar).join('')}
       </div>
       <div class="score-row">${chips}</div>
+      ${view.decorLine ? '<div class="lvl-result__decor" data-decor-line></div>' : ''}
       ${
         view.fromMap
           ? `<div class="lvl-result__actions">
@@ -180,6 +183,8 @@ export function showLevelResult(view: LevelResultView, actions: LevelResultActio
     `,
     'lvl-result-screen',
   );
+  const decorEl = screen.el.querySelector<HTMLElement>('[data-decor-line]');
+  if (decorEl && view.decorLine) decorEl.textContent = `🪴 ${view.decorLine}`;
   screen.el.querySelector('[data-replay]')?.addEventListener('click', actions.onReplay);
   screen.el.querySelector('[data-next]')?.addEventListener('click', actions.onNext);
   bindBack(screen, actions.onClose);

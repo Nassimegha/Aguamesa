@@ -78,6 +78,34 @@ export function levelForTier(tier: number): number {
   return [1, 1, 2, 4, 7, 12][Math.max(0, Math.min(MAX_DECOR_TIER, tier))]!;
 }
 
+/**
+ * Player mode: levels cleared in a place (≥ 1★, 0 to 10) → that place's decor tier. A new
+ * item every 2 levels; the full bar only after 8 levels of that place.
+ *   0-1 → 1 (bare bar) · 2-3 → 2 · 4-5 → 3 · 6-7 → 4 · 8-10 → 5
+ */
+export function decorTierForLevels(cleared: number): number {
+  const n = Math.max(0, Math.floor(cleared));
+  return Math.min(MAX_DECOR_TIER, 1 + Math.floor(n / 2));
+}
+
+/** Levels to clear in a place for `tier` (inverse of decorTierForLevels): 0, 2, 4, 6, 8. */
+export function levelsForTier(tier: number): number {
+  return (Math.max(1, Math.min(MAX_DECOR_TIER, tier)) - 1) * 2;
+}
+
+/** Levels of `place` with at least 1★ ("cafe-01".."cafe-10" in PlayerState.stars). */
+export function levelsClearedIn(stars: Readonly<Record<string, number>>, place: LocationId): number {
+  return Object.entries(stars).filter(([id, n]) => id.startsWith(`${place}-`) && n >= 1).length;
+}
+
+/** The next reward line: "2 more levels → The café cat", or "Your bar is complete ✨". */
+export function nextDecorLine(place: LocationId, cleared: number): string {
+  const tier = decorTierForLevels(cleared);
+  if (tier >= MAX_DECOR_TIER) return 'Your bar is complete ✨';
+  const more = levelsForTier(tier + 1) - cleared;
+  return `${more} more level${more === 1 ? '' : 's'} → ${DECOR_TIER_NAMES[place][tier - 1]}`;
+}
+
 /** What each tier adds, per location (Visit panel, "your bar grew" toast). */
 export const DECOR_TIER_NAMES: Record<LocationId, [string, string, string, string]> = {
   cafe: ['Fresh flowers', 'Mirror & photos', 'The café cat', 'Neon & string lights'],

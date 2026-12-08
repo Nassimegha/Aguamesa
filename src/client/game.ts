@@ -12,8 +12,10 @@ import { mockApi } from './mockApi';
 import { createScene } from './world/scene';
 import {
   DECOR_TIER_NAMES,
-  decorTierFor,
-  levelForTier,
+  decorTierForLevels,
+  levelsClearedIn,
+  levelsForTier,
+  nextDecorLine,
   loadLocation,
   MAX_DECOR_TIER,
   type LocationId,
@@ -57,7 +59,7 @@ import {
   unlockNeed,
   type GameMode,
 } from './progress';
-import { SPEECH_MS, SPEECH_REACTION_MS } from './ui/timings';
+import { MESSAGE_FADE_MS, SPEECH_MS, SPEECH_REACTION_MS, TOAST_MS } from './ui/timings';
 import { STREAK_REWARD_IDS } from './world/streakRewards';
 import { createHud, tipFor, type ExitControl, type Hud } from './ui/hud';
 import type { Screen } from './ui/screen';
@@ -299,63 +301,63 @@ function frameGameplayCamera(): void {
   cam.lookAt(cameraTarget());
 }
 
-/** The player's decor tier (1..5), from their server level. */
-const playerDecorTier = (): number => decorTierFor(player?.serverLevel ?? 1);
+/** Levels of a place cleared (≥ 1★) by this player: what grows that place's decor. */
+const clearedIn = (location: LocationId): number => levelsClearedIn(player?.stars ?? {}, location);
 
-/** The highest decor tier this device has already shown (so new things can "pop" in once). */
-const SEEN_TIER_KEY = 'aguamesa.seenDecorTier';
-function seenDecorTier(): number {
+/**
+ * A place's decor tier (1..5). Player mode: from the levels cleared in THAT place (a new item
+ * every 2 levels, full bar at 8). Judge mode: the full bar everywhere.
+ */
+const playerDecorTier = (location: LocationId): number =>
+  currentMode() === 'judge' ? MAX_DECOR_TIER : decorTierForLevels(clearedIn(location));
+
+/** The highest decor tier this device has already shown, per place (new items "pop" in once). */
+const seenTierKey = (location: LocationId): string => `aguamesa.seenDecorTier.${location}`;
+function seenDecorTier(location: LocationId): number {
   try {
-    return Number(window.localStorage.getItem(SEEN_TIER_KEY)) || 0;
+    return Number(window.localStorage.getItem(seenTierKey(location))) || 0;
   } catch {
     return 0;
   }
 }
-function markDecorTierSeen(tier: number): void {
+function markDecorTierSeen(location: LocationId, tier: number): void {
   try {
-    window.localStorage.setItem(SEEN_TIER_KEY, String(tier));
+    window.localStorage.setItem(seenTierKey(location), String(tier));
   } catch {
     // storage blocked: the pop simply won't play
   }
 }
 
+/** "Your bar grew: Mirror & photos!" (the item a tier adds in that place). */
+const barGrewTitle = (location: LocationId, tier: number): string =>
+  `Your bar grew: ${DECOR_TIER_NAMES[location][tier - 2] ?? 'something new'}!`;
+/** Tiers already announced on a level result: the pop on the next visit then stays silent. */
+const announcedTier = new Map<LocationId, number>();
+
 /**
- * Dresses a bar for the player: their decor tier and their streak rewards. If the bar grew
- * since this device last saw it, the new decor drops in with a bounce and a banner names it.
+ * Dresses a bar for the player: this place's decor tier and their streak rewards. If the bar
+ * grew since this device last saw it, the new decor drops in with a bounce and a banner names
+ * it (unless the level result already said so).
  */
 function dressBar(loc: LoadedLocation, location: LocationId): void {
-  const tier = playerDecorTier();
-  const seen = seenDecorTier();
+  const tier = playerDecorTier(location);
+  const seen = seenDecorTier(location);
   loc.setStreakRewards(player?.decor ?? [], player?.username);
   if (seen > 0 && tier > seen) {
     loc.setDecorTier(seen);
     window.setTimeout(() => {
       loc.setDecorTier(tier, true);
-      showToast(`Your bar grew! · Level ${tier}`, `+ ${DECOR_TIER_NAMES[location][tier - 2] ?? 'something new'}`);
+      if ((announcedTier.get(location) ?? 0) < tier) showToast(barGrewTitle(location, tier), LOCATION_INFO[location].name);
     }, 900);
   } else {
     loc.setDecorTier(tier);
   }
-  markDecorTierSeen(tier);
+  markDecorTierSeen(location, tier);
 }
 
 /** Visit preview: every streak reward at bar level 5, the player's own below. */
 const ALL_STREAK_REWARDS: readonly string[] = Object.values(STREAK_REWARD_IDS);
 
-/** Same rule as the server (night.ts): serverLevel = 1 + floor(tips / 100). */
-const TIPS_PER_LEVEL = 100;
-
-/**
- * Did tonight's tips push the bar into a new decor tier? Only for a freshly finished night
- * (a replayed summary was already counted in player.tips).
- */
-function barGrowth(night: DailyService, tipsTonight: number): { tier: number; what: string; place: string } | undefined {
-  if (!player || player.lastPlayedDayId === night.dayId) return undefined;
-  const before = decorTierFor(player.serverLevel);
-  const after = decorTierFor(1 + Math.floor((player.tips + tipsTonight) / TIPS_PER_LEVEL));
-  if (after <= before) return undefined;
-  return { tier: after, what: DECOR_TIER_NAMES[night.location][after - 2] ?? 'something new', place: LOCATION_INFO[night.location].name };
-}
 
 
 /**
@@ -483,7 +485,16 @@ async function openCafe(
   location: LocationId,
   hudLabel: string,
   glasses: readonly GlassSpec[],
-  options: { goal?: string; chalkNight: number; tips: boolean; seed?: string; forceTutorial?: boolean; exit?: ExitControl },
+  options: {
+    goal?: string;
+    chalkNight: number;
+    tips: boolean;
+    seed?: string;
+    forceTutorial?: boolean;
+    exit?: ExitControl;
+    /** A line under the HUD bar (Player mode levels: the next decor reward). */
+    note?: string;
+  },
 ): Promise<CafeSession> {
   // Who comes tonight: a draw fixed by the date for Tonight's Shift (same evening for
   // everyone), random in Levels mode. The .glb files start downloading right away.
@@ -506,7 +517,7 @@ async function openCafe(
   fadeIn();
   const sound = createGameAudio();
   const stage = createGlassStage({ game, inputElement: canvas, placeGlass: (root) => loc.placeGlass(root), sound });
-  const hud = createHud(hudLabel, options.goal, streak, options.tips, sound, options.exit);
+  const hud = createHud(hudLabel, options.goal, streak, options.tips, sound, options.exit, options.note);
   loc.setChalkboard({
     night: options.chalkNight,
     streak,
@@ -667,7 +678,7 @@ async function playTonight(night: DailyService): Promise<void> {
               // never stuck until tomorrow: continue in Free Play
               onPlayMore: () => openMap(),
             },
-            { barGrew: barGrowth(night, summary.tips) },
+            // the bar now grows with levels cleared in each place, not with tonight's tips
           );
         },
       },
@@ -885,10 +896,13 @@ async function playLevelById(id: string, fromMap = false): Promise<void> {
   const num = levelNum(id);
   await fadeOut();
   let exited = false;
+  // Player mode: the next decor reward of this place, under the HUD bar
+  const decorNote = currentMode() === 'player' ? nextDecorLine(level.location, clearedIn(level.location)) : undefined;
   const s = await openCafe(level.location, `${LOCATION_INFO[level.location].name} · Level ${num}`, level.glasses, {
     goal: `★ ${level.stars[0]}`,
     chalkNight: today?.night ?? 1, // the chalkboard always shows tonight's real night number
     tips: false,
+    ...(decorNote ? { note: decorNote } : {}),
     exit: {
       ariaLabel: fromMap ? 'Back to the map' : 'Back to level select',
       onExit: () => {
@@ -938,11 +952,26 @@ async function playLevelById(id: string, fromMap = false): Promise<void> {
   // the best score is kept even if the server has not answered yet.
   if (player && result.stars > (player.stars[id] ?? 0)) player = { ...player, stars: { ...player.stars, [id]: result.stars } };
   s.close();
-  for (const place of newlyUnlocked(starsBefore, player?.stars ?? {}, currentMode())) {
+  const unlocked = newlyUnlocked(starsBefore, player?.stars ?? {}, currentMode());
+  for (const place of unlocked) {
     showToast(`${LOCATION_INFO[place].name} unlocked! ${PLACE_EMOJI[place]}`, 'Find it on the island map.');
   }
 
   const location = locationOfLevel(id);
+  // Player mode: did this level move the place's bar to a new decor tier? The toast says so now;
+  // the new item pops in (silently) the next time this bar is shown.
+  let decorLine: string | undefined;
+  if (currentMode() === 'player') {
+    const tierBefore = decorTierForLevels(levelsClearedIn(starsBefore, location));
+    const tierAfter = playerDecorTier(location);
+    if (tierAfter > tierBefore) {
+      announcedTier.set(location, tierAfter);
+      // after the "place unlocked" toast, if any (both use the same spot)
+      const wait = unlocked.length > 0 ? TOAST_MS + MESSAGE_FADE_MS : 0;
+      window.setTimeout(() => showToast(barGrewTitle(location, tierAfter), LOCATION_INFO[location].name), wait);
+    }
+    decorLine = nextDecorLine(location, clearedIn(location));
+  }
   const ids = levelIds(location);
   const i = ids.indexOf(id);
   const nextId = ids[i + 1];
@@ -962,6 +991,7 @@ async function playLevelById(id: string, fromMap = false): Promise<void> {
         hasNext: true,
         nextUnlocked: true,
         fromMap: { nextLabel },
+        ...(decorLine ? { decorLine } : {}),
       },
       {
         onReplay: () => {},
@@ -987,6 +1017,7 @@ async function playLevelById(id: string, fromMap = false): Promise<void> {
       bestBefore: before,
       hasNext: nextId !== undefined,
       nextUnlocked: nextId !== undefined && isUnlocked(ids, i + 1),
+      ...(decorLine ? { decorLine } : {}),
     },
     {
       onReplay: () => {
@@ -1071,8 +1102,9 @@ async function visitLocation(id: LocationId): Promise<void> {
       real,
       decor: {
         names: DECOR_TIER_NAMES[id],
-        playerTier: playerDecorTier(),
-        unlockLevels: Array.from({ length: MAX_DECOR_TIER + 1 }, (_, t) => levelForTier(t)),
+        playerTier: playerDecorTier(id),
+        // levels to clear in this place for each tier (0, 2, 4, 6, 8)
+        unlockLevels: Array.from({ length: MAX_DECOR_TIER + 1 }, (_, t) => levelsForTier(t)),
       },
       shiftLabel: real
         ? allPlayed

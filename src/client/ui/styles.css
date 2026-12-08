@@ -1216,6 +1216,34 @@
   white-space: nowrap;
 }
 
+/* Player mode: the next decor reward, a chalk line under the bar. */
+.hud__note {
+  position: absolute;
+  top: calc(max(12px, env(safe-area-inset-top)) + 38px);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 140px);
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(20, 16, 28, 0.45);
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Level result: the same line, on paper. */
+.lvl-result__decor {
+  margin: 2px 0 10px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--accent-dark);
+  text-align: center;
+}
+
 .hud__glass {
   color: var(--gold);
 }

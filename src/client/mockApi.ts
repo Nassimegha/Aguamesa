@@ -136,6 +136,22 @@ function loadMockProfile(): void {
 }
 loadMockProfile();
 
+// Dev only: ?mockStars=cafe:4 starts the mock player with levels cafe-01..cafe-04 at 1★ (and
+// nothing else in that place), to look at a bar's decor after N levels cleared.
+function seedMockStars(): void {
+  const spec = new URLSearchParams(globalThis.location?.search ?? '').get('mockStars');
+  const m = spec ? /^([a-z]+):(\d+)$/.exec(spec) : null;
+  if (!m) return;
+  const [, place, count] = m;
+  for (const id of Object.keys(playerState.stars)) if (id.startsWith(`${place}-`)) delete playerState.stars[id];
+  for (let i = 1; i <= Math.min(10, Number(count)); i++) playerState.stars[`${place}-${String(i).padStart(2, '0')}`] = 1;
+}
+try {
+  seedMockStars();
+} catch {
+  // no location (tests): nothing to seed
+}
+
 export const mockApi: GameApi = {
   init: async (): Promise<InitResponse> => ({
     player: { ...playerState, playedToday: [...playerState.playedToday] },

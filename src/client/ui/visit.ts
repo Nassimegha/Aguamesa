@@ -22,7 +22,7 @@ export interface VisitInfo {
   shiftNote?: string;
   /** Location 6 hosts the real shift: its play button looks different. */
   real?: boolean;
-  /** Bar-level decor: what each tier (2..5) adds here, the player's tier, and its unlock levels. */
+  /** Bar-level decor: what each tier (2..5) adds here, the player's tier, and the levels to clear here for each. */
   decor?: { names: readonly string[]; playerTier: number; unlockLevels: readonly number[] };
 }
 
@@ -134,7 +134,7 @@ export function showVisitPanel(info: VisitInfo, actions: VisitActions): VisitPan
     );
     if (tierName) {
       const what = t <= 1 ? 'The bare bar' : `+ ${decor.names[t - 2] ?? ''}`;
-      const lock = t > decor.playerTier ? ` · unlocks at Server Lv. ${decor.unlockLevels[t] ?? '?'}` : t === decor.playerTier ? ' · yours' : '';
+      const lock = t > decor.playerTier ? ` · unlocks after ${decor.unlockLevels[t] ?? '?'} levels here` : t === decor.playerTier ? ' · yours' : '';
       tierName.textContent = `${what}${lock}`;
     }
     actions.onDecorTier?.(t);
