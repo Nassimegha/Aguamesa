@@ -1,7 +1,7 @@
 // src/client/game/input.ts — P1
 // "Press to pour, release to stop" for finger, mouse, pen and keyboard (Space).
 //
-// Mobile pitfalls handled here (01 "Pièges"):
+// Mobile pitfalls handled here (01 "Pitfalls"):
 //   - Without `touch-action: none` on the canvas, Reddit scrolls the page instead of pouring.
 //   - Long-press opens a context menu / text selection / iOS callout: all blocked.
 //   - Pinch / double-tap zoom: blocked.

@@ -1,10 +1,10 @@
-// P2 (Nassime) : le personnage joueur (homme ou femme) qui marche sur la carte de l'île.
-// Fabriqué par blender/build_player.py (même style que les clients) : pièces rigides animées,
-// tenues modulaires dans le même .glb (« O_<tenue>__<partie> », une seule visible à la fois),
-// clips idle / walk / run / wave / enter, fondus enchaînés de 0,25 s.
+// P2 (Nassime): the player character (man or woman) who walks the island map.
+// Built by blender/build_player.py (same style as the customers): animated rigid parts,
+// modular outfits in the same .glb ("O_<outfit>__<part>", one visible at a time),
+// idle / walk / run / wave / enter clips, chained 0.25 s fades.
 //
-// La marche ne glisse pas : PLAYER_GAIT reprend la foulée du script Blender, et la vitesse du
-// clip suit la vitesse réelle du personnage (setPace).
+// The walk does not slide: PLAYER_GAIT reuses the Blender script's stride, and the clip
+// speed follows the character's real speed (setPace).
 import * as THREE from 'three';
 import type { GameScene } from './scene';
 import type { LocationId } from './location';

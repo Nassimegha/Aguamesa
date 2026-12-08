@@ -15,7 +15,7 @@ const poster = createNightPoster();
 const drinkComments = createDrinkComments();
 
 menu.post('/publish-now', async (c) => {
-  // Mod-only "Publish tonight's night now" (brief T3 piège): never wait for
+  // Mod-only "Publish tonight's night now" (brief T3 pitfall): never wait for
   // midnight to test the nightly post.
   const dayId = todayDayId();
   const outcome = await publishNight(store, poster, context.subredditName, dayId);

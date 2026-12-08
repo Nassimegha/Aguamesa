@@ -1,7 +1,7 @@
-// P2 (Nassime) : la série visible (brief 02 Tâche 5 bis).
-// Une flamme qui grandit avec streak, les glaçons de série (0 à 2), une courte
-// animation de palier (streakMilestone) et un toast « Ta série est sauvée »
-// quand freezeUsed est vrai (contrat 00 §1, §6.1 NightSummary).
+// P2 (Nassime): the visible streak (brief 02 Task 5 bis).
+// A flame that grows with streak, streak freezes (0 to 2), a short
+// milestone animation (streakMilestone) and a "Your streak is safe" toast
+// when freezeUsed is true (contract 00 §1, §6.1 NightSummary).
 
 import { STREAK_REWARD_NAMES } from '../world/streakRewards';
 
@@ -74,7 +74,7 @@ export function createStreakWidget(streak: number, streakFreezes: number): Strea
   return { el, playMilestone, playFreezeUsed, dispose };
 }
 
-/** Phrase du premier client qui remarque la série (brief 02 Tâche 5 bis §5). */
+/** Line from the first customer who notices the streak (brief 02 Task 5 bis §5). */
 export function streakLine(streak: number): string | null {
   if (streak >= 30) return `Night ${streak}? You basically live here.`;
   if (streak >= 14) return `${streak} nights in a row… you're practically family.`;

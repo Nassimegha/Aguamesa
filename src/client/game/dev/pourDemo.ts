@@ -61,10 +61,10 @@ async function main(): Promise<void> {
   hud.style.whiteSpace = 'pre';
 
   function showHud(): void {
-    const base = `${model} · ${spec.twist} · ligne ${spec.line} · flow ${spec.flow}${glass.isFallback ? ' · (cylindre de secours)' : ''}`;
-    const live = `niveau ${(session?.liquid.level ?? 0).toFixed(4)}`;
+    const base = `${model} · ${spec.twist} · line ${spec.line} · flow ${spec.flow}${glass.isFallback ? ' · (fallback cylinder)' : ''}`;
+    const live = `level ${(session?.liquid.level ?? 0).toFixed(4)}`;
     const result = lastOutcome
-      ? ` · dernier : ${lastOutcome.holdMs} ms → ${lastOutcome.level.toFixed(4)} = ${lastOutcome.score}`
+      ? ` · last: ${lastOutcome.holdMs} ms → ${lastOutcome.level.toFixed(4)} = ${lastOutcome.score}`
       : '';
     hud.textContent = `${base}\n${live}${result}`;
   }
@@ -85,7 +85,7 @@ async function main(): Promise<void> {
         onPourEnd: (outcome) => {
           console.log(`onPourEnd ${JSON.stringify(outcome)}`);
           lastOutcome = outcome;
-          scoreEl.textContent = outcome.overflow ? 'Débordement ! 0' : String(outcome.score);
+          scoreEl.textContent = outcome.overflow ? 'Overflow! 0' : String(outcome.score);
           scoreEl.classList.add('show');
           // Fake server answer after 250 ms: the crowd stopped a bit under the line.
           setTimeout(() => {
@@ -147,5 +147,5 @@ async function main(): Promise<void> {
 
 main().catch((error) => {
   console.error(error);
-  hud.textContent = `Erreur : ${String(error)}`;
+  hud.textContent = `Error: ${String(error)}`;
 });

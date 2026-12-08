@@ -1,5 +1,5 @@
 // src/client/game/liquid.ts — P1
-// The liquid inside a glass: ONE light shader, no fluid solver (01 "Pièges").
+// The liquid inside a glass: ONE light shader, no fluid solver (01 "Pitfalls").
 //
 // How it works (cheap and mobile-friendly):
 //   1. We reuse the glass's LIQUID_SHAPE mesh (the inside of the glass).

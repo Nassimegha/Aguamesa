@@ -1,6 +1,6 @@
-// P2 (Nassime) : la déco du café achetée avec les pourboires (brief 02 Tâche 6).
-// Chaque entrée de PlayerState.decor (contrat 00 §6.1) ajoute un petit objet
-// dans la scène. Géométrie procédurale directe (pas de nouveau .glb) : ce sont
+// P2 (Nassime): the café decor bought with tips (brief 02 Task 6).
+// Each entry of PlayerState.decor (contract 00 §6.1) adds a small object
+// to the scene. Direct procedural geometry (no new .glb): these are
 // de petits accessoires, inutile de repasser par Blender pour chacun.
 import * as THREE from 'three';
 import type { GameScene } from './scene';
@@ -84,7 +84,7 @@ export function applyDecor(game: GameScene, decorIds: readonly string[]): DecorS
   for (const id of decorIds) {
     const builder = DECOR_CATALOG[id as DecorId];
     if (!builder) {
-      console.warn(`decor.ts : "${id}" n'est pas dans le catalogue, ignoré`);
+      console.warn(`decor.ts: "${id}" is not in the catalog, ignored`);
       continue;
     }
     const obj = builder();

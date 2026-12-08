@@ -1,10 +1,10 @@
-// src/client/game.ts — point d'entrée réel du jeu.
-// Branche : le monde 3D de P2 (world/*), le moteur de jeu de P1 (game/*), le serveur
-// de P3 (api.ts / mockApi.ts), sur :
-//   - le Service du Jour (00 §2, les 7 étapes),
-//   - le mode Niveaux (00 §1, 10 niveaux par lieu, 1 à 3 étoiles),
-//   - la carte et le mode Visite (Carte → Enter : découvrir un lieu et ses 30 clients sans
-//     consommer l'essai du jour ; lien direct ?visit=<lieu> pour l'équipe et le jury).
+// src/client/game.ts — the game's real entry point.
+// Wires together: P2's 3D world (world/*), P1's game engine (game/*), P3's server
+// (api.ts / mockApi.ts), for:
+//   - Tonight's Shift (00 §2, the 7 steps),
+//   - Levels mode (00 §1, 10 levels per location, 1 to 3 stars),
+//   - the map and Visit mode (Map → Enter: explore a location and its 30 customers without
+//     using up today's try; direct link ?visit=<location> for the team and the judges).
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { api, type GameApi } from './api';
@@ -53,11 +53,11 @@ const LOCATIONS: readonly LocationId[] = ['cafe', 'beach', 'chalet', 'fair', 'pi
 const isLocation = (v: string | null | undefined): v is LocationId => !!v && (LOCATIONS as readonly string[]).includes(v);
 
 /**
- * Tonight's Shift — la VRAIE nuit des joueurs Reddit (1 essai par nuit, score recalculé par le
- * serveur, série 🔥, classement, partage) — se joue là où le serveur le dit : night.location
- * tourne sur les 6 lieux. Les autres lieux sont en Free Play (parties illimitées pour l'équipe,
- * le jury et l'entraînement : mêmes règles et même formule de score, sans rien envoyer au
- * serveur). isRealShift() (voir `today` ci-dessous) compare au night.location du jour.
+ * Tonight's Shift — the REAL night for Reddit players (1 try per night, score recomputed by the
+ * server, streak 🔥, leaderboard, sharing) — is played wherever the server says: night.location
+ * rotates across the 6 locations. The other locations are in Free Play (unlimited games for the team,
+ * the judges and practice: same rules and same scoring formula, without sending anything to the
+ * server). isRealShift() (see `today` below) compares against today's night.location.
  */
 
 /** Names, one-line pitch (Visit mode) and the drinks on each location's chalkboard. */
@@ -108,7 +108,7 @@ function closeScreen(): void {
   activeScreen = null;
 }
 
-// Fondu noir entre deux scènes (carte → lieu, menu → niveau).
+// Black fade between two scenes (map → location, menu → level).
 const fade = document.createElement('div');
 fade.className = 'scene-fade';
 document.body.appendChild(fade);
@@ -301,8 +301,8 @@ function barGrowth(night: DailyService, tipsTonight: number): { tier: number; wh
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 /**
- * Télécharge à l'avance les .glb des clients et des verres d'une session (THREE.Cache les
- * garde) : quand le client suivant arrive, il apparaît tout de suite, sans saccade.
+ * Downloads a session's customer and glass .glb files ahead of time (THREE.Cache keeps
+ * them): when the next customer arrives, they appear right away, with no stutter.
  */
 const fileLoader = new THREE.FileLoader().setResponseType('arraybuffer');
 function preload(urls: Iterable<string>): void {
@@ -310,8 +310,8 @@ function preload(urls: Iterable<string>): void {
 }
 
 // ---------------------------------------------------------------------------
-// Un client au comptoir + sa bulle de dialogue (suit le haut de sa tête).
-// Partagé par le Service du Jour, les Niveaux et la Visite.
+// One customer at the counter + their speech bubble (follows the top of their head).
+// Shared by Tonight's Shift, Levels and Visit.
 // ---------------------------------------------------------------------------
 interface Counter {
   show(info: CustomerInfo): void;
@@ -328,7 +328,7 @@ function createCounter(loc: LoadedLocation): Counter {
   let bubbleUntil = 0;
   let clock = 0;
   let active: Customer | null = null;
-  // Un client se charge en différé : s'il arrive après le suivant (ou la fin), on le jette.
+  // A customer loads lazily: if it arrives after the next one (or the end), it is discarded.
   let token = 0;
   const box = new THREE.Box3();
   const head = new THREE.Vector3();
@@ -351,7 +351,7 @@ function createCounter(loc: LoadedLocation): Counter {
     const w = bubble.offsetWidth / 2 + 12;
     const x = THREE.MathUtils.clamp(r.left + (p.x * 0.5 + 0.5) * r.width, w, innerWidth - w);
     const y = THREE.MathUtils.clamp(r.top + (-p.y * 0.5 + 0.5) * r.height, 120, innerHeight * 0.62);
-    // lissage : la bulle ne saute pas quand le client s'anime
+    // smoothing: the bubble does not jump while the customer animates
     bx = bx < 0 ? x : bx + (x - bx) * Math.min(1, dt * 10);
     by = by < 0 ? y : by + (y - by) * Math.min(1, dt * 10);
     bubble.style.transform = `translate(${bx}px, ${by}px) translate(-50%, -100%)`;
@@ -407,7 +407,7 @@ function reactionFor(o: PourOutcome, who: string, index: number): string {
 }
 
 // ---------------------------------------------------------------------------
-// Une session au comptoir : décor, verre, clients, bulles, HUD.
+// One session at the counter: decor, glass, customers, bubbles, HUD.
 // ---------------------------------------------------------------------------
 interface CafeSession {
   loc: LoadedLocation;
@@ -424,8 +424,8 @@ async function openCafe(
   glasses: readonly GlassSpec[],
   options: { goal?: string; chalkNight: number; tips: boolean; seed?: string; forceTutorial?: boolean; exit?: ExitControl },
 ): Promise<CafeSession> {
-  // Qui vient ce soir : tirage fixé par la date au Service du Jour (même soirée pour tout le
-  // monde), au hasard en mode Niveaux. Les .glb partent tout de suite en téléchargement.
+  // Who comes tonight: a draw fixed by the date for Tonight's Shift (same evening for
+  // everyone), random in Levels mode. The .glb files start downloading right away.
   const guests = pickCustomers(location, glasses.length, options.seed);
   preload([...guests.map((c) => `/assets/models/char_${c.id}.glb`), ...glasses.map((g) => `/assets/models/glass_${g.model}.glb`)]);
   const streak = player?.streak ?? 0;
@@ -460,7 +460,7 @@ async function openCafe(
       hud.setGlass(index, glasses.length, spec.twist === 'layers3' ? 3 : spec.twist === 'layers2' ? 2 : 1);
       current = guests[index] ?? guests[0]!;
       counter.show(current);
-      // Le premier client remarque la série (00 §1), les suivants disent leur réplique.
+      // The first customer notices the streak (00 §1), the next ones say their line.
       const talk = index === 0 ? streakLine(streak) : null;
       counter.say(current.name, talk ?? current.line);
       // First time ever (or ?tutorial=1): the animated hand shows "hold to pour" on the first
@@ -496,8 +496,8 @@ async function openCafe(
 }
 
 // ---------------------------------------------------------------------------
-// Service du Jour : la vraie nuit, au lieu décidé par le serveur (night.location), avec les
-// clients de ce lieu-là (tirage fixé par la date, les mêmes pour tout le monde).
+// Tonight's Shift: the real night, at the location decided by the server (night.location), with that
+// location's customers (draw fixed by the date, the same for everyone).
 // ---------------------------------------------------------------------------
 async function playTonight(night: DailyService): Promise<void> {
   const location = night.location;
@@ -535,7 +535,7 @@ async function playTonight(night: DailyService): Promise<void> {
     await playNight({
       today: night,
       api: gameApi,
-      // Un seul essai par jour (00 §1) : les verres déjà versés sont sautés.
+      // One try per day (00 §1): glasses already poured are skipped.
       playedToday: player?.playedToday ?? [],
       aborted: () => exited,
       playGlass: s.stage.playGlass,
@@ -584,7 +584,7 @@ async function playTonight(night: DailyService): Promise<void> {
               },
               onOpenComment: (url) => openUrl(url),
               onClose: () => goHome(),
-              // jamais bloqué jusqu'au lendemain : on continue en Free Play
+              // never stuck until tomorrow: continue in Free Play
               onPlayMore: () => openMap(),
             },
             { barGrew: barGrowth(night, summary.tips) },
@@ -614,9 +614,9 @@ async function playTonight(night: DailyService): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// Free Play (lieux 1 à 5) : parties illimitées, pour l'équipe, le jury et l'entraînement.
-// Même jeu (5 verres, même geste, même formule de score pour.ts, clients au hasard), mais
-// rien n'est envoyé au serveur : pas de limite, et la série 🔥 / le classement restent justes.
+// Free Play (locations 1 to 5): unlimited games, for the team, the judges and practice.
+// Same game (5 glasses, same gesture, same scoring formula in pour.ts, random customers), but
+// nothing is sent to the server: no limit, and the streak 🔥 / leaderboard stay correct.
 // ---------------------------------------------------------------------------
 function shuffle<T>(list: readonly T[]): T[] {
   const out = [...list];
@@ -692,7 +692,7 @@ async function playFreePlay(location: LocationId, practice = false): Promise<voi
 }
 
 // ---------------------------------------------------------------------------
-// Mode Niveaux (10 niveaux par lieu qui en a : café, plage, chalet)
+// Levels mode (10 levels per location that has them: cafe, beach, chalet)
 // ---------------------------------------------------------------------------
 const levelCache = new Map<string, Level>();
 async function getLevel(id: string): Promise<Level> {
@@ -793,8 +793,8 @@ async function playLevelById(id: string): Promise<void> {
     throw err;
   }
   if (exited) return;
-  // Les étoiles s'affichent tout de suite (calcul local, même formule que le serveur) ;
-  // on garde la meilleure note même si le serveur n'a pas encore répondu.
+  // Stars show right away (local calculation, same formula as the server);
+  // the best score is kept even if the server has not answered yet.
   if (player && result.stars > (player.stars[id] ?? 0)) player = { ...player, stars: { ...player.stars, [id]: result.stars } };
   s.close();
 
@@ -830,8 +830,8 @@ async function playLevelById(id: string): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// Mode Visite : Carte → Enter (ou ?visit=<lieu>). Le décor, la caméra libre, les 30 clients
-// du lieu et leurs réactions, sans consommer l'essai du jour.
+// Visit mode: Map → Enter (or ?visit=<location>). The decor, the free camera, the location's 30 customers
+// and their reactions, without using up today's try.
 // ---------------------------------------------------------------------------
 async function visitLocation(id: LocationId): Promise<void> {
   closeScreen();
@@ -853,7 +853,7 @@ async function visitLocation(id: LocationId): Promise<void> {
   loc.setChalkboard({ night: today?.night ?? 1, streak: player?.streak ?? 0, specials: info.specials, drink: today?.drinkOfTheDay });
   const counter = createCounter(loc);
 
-  // Caméra libre mais bornée : on tourne autour du comptoir sans sortir du décor.
+  // Free but bounded camera: orbit around the counter without leaving the decor.
   const controls = new OrbitControls(game.camera, canvas);
   controls.target.copy(cameraTarget());
   controls.enableDamping = true;
@@ -861,7 +861,7 @@ async function visitLocation(id: LocationId): Promise<void> {
   controls.enablePan = false;
   controls.minDistance = 0.7;
   controls.maxDistance = 1.8;
-  controls.minAzimuthAngle = Math.PI - 0.75; // min > max : plage qui passe par ±π (derrière le comptoir)
+  controls.minAzimuthAngle = Math.PI - 0.75; // min > max: range that wraps through ±π (behind the counter)
   controls.maxAzimuthAngle = -Math.PI + 0.75;
   controls.minPolarAngle = 0.95;
   controls.maxPolarAngle = 1.75;
@@ -916,7 +916,7 @@ async function visitLocation(id: LocationId): Promise<void> {
         const c = cast[i]!;
         counter.show(c);
         counter.say(c.name, c.line, 3);
-        // le suivant est déjà téléchargé quand on appuie sur ›
+        // the next one is already downloaded when › is pressed
         preload([`/assets/models/char_${cast[(i + 1) % cast.length]!.id}.glb`]);
       },
       onReact: (kind) => {
@@ -949,7 +949,7 @@ async function visitLocation(id: LocationId): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// Carte de l'île : les 6 lieux. Toucher un lieu → la caméra y vole → « Enter » → Visite.
+// Island map: the 6 locations. Tap a location → the camera flies there → "Enter" → Visit.
 // ---------------------------------------------------------------------------
 /**
  * "Who's serving tonight?": pick the character who walks the island (first time the island
@@ -1067,13 +1067,13 @@ async function boot(): Promise<void> {
   closeScreen();
   const init = await gameApi.init();
   today = init.today;
-  // Garde les étoiles gagnées pendant cette session si le serveur (ou le mock) répond avant.
+  // Keeps the stars earned during this session if the server (or the mock) answers first.
   player = player ? { ...init.player, stars: { ...init.player.stars, ...player.stars } } : init.player;
   const me = player;
   const night = init.today;
   console.log(`[aguamesa] night #${night.night} (${night.dayId}), location ${night.location}, streak 🔥${me.streak}`);
 
-  // Lien direct vers un lieu (équipe, jury) : ...?visit=castle
+  // Direct link to a location (team, judges): ...?visit=castle
   if (firstBoot) {
     firstBoot = false;
     const direct = new URLSearchParams(window.location.search).get('visit');
@@ -1099,7 +1099,7 @@ async function boot(): Promise<void> {
   }
 
   activeScreen = showHome(me, {
-    onServir: () => {
+    onServe: () => {
       closeScreen();
       playTonight(night).catch((err: unknown) => console.error('[aguamesa] playTonight:', err));
     },
@@ -1108,8 +1108,8 @@ async function boot(): Promise<void> {
         (err: unknown) => console.error('[aguamesa] levels:', err),
       );
     },
-    onCarte: () => openMap(),
-    onClassement: () => {
+    onMap: () => openMap(),
+    onLeaderboard: () => {
       closeScreen();
       Promise.all([gameApi.leaderboard('day'), gameApi.leaderboard('all')])
         .then(([day, all]) => {
@@ -1119,7 +1119,7 @@ async function boot(): Promise<void> {
           showFatalLoadError("The leaderboard didn't load", err, { retry: () => goHome() }),
         );
     },
-    onEtagere: () => {
+    onShelf: () => {
       closeScreen();
       activeScreen = showShelf(me.collection, { onClose: () => goHome() });
     },

@@ -9,7 +9,7 @@
 //   splash  : a noisy splash when the glass overflows.
 //   release : navigator.vibrate(30) (Android; iPhones have no vibration API in the browser).
 //
-// iOS / Chrome rule (01 "Pièges"): audio can only start inside a user gesture. We listen
+// iOS / Chrome rule (01 "Pitfalls"): audio can only start inside a user gesture. We listen
 // for the first tap / click / key anywhere on the page and unlock the audio there.
 
 import type { PourOutcome } from './pourSession';

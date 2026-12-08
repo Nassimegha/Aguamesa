@@ -1,7 +1,7 @@
-// P2 (Nassime) : petit utilitaire commun aux écrans (accueil, résultat,
-// classement, étagère). Chaque écran est une div plein écran par-dessus le
-// canvas 3D (qui continue de tourner derrière, visible à travers le fond
-// assombri — on voit le café, pas un écran mort).
+// P2 (Nassime): small helper shared by the screens (home, result,
+// leaderboard, shelf). Each screen is a full-screen div over the
+// 3D canvas (which keeps running behind, visible through the dimmed
+// background — you see the café, not a dead screen).
 export interface Screen {
   readonly el: HTMLDivElement;
   unmount(): void;

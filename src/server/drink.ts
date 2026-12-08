@@ -1,7 +1,7 @@
 // src/server/drink.ts — P3 (Task 5)
 // The drink of the day (brief T5.2): the community proposes drinks as
 // comments starting with `!boisson` on the nightly post; a mod picks the
-// winner with the "Choisir la boisson du jour" menu item on the post
+// winner with the "Pick the drink of the day" menu item on the post
 // (usually the most-voted one — its score is shown in the toast); the
 // next publishNight() carries it into the new day.
 //

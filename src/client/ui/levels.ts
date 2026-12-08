@@ -1,8 +1,8 @@
-// P2 (Nassime) : mode Niveaux (00 §1 « 10 niveaux par lieu, de 1 à 3 étoiles »).
-// - showLevelSelect : la grille cafe-01..cafe-10, étoiles gagnées (PlayerState.stars),
-//   seuils 1★/2★/3★ (Level.stars), niveau suivant débloqué dès 1 étoile.
-// - showLevelResult : le bilan du niveau (score de chaque verre, total, 1 à 3 étoiles
-//   qui apparaissent une par une, Replay / Next Level).
+// P2 (Nassime): Levels mode (00 §1 "10 levels per location, 1 to 3 stars").
+// - showLevelSelect: the cafe-01..cafe-10 grid, stars earned (PlayerState.stars),
+//   1★/2★/3★ thresholds (Level.stars), next level unlocked from 1 star.
+// - showLevelResult: the level summary (each glass's score, total, 1 to 3 stars
+//   appearing one by one, Replay / Next Level).
 import { mountScreen, header, bindBack, type Screen } from './screen';
 import { ICONS } from './icons';
 

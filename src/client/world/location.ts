@@ -1,20 +1,20 @@
-// P2 (Nassime) : decor du comptoir pour chaque lieu.
-// Chaque loc_<location>.glb porte 3 marqueurs (meme convention que les empties
-// LIQUID_* des verres, contrat 00 §6.3) :
-//   GLASS_ANCHOR   - ou poser le verre actif
-//   CAMERA_POS     - position de la camera pour ce lieu
-//   CAMERA_TARGET  - point regarde par la camera
-// Marqueurs optionnels (loc_cafe v2) :
-//   UI_DIALOGUE_ANCHOR - au-dessus de la tete du client (bulle de dialogue HTML)
-//   UI_STREAK_ANCHOR   - sur l'ardoise
-//   CHALKBOARD         - mesh repeint ici (plats du jour + serie)
-//   CANDLE_FLAME_n     - flammes qui vacillent
+// P2 (Nassime): counter decor for each location.
+// Each loc_<location>.glb carries 3 markers (same convention as the empties
+// LIQUID_* of the glasses, contract 00 §6.3):
+//   GLASS_ANCHOR   - where to place the active glass
+//   CAMERA_POS     - camera position for this location
+//   CAMERA_TARGET  - point the camera looks at
+// Optional markers (loc_cafe v2):
+//   UI_DIALOGUE_ANCHOR - above the customer's head (HTML speech bubble)
+//   UI_STREAK_ANCHOR   - on the slate board
+//   CHALKBOARD         - mesh repainted here (today's specials + streak)
+//   CANDLE_FLAME_n     - flickering flames
 import * as THREE from 'three';
 import type { GameScene } from './scene';
 import { addStreakRewards, type StreakRewards } from './streakRewards';
 
-// TEMPORAIRE : src/shared/types.ts n'existe pas encore (c'est le fichier de P3,
-// 00 §6.1). Des que Mohamed le commite, remplacer cette ligne par :
+// TEMPORARY: src/shared/types.ts does not exist yet (it is P3's file,
+// 00 §6.1). As soon as Mohamed commits it, replace this line with:
 //   import type { LocationId } from '../../shared/types';
 export type LocationId = 'cafe' | 'beach' | 'chalet' | 'fair' | 'pirate' | 'castle';
 
@@ -121,7 +121,7 @@ function paintChalkboard(info: ChalkboardInfo): THREE.CanvasTexture {
   g.fillStyle = '#f3ecd0';
   g.font = '28px "Trebuchet MS", sans-serif';
   info.specials.slice(0, info.drink ? 3 : 4).forEach((s, i) => g.fillText(`~ ${s} ~`, 256, y + i * 42));
-  // streak tally marks (00 §1: "des traits a la craie sur l'ardoise")
+  // streak tally marks (00 §1: "chalk marks on the slate board")
   g.fillStyle = '#ffb45a';
   g.font = '700 34px "Trebuchet MS", sans-serif';
   g.fillText(`🔥 ${info.streak}`, 256, 350);
@@ -144,7 +144,7 @@ function paintChalkboard(info: ChalkboardInfo): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
-  // Le plan CHALKBOARD de Blender est tourné vers la salle : ses UV arrivent en miroir.
+  // Blender's CHALKBOARD plane faces the room: its UVs arrive mirrored.
   tex.repeat.x = -1;
   tex.offset.x = 1;
   return tex;
@@ -159,15 +159,15 @@ export async function loadLocation(game: GameScene, location: LocationId): Promi
   const cameraPos = decor.getObjectByName('CAMERA_POS');
   const cameraTarget = decor.getObjectByName('CAMERA_TARGET');
   if (!glassAnchor || !cameraPos || !cameraTarget) {
-    throw new Error(`loc_${location}.glb : marqueurs manquants (GLASS_ANCHOR/CAMERA_POS/CAMERA_TARGET)`);
+    throw new Error(`loc_${location}.glb: missing markers (GLASS_ANCHOR/CAMERA_POS/CAMERA_TARGET)`);
   }
 
   game.camera.position.copy(cameraPos.getWorldPosition(new THREE.Vector3()));
   game.camera.lookAt(cameraTarget.getWorldPosition(new THREE.Vector3()));
 
-  // Ambiance de nuit : chaleur des ampoules Edison et des bougies, liseré froid de la lune
-  // par la fenêtre, environnement (reflets du verre) adouci pour garder le contraste.
-  // L'occlusion et le grain sont déjà cuits dans les textures du .glb.
+  // Night mood: warmth from Edison bulbs and candles, cold rim of moonlight
+  // through the window, environment (glass reflections) softened to keep contrast.
+  // Occlusion and grain are already baked into the .glb textures.
   const { scene, renderer } = game;
   const saved = { env: scene.environmentIntensity, tm: renderer.toneMapping, exp: renderer.toneMappingExposure };
   scene.environmentIntensity = 0.3;
@@ -175,8 +175,8 @@ export async function loadLocation(game: GameScene, location: LocationId): Promi
   renderer.toneMappingExposure = 1.15;
   const mood = new THREE.Group();
   mood.name = 'location_lights';
-  // Chaque lieu a sa couleur de nuit : café ambré, taverne pirate à la lanterne, château
-  // froid et verdâtre, fête foraine plus vive.
+  // Each location has its night colour: amber café, lantern-lit pirate tavern, cold
+  // greenish castle, brighter funfair.
   // Each room also gets a coloured accent light from the side, so the back wall isn't one
   // flat tone: tiki pink on the beach, fire orange in the chalet, poison green in the castle.
   const MOODS: Record<LocationId, { warm: number; warmI: number; moon: number; moonI: number; exposure: number; accent: number; accentI: number }> = {
@@ -195,10 +195,10 @@ export async function loadLocation(game: GameScene, location: LocationId): Promi
     bulb.position.set(x, 1.22, 0.3);
     mood.add(bulb);
   }
-  const key = new THREE.PointLight(m.warm, 1.4, 2.2, 2); // chaleur sur le comptoir et le verre
+  const key = new THREE.PointLight(m.warm, 1.4, 2.2, 2); // warmth on the counter and the glass
   key.position.set(-0.15, 0.55, -0.15);
   mood.add(key);
-  const moon = new THREE.DirectionalLight(m.moon, m.moonI); // liseré froid depuis la fenêtre
+  const moon = new THREE.DirectionalLight(m.moon, m.moonI); // cold rim from the window
   moon.position.set(-0.33, 1.15, 0.95);
   moon.target.position.set(0.1, 0.1, 0);
   mood.add(moon, moon.target);

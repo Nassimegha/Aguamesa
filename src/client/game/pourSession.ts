@@ -4,7 +4,7 @@
 //
 // The animation uses the SAME functions as the server (shared/pour.ts), so the level on
 // screen is exactly the `level` the server will return (01 Task 2.4). We never wait for the
-// server to finish the animation (01 "Pièges : la latence").
+// server to finish the animation (01 "Pitfalls: latency").
 //
 //   pouring   : level = levelAfter(poured + heldMs) (+ ice once it fell) (+ foam)
 //   dripping  : level = levelAfter(poured + hold + t), t in 0..DRIP_MS

@@ -9,7 +9,7 @@
 // `playGlass` function given from outside (see glassStage.ts). That keeps the sequence
 // logic small, and testable in Node without a browser (round.test.ts).
 //
-// Latency rule (01 "Pièges"): the animation and onPourEnd never wait for the server.
+// Latency rule (01 "Pitfalls"): the animation and onPourEnd never wait for the server.
 // The server's answer arrives later in onServerResult (crowd line, beat %).
 
 import type { DailyService, GlassSpec, NightSummary, PourRequest, PourResult } from '../../shared/types';

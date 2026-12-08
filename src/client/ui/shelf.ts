@@ -1,6 +1,6 @@
-// P2 (Nassime) : étagère de collection (brief 02 Tâche 5, ajout 4 de la spec).
-// Un verre rejoint l'étagère dès qu'on l'a servi au Service du Jour (server/night.ts). Pas d'icônes emoji
-// pour représenter les verres : une petite silhouette dessinée en CSS.
+// P2 (Nassime): collection shelf (brief 02 Task 5, spec addition 4).
+// A glass joins the shelf as soon as it has been served in Tonight's Shift (server/night.ts). No emoji icons
+// to represent the glasses: a small silhouette drawn in CSS.
 import { mountScreen, header, bindBack, type Screen } from './screen';
 import type { GlassModel } from '../../shared/types';
 

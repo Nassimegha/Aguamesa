@@ -6,7 +6,7 @@
 //
 // Seeding rule (brief T4.2): with fewer than 5 other pours, there is no
 // crowd yet — crowdLine defaults to the glass's own line and beatPercent
-// to 50. (The brief says "fixée dans le contenu", but DailyService has
+// to 50. (The brief says "set in the content", but DailyService has
 // no such field and §6 is frozen; these seeds are the P3 default.)
 export const CROWD_MIN_PLAYERS = 5;
 export const SEEDED_BEAT_PERCENT = 50;

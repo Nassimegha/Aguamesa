@@ -1,6 +1,6 @@
-/* P2 (Nassime) : styles partagés de l'interface (brief 02 Tâche 5).
-   Papier, craie, néon doux de café. Pas de dégradés violets, pas d'icônes
-   génériques en emoji pour les actions principales. */
+/* P2 (Nassime): shared interface styles (brief 02 Task 5).
+   Paper, chalk, soft café neon. No purple gradients, no generic
+   emoji icons for the main actions. */
 
 /* Baloo 2 (SIL Open Font License, assets/fonts/OFL-Baloo2.txt), from github.com/google/fonts.
    Bundled with the game (Devvit forbids outside requests): Latin subset, two static weights,
@@ -127,7 +127,7 @@
   margin-bottom: 14px;
 }
 
-/* --- streak.ts (Tâche 5 bis) --- */
+/* --- streak.ts (Task 5 bis) --- */
 .streak-widget {
   display: inline-flex;
   align-items: center;
@@ -236,7 +236,7 @@
   text-align: center;
 }
 
-.home__servir {
+.home__serve {
   width: 100%;
   font-size: 22px;
   min-height: 64px;
@@ -542,7 +542,7 @@
   z-index: 5;
 }
 
-/* Pastilles de la carte : même look que blender/map-viewer (pastille, tige, point au sol). */
+/* Map pins: same look as blender/map-viewer (pin, stem, ground dot). */
 .map-pin {
   --c: var(--accent);
   position: absolute;
@@ -630,7 +630,7 @@
   z-index: 2;
 }
 
-/* Lieu 6 : la vraie nuit (Tonight's Shift), mise en avant sur la carte */
+/* Location 6: the real night (Tonight's Shift), featured on the map */
 .map-pin--real .map-pin__badge {
   border-width: 3px;
   box-shadow: 0 0 0 3px rgba(224, 169, 60, 0.55), 0 6px 16px rgba(0, 0, 0, 0.45);
@@ -1703,7 +1703,7 @@
   height: 1.1em;
 }
 
-/* every tap target is at least 48 px tall (brief 02, Tâche 5) */
+/* every tap target is at least 48 px tall (brief 02, Task 5) */
 .home__how {
   min-height: 48px;
 }

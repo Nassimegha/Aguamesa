@@ -1,9 +1,9 @@
-// P2 (Nassime) : HUD pendant le service (Service du Jour et Niveaux).
-// En haut : où on en est (« Glass 2/5 », nuit ou niveau, objectif). Après chaque verre :
-// le score (Perfect / Great / Good / Spilled), puis « Beat 82% of players » et l'écart avec
-// la ligne de la foule quand le serveur répond (PourResult.crowdLine, beatPercent).
-// Les pourboires du verre suivent le score avec la même règle que le serveur ; le total
-// officiel de la nuit reste NightSummary.tips. En mode Niveaux il n'y a pas de pourboires.
+// P2 (Nassime): HUD during service (Tonight's Shift and Levels).
+// At the top: where we are ("Glass 2/5", night or level, goal). After each glass:
+// the score (Perfect / Great / Good / Spilled), then "Beat 82% of players" and the gap to
+// the crowd line when the server answers (PourResult.crowdLine, beatPercent).
+// A glass's tips follow the score with the same rule as the server; the night's
+// official total stays NightSummary.tips. Levels mode has no tips.
 
 export interface Hud {
   /** presses > 1 for layered drinks (layers2 / layers3): one press per line. */
@@ -112,8 +112,8 @@ export function createHud(
   function showPour(score: number, overflow: boolean): void {
     hint.style.opacity = '0';
     const v = verdict(score, overflow);
-    // Pourboires cumulés arrondis comme le serveur (round(total × taux)), puis la part de ce
-    // verre = différence : la somme affichée tombe exactement sur NightSummary.tips.
+    // Cumulative tips rounded like the server (round(total × rate)), then this glass's share
+    // = the difference: the displayed sum lands exactly on NightSummary.tips.
     const before = tipFor(sum, streak);
     sum += score;
     const tip = tipFor(sum, streak) - before;

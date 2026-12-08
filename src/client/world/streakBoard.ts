@@ -1,8 +1,8 @@
-// P2 (Nassime) : l'ardoise de la série derrière le comptoir (brief 02 Tâche 5
-// bis §4) — sur le mur du fond, visible depuis la caméra de jeu, à côté des
-// étagères. Plutôt que d'ajouter un marqueur dans chaque loc_<lieu>.glb, elle
-// se positionne à un offset fixe (même géométrie de mur dans les 3 décors),
-// donc aucun changement côté Blender n'est nécessaire.
+// P2 (Nassime): the streak slate behind the counter (brief 02 Task 5
+// bis §4) — on the back wall, visible from the game camera, next to the
+// shelves. Instead of adding a marker in each loc_<location>.glb, it
+// sits at a fixed offset (same wall geometry in the 3 decors),
+// so no Blender change is needed.
 import * as THREE from 'three';
 import type { GameScene } from './scene';
 

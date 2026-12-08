@@ -1,8 +1,8 @@
-// P2 (Nassime) : mode Visite d'un lieu (Carte → Enter, ou lien direct ?visit=<lieu>).
-// On entre dans le décor SANS lancer le Service du Jour (aucun essai consommé) : on tourne la
-// caméra au doigt, on fait défiler les 30 clients du lieu et leurs réactions, puis on choisit
-// de jouer. Pensé pour l'équipe pendant la création ET pour le jury : tout le contenu du jeu
-// est visible en quelques taps.
+// P2 (Nassime): Visit mode for a location (Map → Enter, or direct link ?visit=<location>).
+// Enter the decor WITHOUT starting Tonight's Shift (no try used): drag to turn the
+// camera, scroll through the location's 30 customers and their reactions, then choose
+// to play. Designed for the team while building AND for the judges: all of the game's content
+// is visible in a few taps.
 import { ICONS } from './icons';
 
 export interface VisitCustomer {

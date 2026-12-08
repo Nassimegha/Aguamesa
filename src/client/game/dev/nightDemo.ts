@@ -67,11 +67,11 @@ async function main(): Promise<void> {
           force: params.has('tutorial'),
         });
       }
-      lines.push(`verre ${index + 1} · ${spec.model} · ligne ${spec.line} · client ${spec.customer}`);
+      lines.push(`glass ${index + 1} · ${spec.model} · line ${spec.line} · customer ${spec.customer}`);
       render();
     },
     onPourEnd(index: number, outcome: { score: number; overflow: boolean; holdMs: number }) {
-      show(outcome.overflow ? 'Débordement !' : String(outcome.score));
+      show(outcome.overflow ? 'Overflow!' : String(outcome.score));
       lines[lines.length - 1] += ` → ${outcome.holdMs} ms = ${outcome.score}`;
       render();
       console.log(`glass ${index} local ${JSON.stringify(outcome)}`);
@@ -79,7 +79,7 @@ async function main(): Promise<void> {
   };
 
   if (mode === 'night') {
-    lines.push(`Nuit #${MOCK_TODAY.night} (${MOCK_TODAY.dayId})`);
+    lines.push(`Night #${MOCK_TODAY.night} (${MOCK_TODAY.dayId})`);
     render();
     const { summary } = await playNight({
       today: MOCK_TODAY,
@@ -89,7 +89,7 @@ async function main(): Promise<void> {
         ...roundEvents,
         onServerResult(index, result) {
           stage.showCrowd(index, result);
-          lines.push(`   serveur verre ${index + 1}: ${result.score} · foule ${result.crowdLine.toFixed(2)} · battus ${result.beatPercent} %`);
+          lines.push(`   server glass ${index + 1}: ${result.score} · crowd ${result.crowdLine.toFixed(2)} · beat ${result.beatPercent}%`);
           render();
           console.log(`glass ${index} server ${JSON.stringify(result)}`);
         },
@@ -102,7 +102,7 @@ async function main(): Promise<void> {
   } else {
     const id = params.get('id') ?? 'cafe-03';
     const level = await loadLevel(id);
-    lines.push(`Niveau ${level.id} · étoiles à ${level.stars.join(' / ')} · niveaux dispo : ${levelIds().join(', ')}`);
+    lines.push(`Level ${level.id} · stars ${level.stars.join(' / ')} · levels available: ${levelIds().join(', ')}`);
     render();
     const result = await playLevel({
       level,
@@ -147,5 +147,5 @@ function autoPlayer(
 
 main().catch((error) => {
   console.error(error);
-  hud.textContent = `Erreur : ${String(error)}`;
+  hud.textContent = `Error: ${String(error)}`;
 });

@@ -9,7 +9,7 @@
 // No formula is invented: stars come straight from the level's
 // `stars: [1-star total, 2-star total, 3-star total]` thresholds, and each
 // glass is re-scored from the player's presses with shared/pour.ts — the
-// client's numbers are never trusted (contract §3 "règle d'or").
+// client's numbers are never trusted (contract §3 "golden rule").
 import type { Level } from '../shared/types';
 import { LEVEL_CATALOG } from '../shared/levelCatalog';
 import { MAX_HOLD_MS, MAX_PRESSES, scorePresses } from './score';

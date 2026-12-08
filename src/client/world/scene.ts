@@ -1,6 +1,6 @@
-// P2 (Nassime) : caméra, lumières, rendu, chargement des .glb.
-// Réutilisé par map.ts et location.ts, qui ajusteront la caméra et le décor
-// propres à chaque lieu. Contrat : 00-projet-et-contrat.md §6.3.
+// P2 (Nassime): camera, lights, rendering, .glb loading.
+// Reused by map.ts and location.ts, which adjust the camera and decor
+// for each location. Contract: 00-projet-et-contrat.md §6.3.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -15,7 +15,7 @@ export interface GameScene {
   readonly camera: THREE.PerspectiveCamera;
   readonly renderer: THREE.WebGLRenderer;
   loadGLB(url: string): Promise<THREE.Group>;
-  /** S'abonne aux mises à jour par frame (ex. AnimationMixer.update). Renvoie une fonction pour se désabonner. */
+  /** Subscribes to per-frame updates (e.g. AnimationMixer.update). Returns an unsubscribe function. */
   onTick(listener: FrameListener): () => void;
   start(onFrame?: FrameListener): void;
   /**
@@ -33,7 +33,7 @@ export function createScene(canvas: HTMLCanvasElement): GameScene {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x14101c); // nuit chaude de café, par défaut
+  scene.background = new THREE.Color(0x14101c); // warm café night, by default
 
   const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 100);
   camera.position.set(0, 0.22, 0.42);
@@ -41,13 +41,13 @@ export function createScene(canvas: HTMLCanvasElement): GameScene {
 
   addWarmEveningLighting(scene);
 
-  // Reflet faux et bon marché pour le verre transparent (pitfall §"verre transparent" :
-  // jamais `transmission`, trop lourd sur mobile — un environnement pré-calculé suffit).
+  // Fake, cheap reflection for transparent glass (pitfall §"transparent glass":
+  // never `transmission`, too heavy on mobile — a precomputed environment is enough).
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   pmrem.dispose();
 
-  // Un .glb déjà téléchargé (client qui revient, verre préchargé) ne repasse pas par le réseau.
+  // An already-downloaded .glb (returning customer, preloaded glass) does not hit the network again.
   THREE.Cache.enabled = true;
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
@@ -68,8 +68,8 @@ export function createScene(canvas: HTMLCanvasElement): GameScene {
       loader.load(
         url,
         (gltf) => {
-          // GLTFLoader renvoie les animations à part (gltf.animations), pas sur
-          // gltf.scene : on les recopie pour que AnimationMixer les trouve via
+          // GLTFLoader returns animations separately (gltf.animations), not on
+          // gltf.scene: they are copied over so AnimationMixer finds them via
           // scene.animations (cf. customers.ts).
           gltf.scene.animations = gltf.animations;
           resolve(gltf.scene);
@@ -89,9 +89,9 @@ export function createScene(canvas: HTMLCanvasElement): GameScene {
     return () => listeners.delete(listener);
   }
 
-  // Qualité adaptative : si un téléphone n'arrive pas à tenir ~50 FPS, on baisse la
-  // résolution de rendu par paliers (2 → 1,5 → 1,25 → 1). Jamais l'inverse en cours de
-  // partie, pour ne pas faire « pomper » l'image.
+  // Adaptive quality: if a phone cannot hold ~50 FPS, the render resolution is lowered
+  // in steps (2 → 1.5 → 1.25 → 1). Never the reverse mid-game,
+  // to avoid the image "pumping".
   const DPR_STEPS = [2, 1.5, 1.25, 1];
   let dprStep = DPR_STEPS.findIndex((d) => d <= Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
   if (dprStep < 0) dprStep = DPR_STEPS.length - 1;
@@ -157,15 +157,15 @@ export function createScene(canvas: HTMLCanvasElement): GameScene {
 }
 
 function addWarmEveningLighting(scene: THREE.Scene): void {
-  // Ciel nocturne frais en haut, rebond chaud du bois/comptoir en bas.
+  // Cool night sky above, warm wood/counter bounce below.
   scene.add(new THREE.HemisphereLight(0x6b5a7a, 0x2a1d14, 0.4));
 
-  // La lampe du café : chaude, proche, douce (chaque lieu ajoute ses propres lumières).
+  // The café lamp: warm, close, soft (each location adds its own lights).
   const lamp = new THREE.PointLight(0xffb066, 1.5, 10, 2);
   lamp.position.set(0.3, 0.6, 0.4);
   scene.add(lamp);
 
-  // Un léger contre-jour pour détacher le verre du fond.
+  // A light backlight to lift the glass off the background.
   const rim = new THREE.DirectionalLight(0xffd9a0, 0.4);
   rim.position.set(-0.5, 0.8, -0.3);
   scene.add(rim);

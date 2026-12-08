@@ -1,7 +1,7 @@
-// Point d'entree TEMPORAIRE pour tester en local (npm run dev:local).
-// Le vrai squelette (00 §4 : "main.ts : P3 (squelette), puis P2") n'existe pas encore.
-// Sert a verifier les Taches 1, 2 et 3 (scene.ts, les 8 verres, loc_cafe.glb,
-// les 3 clients animes) avant que le serveur Devvit existe.
+// TEMPORARY entry point for local testing (npm run dev:local).
+// The real skeleton (00 §4: "main.ts: P3 (skeleton), then P2") does not exist yet.
+// Used to check Tasks 1, 2 and 3 (scene.ts, the 8 glasses, loc_cafe.glb,
+// the 3 animated customers) before the Devvit server exists.
 import * as THREE from 'three';
 import { createScene } from './world/scene';
 import { loadLocation } from './world/location';
@@ -49,7 +49,7 @@ async function checkAllGlasses(): Promise<void> {
     game.scene.add(glass);
     for (const name of ['LIQUID_BOTTOM', 'LIQUID_TOP', 'LIQUID_SHAPE'] as const) {
       const found = glass.getObjectByName(name);
-      console.log(found ? `✅ glass_${model}: ${name}` : `❌ glass_${model}: ${name} introuvable`);
+      console.log(found ? `✅ glass_${model}: ${name}` : `❌ glass_${model}: ${name} not found`);
     }
   }
   game.camera.position.set(0, 0.5, 0.75);
@@ -72,7 +72,7 @@ async function checkCustomers(): Promise<void> {
   for (let i = 0; i < ids.length; i++) {
     const id = ids[i]!;
     const customer = await spawnCustomer(game, id, new THREE.Vector3(startX + i * spacing, 0, 0));
-    console.log(`✅ char_${id} chargé, animations trouvées :`, customer.root.animations.map((a) => a.name));
+    console.log(`✅ char_${id} loaded, animations found:`, customer.root.animations.map((a) => a.name));
 
     let step = 0;
     setInterval(() => {
@@ -103,18 +103,18 @@ async function main(): Promise<void> {
   }
   if (params.has('map')) {
     const unlocked = new Set<'cafe' | 'beach' | 'chalet'>(['cafe', 'beach', 'chalet']);
-    await loadMap(game, unlocked, (id) => console.log('✅ entrer dans', id));
+    await loadMap(game, unlocked, (id) => console.log('✅ enter', id));
     game.start();
     return;
   }
   const uiScreen = params.get('ui');
   if (uiScreen === 'home') {
     showHome(MOCK_PLAYER, {
-      onServir: () => console.log('✅ onServir'),
+      onServe: () => console.log('✅ onServe'),
       onLevels: () => console.log('✅ onLevels'),
-      onCarte: () => console.log('✅ onCarte'),
-      onClassement: () => console.log('✅ onClassement'),
-      onEtagere: () => console.log('✅ onEtagere'),
+      onMap: () => console.log('✅ onMap'),
+      onLeaderboard: () => console.log('✅ onLeaderboard'),
+      onShelf: () => console.log('✅ onShelf'),
     });
     return;
   }
@@ -156,14 +156,14 @@ async function main(): Promise<void> {
 
   for (const name of ['LIQUID_BOTTOM', 'LIQUID_TOP', 'LIQUID_SHAPE'] as const) {
     const found = glass.getObjectByName(name);
-    console.log(found ? `✅ ${name} trouvé` : `❌ ${name} introuvable`);
+    console.log(found ? `✅ ${name} found` : `❌ ${name} not found`);
   }
   for (const name of ['GLASS_ANCHOR', 'CAMERA_POS', 'CAMERA_TARGET'] as const) {
     const found = loc.decor.getObjectByName(name);
-    console.log(found ? `✅ loc_cafe: ${name} trouvé` : `❌ loc_cafe: ${name} introuvable`);
+    console.log(found ? `✅ loc_cafe: ${name} found` : `❌ loc_cafe: ${name} not found`);
   }
 
-  // DEBUG TEMPORAIRE : plan large pour voir tout le décor d'un coup (?debug=1).
+  // TEMPORARY DEBUG: wide shot to see the whole decor at once (?debug=1).
   if (params.has('debug')) {
     game.camera.position.set(1.3, 1.3, -2.1);
     game.camera.lookAt(new THREE.Vector3(0, 0.5, 0.4));
@@ -178,11 +178,11 @@ async function main(): Promise<void> {
     setTimeout(() => {
       stop();
       const seconds = (performance.now() - t0) / 1000;
-      console.log(`FPS_REPORT ${(frames / seconds).toFixed(1)} fps sur ${seconds.toFixed(1)}s (${frames} frames)`);
+      console.log(`FPS_REPORT ${(frames / seconds).toFixed(1)} fps over ${seconds.toFixed(1)}s (${frames} frames)`);
     }, 4000);
   }
 
   game.start();
 }
 
-main().catch((err) => console.error('Échec du chargement de la scène :', err));
+main().catch((err) => console.error('Failed to load the scene:', err));

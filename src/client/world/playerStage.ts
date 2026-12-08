@@ -1,6 +1,6 @@
-// P2 (Nassime) : la petite scène 3D du choix du personnage (homme / femme), derrière
-// l'écran ui/playerPick.ts. On range le décor en cours, on pose les deux personnages sur un
-// rond de lumière chaude, et on remet tout comme avant au dispose().
+// P2 (Nassime): the small 3D character-pick scene (man / woman), behind
+// the ui/playerPick.ts screen. The current decor is stowed, both characters are placed on a
+// disc of warm light, and everything is put back on dispose().
 import * as THREE from 'three';
 import type { GameScene } from './scene';
 import { loadPlayer, type Player, type PlayerLook } from './player';

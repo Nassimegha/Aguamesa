@@ -1,5 +1,5 @@
-// Streak rewards in the bar (00 §1: "une déco (3), le verre doré (7), un badge (14), une enseigne
-// néon à ton nom (30)"). The server appends the reward ids to PlayerState.decor on the night a
+// Streak rewards in the bar (00 §1: "a decor item (3), the golden glass (7), a badge (14), a neon sign
+// with your name (30)"). The server appends the reward ids to PlayerState.decor on the night a
 // milestone is reached (src/server/streak.ts REWARD_BY_MILESTONE); here they become things you
 // can see on the counter of every bar, in front of the customer, inside the phone frame.
 //

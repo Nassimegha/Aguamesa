@@ -1,7 +1,7 @@
-// P2 (Nassime) : arrivée des clients, réactions branchées sur les événements de P1.
-// P1 n'a pas encore livré onPourStart/onPourEnd(result)/onNightEnd(summary)
-// (brief 02 §"Tu dépends de", prévu dim 23 nov). En attendant, ce module expose
-// reactTo() directement ; P1 pourra l'appeler depuis onPourEnd une fois prêt.
+// P2 (Nassime): customer arrivals, reactions wired to P1's events.
+// P1 has not delivered onPourStart/onPourEnd(result)/onNightEnd(summary) yet
+// (brief 02 §"You depend on", planned Sun 23 Nov). Until then, this module exposes
+// reactTo() directly; P1 can call it from onPourEnd once ready.
 import * as THREE from 'three';
 import type { GameScene } from './scene';
 
@@ -13,7 +13,7 @@ const customerUrl = (id: CustomerId): string => `/assets/models/char_${id}.glb`;
 const ANIMATION_NAMES = ['idle', 'happy', 'meh', 'splashed'] as const;
 type AnimationName = (typeof ANIMATION_NAMES)[number];
 
-/** Forme minimale de PourResult (00 §6.1) dont une réaction a besoin. */
+/** Minimal PourResult shape (00 §6.1) that a reaction needs. */
 export interface PourOutcome {
   score: number;
   overflow: boolean;
@@ -22,9 +22,9 @@ export interface PourOutcome {
 export interface Customer {
   readonly id: CustomerId;
   readonly root: THREE.Object3D;
-  /** Rejoue idle en boucle (appel au départ, ou pour revenir à l'attente). */
+  /** Loops idle (called at the start, or to return to waiting). */
   idle(): void;
-  /** Choisit happy / meh / splashed selon le résultat (brief 02 Tâche 3). */
+  /** Picks happy / meh / splashed from the result (brief 02 Task 3). */
   reactTo(outcome: PourOutcome): void;
   dispose(): void;
 }
@@ -120,8 +120,8 @@ export async function spawnCustomer(
 ): Promise<Customer> {
   const root = await game.loadGLB(customerUrl(id));
   stylize(root);
-  // Les animations écrivent la position du nœud animé (le personnage revient à l'origine
-  // à chaque image) : on place donc un support autour, et c'est le support qu'on déplace.
+  // Animations write the animated node's position (the character returns to the origin
+  // on every frame): so a holder is placed around it, and the holder is what moves.
   const holder = new THREE.Group();
   holder.name = `customer_${id}`;
   holder.position.copy(position);
@@ -133,7 +133,7 @@ export async function spawnCustomer(
   for (const name of ANIMATION_NAMES) {
     const clip = THREE.AnimationClip.findByName(root.animations, name);
     if (clip) clips.set(name, clip);
-    else console.warn(`char_${id}.glb : animation "${name}" introuvable`);
+    else console.warn(`char_${id}.glb: animation "${name}" not found`);
   }
 
   let current: THREE.AnimationAction | null = null;

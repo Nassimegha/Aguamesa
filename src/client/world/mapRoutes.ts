@@ -1,11 +1,11 @@
-// P2 (Nassime) : les routes de l'île qui s'allument devant le joueur.
-// Une boucle de chemin (le chemin de build_map.py + un raccourci Château ↔ Café posé ici sur le
-// terrain), des lampadaires tout le long, et quand le joueur part vers un lieu :
-//  - les lampes de SA route s'allument une à une devant lui, comme une vague (petit son doux) ;
-//  - une bande lumineuse au sol suit la route ;
-//  - derrière lui, les lampes s'éteignent doucement ; les autres routes restent éteintes.
-// Léger pour le mobile : 2 InstancedMesh (poteaux, globes), 1 Points (halos), 1 ruban au sol,
-// soit 4 draw calls, et AUCUNE PointLight par lampe (une seule lumière suit le joueur, dans map.ts).
+// P2 (Nassime): the island routes that light up ahead of the player.
+// A path loop (the build_map.py path + a Castle ↔ Café shortcut laid here on the
+// terrain), street lamps all along, and when the player sets off for a location:
+//  - the lamps on THEIR route light up one by one ahead of them, like a wave (soft sound);
+//  - a glowing strip on the ground follows the route;
+//  - behind them, the lamps fade out gently; the other routes stay off.
+// Light on mobile: 2 InstancedMesh (posts, globes), 1 Points (halos), 1 ground strip,
+// i.e. 4 draw calls, and NO PointLight per lamp (a single light follows the player, in map.ts).
 import * as THREE from 'three';
 import type { HeightSampler } from './map';
 

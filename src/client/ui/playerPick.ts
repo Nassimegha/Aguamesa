@@ -1,7 +1,7 @@
-// P2 (Nassime) : l'écran « Qui sert ce soir ? » : choisir son personnage (homme ou femme).
-// Montré la première fois qu'on ouvre l'île, et depuis l'accueil (« Your server »). Les deux
-// personnages sont en 3D derrière (world/playerStage.ts) ; ici, seulement le texte et les
-// boutons. Le choix est gardé sur l'appareil (world/player.ts saveLook).
+// P2 (Nassime): the "Who's serving tonight?" screen: pick your character (man or woman).
+// Shown the first time the island opens, and from home ("Your server"). Both
+// characters are in 3D behind (world/playerStage.ts); here, only the text and the
+// buttons. The choice is kept on the device (world/player.ts saveLook).
 import { mountScreen, type Screen } from './screen';
 import type { PlayerLook } from '../world/player';
 

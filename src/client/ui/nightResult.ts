@@ -1,9 +1,9 @@
-// P2 (Nassime) : écrans de fin de service.
-// - showNightResult : la vraie nuit (Tonight's Shift) : 5 scores, total sur 500, pourboires,
-//   série 🔥, rang, « Share ». Puis « Keep playing » : on n'est jamais bloqué jusqu'au
-//   lendemain, on continue en Free Play.
-// - showPracticeResult : une partie Free Play (lieux 1 à 5) : même bilan, « Play Again »
-//   illimité, sans toucher au serveur, à la série ni au classement.
+// P2 (Nassime): end-of-service screens.
+// - showNightResult: the real night (Tonight's Shift): 5 scores, total out of 500, tips,
+//   streak 🔥, rank, "Share". Then "Keep playing": never stuck until tomorrow,
+//   continue in Free Play.
+// - showPracticeResult: a Free Play game (locations 1 to 5): same summary, unlimited
+//   "Play Again", without touching the server, the streak or the leaderboard.
 import { mountScreen, header, bindBack, type Screen } from './screen';
 import { createStreakWidget } from './streak';
 import { ICONS } from './icons';

@@ -1,4 +1,4 @@
-// P2 : la boucle des routes de l'île (raccourci Château ↔ Café) et le plus court chemin.
+// P2: the island route loop (Castle ↔ Café shortcut) and the shortest path.
 import { describe, test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import * as THREE from 'three';

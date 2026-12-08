@@ -1,7 +1,7 @@
-// P2 (Nassime) : petites icônes dessinées (SVG en ligne, trait arrondi, couleur du texte) pour
-// remplacer les emoji des actions principales (brief 02, Tâche 5 : « pas d'emojis en guise
-// d'icônes principales »). Tracés un peu irréguliers exprès : un trait de craie, pas un pictogramme.
-// Aucune requête réseau : tout est dans le bundle.
+// P2 (Nassime): small drawn icons (inline SVG, rounded stroke, text colour) to
+// replace emoji for the main actions (brief 02, Task 5: "no emoji as main
+// icons"). Deliberately slightly irregular strokes: a chalk line, not a pictogram.
+// No network request: everything is in the bundle.
 
 const svg = (body: string, extra = ''): string =>
   `<svg class="icon${extra}" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;

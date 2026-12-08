@@ -4,7 +4,7 @@
 // once per glass per day.
 //
 // One-try rule: the result is written with hSetNX, so the first writer
-// wins atomically (brief piège: no double score on double tap). A replay
+// wins atomically (brief pitfall: no double score on double tap). A replay
 // returns the STORED result without recomputing.
 import type { DailyService, GlassSpec, PourResult } from '../shared/types';
 import { beatPercentFromScores, crowdLineFromStats } from './crowd';

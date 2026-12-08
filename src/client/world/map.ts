@@ -1,10 +1,10 @@
-// P2 (Nassime) : la carte de l'île, choix du lieu, lieux verrouillés (brief 02 Tâche 4).
-// Porte dans le jeu tout l'environnement de blender/map-viewer/index.html : ciel en
-// dégradé, eau animée (reflets, écume selon la profondeur), rivière qui coule, soleil +
-// ombres, brouillard, nuages, oiseaux, fumée, phare, bateaux qui tanguent, manèges, dauphin
-// et baleine, la goutte qui marche sur le chemin, brume sur les lieux verrouillés.
-// La carte partage le renderer du jeu : à l'entrée on cache le décor du comptoir et on
-// règle le renderer comme le viewer ; dispose() remet tout comme avant.
+// P2 (Nassime): the island map, location pick, locked locations (brief 02 Task 4).
+// Brings the whole blender/map-viewer/index.html environment into the game: gradient sky,
+// animated water (reflections, foam by depth), flowing river, sun +
+// shadows, fog, clouds, birds, smoke, lighthouse, pitching boats, rides, dolphin
+// and whale, the droplet walking the path, mist over locked locations.
+// The map shares the game renderer: on entry the counter decor is hidden and the
+// renderer is set up like the viewer's; dispose() puts everything back.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
@@ -26,7 +26,7 @@ interface MapMeta {
   path: Vec3[];
 }
 
-/** Nom affiché et LocationId du contrat (00 §6.1), dans l'ordre des lieux de map_meta.json. */
+/** Display name and contract LocationId (00 §6.1), in map_meta.json location order. */
 const LOCATION_IDS: Record<number, { key: LocationId; name: string }> = {
   1: { key: 'cafe', name: 'Midnight Café' },
   2: { key: 'beach', name: 'Beach Bar' },
@@ -38,8 +38,8 @@ const LOCATION_IDS: Record<number, { key: LocationId; name: string }> = {
 const LOC_COLORS = ['#c9573f', '#2f9e95', '#5679c4', '#d79a1e', '#8a5a33', '#7c4bb8'];
 const MAP_URL = '/assets/map/';
 
-// Deux ambiances du viewer : Day (lumière dorée, par défaut) et Night (« Nuit »).
-// Le bouton soleil/lune passe de l'une à l'autre en fondu, sans recharger la scène.
+// Two viewer moods: Day (golden light, by default) and Night.
+// The sun/moon button fades from one to the other, without reloading the scene.
 const DAY = {
   sunDir: new THREE.Vector3(-0.62, 0.33, 0.48).normalize(),
   sun: new THREE.Color('#ffc28a'),
@@ -58,7 +58,7 @@ const DAY = {
   stars: 0,
 };
 type Preset = typeof DAY;
-const GOLDEN: Preset = DAY; // valeurs de départ de la scène
+const GOLDEN: Preset = DAY; // the scene's starting values
 const NIGHT: Preset = {
   sunDir: new THREE.Vector3(0.35, 0.6, -0.55).normalize(),
   sun: new THREE.Color('#a9bdff'),
@@ -361,7 +361,7 @@ export async function loadMap(
     loadPlayer(game, opts.look ?? 'woman', PLAYER_HEIGHT, { outfit: savedOutfit(), outlineWidth: 0.045, layer: NO_REFLECTION }),
   ]);
 
-  // --- on range le comptoir et on règle le renderer comme le viewer ---------------
+  // --- stow the counter and set the renderer up like the viewer ---------------
   const hidden: THREE.Object3D[] = [];
   for (const child of scene.children) {
     if (child.visible) {
@@ -409,7 +409,7 @@ export async function loadMap(
     return o;
   };
 
-  // --- lumières ----------------------------------------------------------------
+  // --- lights ----------------------------------------------------------------
   const hemi = add(new THREE.HemisphereLight(GOLDEN.hemiSky, GOLDEN.hemiGround, GOLDEN.hemiI));
   void hemi;
   const sun = new THREE.DirectionalLight(GOLDEN.sun, GOLDEN.sunI);
@@ -488,7 +488,7 @@ export async function loadMap(
   WU.uFogDensity.value = GOLDEN.fog;
   WU.uNight.value = GOLDEN.stars;
 
-  // --- l'île -----------------------------------------------------------------------
+  // --- the island -----------------------------------------------------------------------
   add(island);
   const glowMats = new Set<THREE.MeshStandardMaterial>();
   island.traverse((o) => {
@@ -513,7 +513,7 @@ export async function loadMap(
   const terrainRoot = named('Island_Base_mesh');
   const terrain = terrainRoot ? heightSampler(terrainRoot) : { height: (): number => 0, blocks: (): boolean => false };
 
-  // rivière qui coule
+  // flowing river
   const riverMat = new THREE.ShaderMaterial({
     vertexColors: true,
     transparent: true,
@@ -542,7 +542,7 @@ export async function loadMap(
     }
   });
 
-  // --- lieux : pastilles, verrouillage, brume -------------------------------------
+  // --- locations: pins, locking, mist -------------------------------------
   const soft = softTexture();
   const lockedCache = new Map<THREE.Material, THREE.Material>();
   const lockedVariant = (m: THREE.Material): THREE.Material => {
@@ -644,7 +644,7 @@ export async function loadMap(
     });
 
     const camTarget = worldOf(`CAMT_${L.id}`, L.camTarget);
-    // lumière ambrée des fenêtres / lanternes du lieu, contre la mer indigo
+    // amber light from the location's windows / lanterns, against the indigo sea
     const warm = add(new THREE.PointLight(AMBER, 0, 28, 1.6));
     warm.position.copy(camTarget).add(new THREE.Vector3(0, 3, 0));
     const halo = add(
@@ -697,8 +697,8 @@ export async function loadMap(
       el,
     };
     if (!locked) {
-      // 1er tap : la caméra vole vers le lieu et la pastille devient « Enter ».
-      // 2e tap (sur « Enter ») : on entre dans le lieu.
+      // 1st tap: the camera flies to the location and the pin becomes "Enter".
+      // 2nd tap (on "Enter"): enter the location.
       el.addEventListener('click', (ev) => {
         ev.stopPropagation();
         if (selected === loc && !flight) {
@@ -712,7 +712,7 @@ export async function loadMap(
     }
     locations.push(loc);
   }
-  // La pastille choisie devient « Enter ▸ » ; on garde son contenu (nom + étiquette) pour le remettre.
+  // The picked pin becomes "Enter ▸"; its content (name + tag) is kept to restore it.
   let savedLabel = '';
   function select(loc: MapLocation | null): void {
     if (selected) {
@@ -859,7 +859,7 @@ export async function loadMap(
     dirOut.subVectors(b, a).setY(0);
   }
 
-  // --- objets animés de l'île --------------------------------------------------------
+  // --- animated island objects --------------------------------------------------------
   const bobbers: { o: THREE.Object3D; y: number; q: THREE.Quaternion; ph: number; amp: number; roll: number }[] = [];
   for (const n of ['PirateShip', 'Rowboat', 'Buoy_1', 'Buoy_2', 'Buoy_3', 'Buoy_4', 'Buoy_5', 'Buoy_6']) {
     const o = named(n);
@@ -887,7 +887,7 @@ export async function loadMap(
     });
   }
 
-  // fumée de la cheminée du Chalet
+  // smoke from the Chalet chimney
   const smoke: THREE.Sprite[] = [];
   const smokeAnchor = named('SMOKE_3');
   if (smokeAnchor) {
@@ -936,7 +936,7 @@ export async function loadMap(
     beam.userData.glow = glow;
   }
 
-  // mouettes et chauves-souris
+  // gulls and bats
   const birds: THREE.Group[] = [];
   /**
    * Small things only worth drawing from close up (bats, the ghost, the player's outline): from
@@ -1026,7 +1026,7 @@ export async function loadMap(
     clouds.push(c);
   }
 
-  // éclaboussures (dauphin, baleine)
+  // splashes (dolphin, whale)
   const splashes: { m: THREE.Mesh; t: number }[] = [];
   const splash = (p: THREE.Vector3): void => {
     const m = add(new THREE.Mesh(new THREE.RingGeometry(0.4, 1.0, 20), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false })));
@@ -1041,7 +1041,7 @@ export async function loadMap(
     return new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r);
   };
 
-  // --- caméra ------------------------------------------------------------------------
+  // --- camera ------------------------------------------------------------------------
   const OVERVIEW = { pos: new THREE.Vector3(-30, 120, 165), target: new THREE.Vector3(0, 2, 0) };
   // On a tall phone screen the wide island looked small with empty sea above and below: the
   // camera swings to the island's side and looks down more, so its long side runs up the screen
@@ -1113,7 +1113,7 @@ export async function loadMap(
     }
   }
 
-  // --- jour / nuit ---------------------------------------------------------------------
+  // --- day / night ---------------------------------------------------------------------
   const cur: Preset = {
     ...DAY,
     sunDir: DAY.sunDir.clone(), sun: DAY.sun.clone(), hemiSky: DAY.hemiSky.clone(), hemiGround: DAY.hemiGround.clone(),
@@ -1161,8 +1161,8 @@ export async function loadMap(
       w.halo.material.opacity = 0.35 * p.stars;
     }
   }
-  // Jour/Nuit : l'horloge locale du joueur décide à chaque ouverture de la carte ; son choix
-  // manuel (bouton) l'emporte pour toute la visite (voir timeOfDay.ts), puis l'horloge reprend.
+  // Day/Night: the player's local clock decides each time the map opens; their manual
+  // choice (button) wins for the whole visit (see timeOfDay.ts), then the clock takes over again.
   let night = visitMode.startsAtNight(new Date());
   if (night) mix(DAY, NIGHT, 1);
   applyPreset(cur);
@@ -1298,7 +1298,7 @@ export async function loadMap(
       }
     }
 
-    // le joueur marche (ou court) vers le lieu choisi ; la route s'allume devant lui
+    // the player walks (or runs) to the picked location; the route lights up ahead of them
     if (trip) {
       const remaining = trip.total - trip.done;
       // a run ends on a few walking steps, so the arrival doesn't look like a skid
@@ -1347,7 +1347,7 @@ export async function loadMap(
       for (const c of ghost.children) if (c instanceof THREE.Mesh && c.material instanceof THREE.MeshBasicMaterial) c.material.opacity = fadeK * (0.55 + 0.45 * cur.stars);
     }
 
-    // vol de la caméra vers un lieu
+    // camera flight to a location
     if (flight) {
       flight.t += dt / flight.dur;
       const u = easeInOut(Math.min(flight.t, 1));
@@ -1372,7 +1372,7 @@ export async function loadMap(
     sky.position.copy(camera.position);
     camera.updateMatrixWorld();
 
-    // pastilles : projetées à l'écran, à moitié transparentes si l'île les cache
+    // pins: projected to the screen, half-transparent if the island hides them
     // the canvas rect is read every 30 frames only (reading it right after writing pin styles
     // forced a layout every frame)
     frameNo++;
@@ -1398,12 +1398,12 @@ export async function loadMap(
         screen.push({ L, x: rect.left + (tmp.x * 0.5 + 0.5) * rect.width, y: rect.top + (-tmp.y * 0.5 + 0.5) * rect.height });
       }
     }
-    // Pas de chevauchement : en partant du bas de l'écran, une pastille qui touche une
-    // autre déjà placée monte, sa tige s'allonge (lissé pour ne pas trembler).
+    // No overlap: from the bottom of the screen up, a pin that touches one
+    // already placed rises, its stem lengthens (smoothed so it does not jitter).
     screen.sort((a, b) => b.y - a.y);
     for (const s of screen) {
       const { w, h } = s.L.size ?? { w: 120, h: 36 };
-      const base = s.y - 25; // bas de la pastille avec la tige normale (16 px + point 9 px)
+      const base = s.y - 25; // bottom of the pin with the normal stem (16 px + 9 px dot)
       let top = base - h;
       for (let moved = true, n = 0; moved && n < 8; n++) {
         moved = false;
@@ -1420,7 +1420,7 @@ export async function loadMap(
       const stem = (s.L.stem ??= s.L.el.querySelector<HTMLElement>('.map-pin__stem') ?? undefined);
       if (stem) setPinStyle(stem, 'height', `${Math.round(16 + s.L.lift)}px`);
       setPinStyle(s.L.el, 'transform', `translate(${Math.round(s.x * 2) / 2}px, ${Math.round(s.y * 2) / 2}px) translate(-50%, -100%)`);
-      // la pastille la plus proche (plus bas à l'écran) passe devant : aucune tige ne barre un nom
+      // the nearest pin (lowest on screen) goes in front: no stem crosses a name
       setPinStyle(s.L.el, 'zIndex', s.L === selected ? '10000' : String(Math.round(s.y)));
     }
   });
