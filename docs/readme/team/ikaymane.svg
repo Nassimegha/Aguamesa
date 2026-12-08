@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="500" viewBox="0 0 840 500" role="img" aria-labelledby="t d">
+  <title id="t">Aymane, Media · Video &amp; pitch</title>
+  <desc id="d">Aguamesa team card for Aymane (@ikaymane), Media · Video &amp; pitch. Built: The submission film, the pitch and the judges&#39; presentation. Owns: the story the judges see first.</desc>
+  <defs>
+    <radialGradient id="glow" cx="0.92" cy="0.05" r="0.75">
+      <stop offset="0" stop-color="#c0567a" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#c0567a" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="chalk" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" stitchTiles="stitch"/>
+      <feColorMatrix values="0 0 0 0 0.95  0 0 0 0 0.92  0 0 0 0 0.82  0 0 0 0.55 -0.2"/>
+    </filter>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000" flood-opacity="0.28"/>
+    </filter>
+    <clipPath id="card"><rect x="10" y="8" width="820" height="480" rx="28"/></clipPath>
+  </defs>
+
+  <rect x="10" y="8" width="820" height="480" rx="28" fill="#1b1619" filter="url(#shadow)"/>
+  <g clip-path="url(#card)">
+    <rect x="10" y="8" width="820" height="480" fill="url(#glow)"/>
+    <rect x="10" y="8" width="820" height="480" filter="url(#chalk)" opacity="0.5"/>
+    <rect x="10" y="8" width="820" height="10" fill="#c0567a"/>
+  </g>
+  <rect x="11" y="9" width="818" height="478" rx="27" fill="none" stroke="#c0567a" stroke-opacity="0.45" stroke-width="2"/>
+
+  <g font-family="'Baloo 2', 'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif">
+    <path d="M68 46 C 68 46, 52 66, 52 76 A16 16 0 0 0 84 76 C 84 66, 68 46, 68 46 Z" fill="#c0567a"/>
+    <path d="M61 78 A8 8 0 0 0 69 86" fill="none" stroke="#f3ecd0" stroke-opacity="0.7" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="96" y="82" font-size="21" font-weight="700" letter-spacing="5" fill="#f3ecd0">AGUAMESA</text>
+    <text x="784" y="82" text-anchor="end" font-size="24" font-weight="700" fill="#e07a9c">@ikaymane</text>
+
+    <rect x="56" y="122" width="246" height="34" rx="17" fill="#c0567a"/>
+    <text x="179" y="145" text-anchor="middle" font-size="18" font-weight="700" letter-spacing="1" fill="#16111c">Media · Video &amp; pitch</text>
+    <text x="52" y="248" font-size="96" font-weight="700" fill="#f3ecd0">Aymane</text>
+
+    <line x1="56" y1="280" x2="600" y2="280" stroke="#c9c2ad" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="2 8" stroke-linecap="round"/>
+
+    <text x="56" y="326" font-size="17" font-weight="700" letter-spacing="3" fill="#c9c2ad" fill-opacity="0.7">BUILT</text>
+    <text x="176" y="327" font-size="25" fill="#f3ecd0">The submission film, the pitch and the</text>
+    <text x="176" y="359" font-size="25" fill="#f3ecd0">judges&#39; presentation</text>
+    <text x="56" y="414" font-size="17" font-weight="700" letter-spacing="3" fill="#c9c2ad" fill-opacity="0.7">OWNS</text>
+    <text x="176" y="415" font-size="24" font-style="italic" fill="#f3ecd0" fill-opacity="0.9">the story the judges see first</text>
+  </g>
+
+  <path d="M669.044 132.04 L782.956 132.04 L772.4 274 L679.6 274 Z" fill="#c0567a" fill-opacity="0.85"/>
+  <line x1="671.044" y1="133.04" x2="780.956" y2="133.04" stroke="#f3ecd0" stroke-opacity="0.55" stroke-width="3"/>
+  <path d="M668 118 L679.6 274 L772.4 274 L784 118" fill="none" stroke="#f3ecd0" stroke-opacity="0.85" stroke-width="3" stroke-linejoin="round"/>
+  <line x1="658.696" y1="127.36" x2="793.304" y2="127.36" stroke="#f3ecd0" stroke-width="2" stroke-dasharray="6 5" stroke-opacity="0.8"/>
+
+  <g transform="rotate(-9 702 450)" font-family="'Baloo 2', 'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif">
+    <rect x="618" y="424" width="168" height="50" rx="10" fill="none" stroke="#e07a9c" stroke-width="3" stroke-dasharray="10 3" stroke-opacity="0.9"/>
+    <text x="702" y="456" text-anchor="middle" font-size="18" font-weight="700" letter-spacing="3" fill="#e07a9c">SHIFT SERVED</text>
+  </g>
+</svg>
