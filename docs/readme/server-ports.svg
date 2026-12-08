@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="500" viewBox="0 0 1280 500" role="img" aria-labelledby="t d">
+  <title id="t">Game server: ports and adapters</title>
+  <desc id="d">A hexagon holds the domain modules: score, night, crowd, streak, leaderboard, share, daily, fallback, calendar, content, drink, flair, levels, player, rateLimit, all built on the shared core. On the left, driving adapters call it: routes/api.ts (8 player routes under /api), routes/scheduler.ts (the 00:00 UTC cron), routes/menu.ts (moderator actions), routes/triggers.ts (app install). On the right, five ports, Store, NightPoster, CommentPoster, DrinkComments and FlairSetter, are implemented in production by Devvit Redis and the Reddit client (poster.ts, social.ts, comments run as the user), and in tests by MemoryStore and fakes.</desc>
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#c9c2ad"/>
+    </marker>
+    <style>
+      .f { font-family: 'Baloo 2', 'Trebuchet MS', 'Segoe UI', Arial, sans-serif; }
+      .h { font-size: 13px; font-weight: 700; letter-spacing: 1.5px; }
+      .bt { font-size: 15.5px; font-weight: 700; fill: #f3ecd0; }
+      .bs { font-size: 12.5px; fill: #f3ecd0; fill-opacity: 0.72; }
+      .mod { font-size: 14px; font-weight: 700; fill: #f3ecd0; }
+      .port { font-size: 13px; font-weight: 700; fill: #16111c; }
+      .line { stroke: #c9c2ad; stroke-width: 1.8; fill: none; }
+    </style>
+  </defs>
+  <rect width="1280" height="500" rx="24" fill="#16111c"/>
+
+  <text x="40" y="44" class="f h" fill="#4fb0a8">DRIVING ADAPTERS · WHO CALLS IN</text>
+  <text x="458" y="44" class="f h" fill="#e0a93c">DOMAIN · src/server</text>
+  <text x="944" y="44" class="f h" fill="#e0703c">DRIVEN ADAPTERS · WHAT IT CALLS</text>
+
+  <!-- driving adapters -->
+  <g class="f">
+    <rect x="40" y="66" width="290" height="80" rx="12" fill="#1f2b28" stroke="#4fb0a8" stroke-width="2"/>
+    <text x="58" y="96" class="bt">routes/api.ts</text>
+    <text x="58" y="118" class="bs">8 player routes under /api,</text>
+    <text x="58" y="134" class="bs">login and rate limit middleware</text>
+    <rect x="40" y="162" width="290" height="62" rx="12" fill="#1f2b28" stroke="#4fb0a8" stroke-width="2"/>
+    <text x="58" y="190" class="bt">routes/scheduler.ts</text>
+    <text x="58" y="210" class="bs">daily-night · cron 0 0 * * *</text>
+    <rect x="40" y="240" width="290" height="62" rx="12" fill="#1f2b28" stroke="#4fb0a8" stroke-width="2"/>
+    <text x="58" y="268" class="bt">routes/menu.ts</text>
+    <text x="58" y="288" class="bs">publish now · pick tomorrow's drink</text>
+    <rect x="40" y="318" width="290" height="62" rx="12" fill="#1f2b28" stroke="#4fb0a8" stroke-width="2"/>
+    <text x="58" y="346" class="bt">routes/triggers.ts</text>
+    <text x="58" y="366" class="bs">on install: publish tonight</text>
+  </g>
+  <g>
+    <path class="line" d="M330 106 C 380 106, 390 160, 432 190" marker-end="url(#ar)"/>
+    <path class="line" d="M330 193 H430" marker-end="url(#ar)"/>
+    <path class="line" d="M330 271 H430" marker-end="url(#ar)"/>
+    <path class="line" d="M330 349 C 380 349, 390 300, 432 286" marker-end="url(#ar)"/>
+  </g>
+
+  <!-- hexagon -->
+  <path d="M440 240 L540 66 L780 66 L880 240 L780 414 L540 414 Z" fill="#241d2b" stroke="#e0a93c" stroke-width="2.5"/>
+  <g class="f mod" text-anchor="middle">
+    <text x="580" y="112">score</text><text x="660" y="112">night</text><text x="740" y="112">crowd</text>
+    <text x="560" y="156">streak</text><text x="660" y="156">leaderboard</text><text x="762" y="156">share</text>
+    <text x="530" y="200">daily</text><text x="610" y="200">fallback</text><text x="706" y="200">calendar</text><text x="792" y="200">content</text>
+    <text x="530" y="244">drink</text><text x="610" y="244">flair</text><text x="690" y="244">levels</text><text x="776" y="244">player</text>
+    <text x="660" y="288">rateLimit</text>
+  </g>
+  <rect x="550" y="312" width="220" height="76" rx="12" fill="#26302c" stroke="#e0a93c" stroke-width="1.5"/>
+  <text x="660" y="336" text-anchor="middle" class="f bt">Shared core</text>
+  <text x="660" y="356" text-anchor="middle" class="f bs">pour.ts · guests.ts</text>
+  <text x="660" y="374" text-anchor="middle" class="f bs">shareText.ts · profile.ts</text>
+
+  <!-- ports -->
+  <g class="f">
+    <rect x="852" y="92" width="118" height="30" rx="15" fill="#e0a93c"/><text x="911" y="112" text-anchor="middle" class="port">Store</text>
+    <rect x="852" y="160" width="118" height="30" rx="15" fill="#e0a93c"/><text x="911" y="180" text-anchor="middle" class="port">NightPoster</text>
+    <rect x="852" y="228" width="118" height="30" rx="15" fill="#e0a93c"/><text x="911" y="248" text-anchor="middle" class="port">CommentPoster</text>
+    <rect x="852" y="296" width="118" height="30" rx="15" fill="#e0a93c"/><text x="911" y="316" text-anchor="middle" class="port">DrinkComments</text>
+    <rect x="852" y="364" width="118" height="30" rx="15" fill="#e0a93c"/><text x="911" y="384" text-anchor="middle" class="port">FlairSetter</text>
+  </g>
+
+  <!-- driven adapters -->
+  <g class="f">
+    <rect x="1004" y="66" width="246" height="80" rx="12" fill="#2c1f1c" stroke="#e0703c" stroke-width="2"/>
+    <text x="1020" y="94" class="bt">Devvit Redis</text>
+    <text x="1020" y="114" class="bs">production: satisfies Store as is</text>
+    <text x="1020" y="132" class="bs">MemoryStore in every test</text>
+    <rect x="1004" y="162" width="246" height="232" rx="12" fill="#2a2a2a" stroke="#8c8478" stroke-width="2"/>
+    <text x="1020" y="192" class="bt">Reddit client</text>
+    <text x="1020" y="214" class="bs">poster.ts: the nightly post,</text>
+    <text x="1020" y="232" class="bs">dayId pinned in postData</text>
+    <text x="1020" y="262" class="bs">social.ts: comments posted</text>
+    <text x="1020" y="280" class="bs">runAs USER, comment reads,</text>
+    <text x="1020" y="298" class="bs">user flair</text>
+    <text x="1020" y="330" class="bs">Tests inject fakes: no Reddit,</text>
+    <text x="1020" y="348" class="bs">no network, failures on demand</text>
+  </g>
+  <g>
+    <path class="line" d="M970 107 H1002" marker-end="url(#ar)"/>
+    <path class="line" d="M970 175 H1002" marker-end="url(#ar)"/>
+    <path class="line" d="M970 243 H1002" marker-end="url(#ar)"/>
+    <path class="line" d="M970 311 H1002" marker-end="url(#ar)"/>
+    <path class="line" d="M970 379 H1002" marker-end="url(#ar)"/>
+  </g>
+
+  <text x="640" y="462" text-anchor="middle" class="f" font-size="15" fill="#f3ecd0" fill-opacity="0.85">The domain never imports Devvit. Every rule is tested against MemoryStore and fakes, in plain Node.</text>
+</svg>

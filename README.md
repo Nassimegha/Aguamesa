@@ -40,10 +40,11 @@
 <td width="50%" valign="top">
 
 **The engineering**
-- [Architecture](#architecture) · [One pour, end to end](#one-pour-end-to-end)
-- [The pour engine](#the-pour-engine) · [Determinism](#determinism)
-- [Server, API and data](#server-api-and-data) · [Assets and performance](#assets-and-performance)
+- [Architecture](#architecture): [containers](#container-view) · [quality goals](#quality-goals) · [ports and adapters](#server-ports-and-adapters) · [decisions](#key-decisions)
+- [One pour, end to end](#one-pour-end-to-end) · [The pour engine](#the-pour-engine) · [Determinism](#determinism)
+- [API and data](#api-and-data) · [Assets and performance](#assets-and-performance)
 - [Integrity](#integrity) · [Getting started](#getting-started) · [Limits](#honest-limits)
+- 📐 **[Full architecture document](docs/ARCHITECTURE.md)**
 
 </td>
 </tr>
@@ -146,47 +147,60 @@ so no one can pose as someone else.
 
 ## Architecture
 
+> **The short version.** A light feed card, a Three.js game client and an authoritative server, one
+> formula shared by both sides, and a domain that never imports the platform. The full document,
+> with context, components, runtime scenarios, data model, deployment, decision records and risks,
+> is in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
+
+### Container view
+
 <p align="center">
-  <img src="docs/readme/architecture.svg" width="100%" alt="Three zones. Build time: Blender Python scripts, meshopt compression, 197 glb files totalling 17.6 MB, 60 levels, authored nights. In the Reddit post: splash.html, the light feed card; game.html with Three.js, game.ts as the conductor over world, game and ui. A trust boundary. The Devvit server: a Hono API with 8 routes, the scheduler, menu items and triggers, Redis, and the Reddit API. Underneath, the shared folder run identically by the phone and the server: pour.ts, guests.ts, shareText.ts, profile.ts.">
+  <img src="docs/readme/architecture.svg" width="100%" alt="C4 container diagram. A Player and a Moderator. Inside the Aguamesa Devvit Web app: the Feed card (splash.html, about 15 KB of JavaScript) opens the Game client (game.html, Three.js), which loads 3D assets on demand, imports the Shared core, and calls the Game server (Hono on Devvit) with JSON over HTTPS, sending only the hold time. The Game server imports the Shared core, reads and writes Redis, and talks to the Reddit platform: the nightly post, comments as the player, flair; Reddit calls it on a 00:00 UTC cron, on moderator menu actions and on install.">
 </p>
 
-Aguamesa is a single **Devvit Web** app with three entry points and one server.
-
-| Layer | What it is | Key decisions |
+| Container | Technology | Responsibility |
 |---|---|---|
-| **Feed card** · `splash.html` | The inline post in the feed: tonight's place, the special, the drink, your streak | About 15 KB of JavaScript. No Three.js: the feed must stay instant |
-| **Game** · `game.html` | Three.js, Vite, strict TypeScript | `game.ts` conducts three layers: `world/` (what you see), `game/` (what you do), `ui/` (what you read) |
-| **Shared** · `src/shared/` | Pure TypeScript, no runtime imports | The pour formula, the seeded customer draw, the share text and the name rule run **byte-for-byte the same** on the phone and on the server |
-| **Server** · `src/server/` | Hono on Devvit's serverless runtime, Redis | Authoritative: every score is recomputed here; the client only sends how long you held |
-| **Reddit** | Scheduler, menu actions, install trigger, Reddit API | A post at midnight, moderator tools, flair, the comment posted as the player |
+| **Feed card** · [`splash.html`](src/client/splash.html) | TypeScript, ~15 KB, no 3D | Paints tonight in the feed and opens the game: the feed stays instant |
+| **Game client** · [`game.html`](src/client/game.html) | Three.js 0.187, Vite, strict TypeScript | `game.ts` conducts three layers: `world/` (what you see), `game/` (what you do), `ui/` (what you read) |
+| **Shared core** · [`src/shared`](src/shared) | Pure TypeScript, type-only imports | The pour formula, the seeded customers, the share text and the name rule, identical on both sides |
+| **Game server** · [`src/server`](src/server) | Hono 4 on Devvit's Node runtime | Authoritative scores, nights, streaks, leaderboards, posts and comments |
+| **Redis** | Devvit Redis | Profiles, pours, nights, crowd statistics, leaderboards, rate limits |
 
-<details>
-<summary><b>The same thing as text (Mermaid)</b></summary>
+### Quality goals
 
-```mermaid
-flowchart LR
-  subgraph build["Build time"]
-    blender["blender/*.py"] --> compress["compress_models.mjs (meshopt)"] --> glb["197 .glb"]
-  end
-  subgraph post["Reddit post (client)"]
-    splash["splash.html · feed card"] --> game["game.html · game.ts"]
-    game --> world["world/ · scene, island, bars, customers"]
-    game --> engine["game/ · input, pour session, liquid, twists, audio"]
-    game --> ui["ui/ · screens, HUD"]
-    game --> api["api.ts"]
-  end
-  subgraph server["Devvit server"]
-    hono["Hono /api"] --> redis[("Redis")]
-    sched["scheduler 00:00 UTC"] --> reddit["Reddit API"]
-    hono --> reddit
-  end
-  shared["src/shared · pour.ts · guests.ts · shareText.ts · profile.ts"]
-  glb -. on demand .-> world
-  api -- "holdMs only" --> hono
-  engine --- shared
-  hono --- shared
-```
-</details>
+| Priority | Goal | Achieved by |
+|---|---|---|
+| 1 | **Integrity**: no forged, replayed or double-counted score | Server re-scoring with the shared formula · atomic writes · idempotent finish and share |
+| 2 | **Fairness**: the same night for every player | Seeded generation from the date; no randomness or clock in anything that defines a night |
+| 3 | **Instant feed** | A separate light card; the 3D bundle loads only when the player opens the game |
+| 4 | **Smooth on phones** | One-shader liquid, meshopt models, measured frame budgets |
+| 5 | **Testable without Reddit** | Ports and adapters on the server, one `GameApi` interface with a real and an in-memory implementation |
+
+### Server: ports and adapters
+
+<p align="center">
+  <img src="docs/readme/server-ports.svg" width="100%" alt="Driving adapters (routes/api.ts with 8 player routes, routes/scheduler.ts on the 00:00 UTC cron, routes/menu.ts for moderators, routes/triggers.ts on install) call a hexagonal domain: score, night, crowd, streak, leaderboard, share, daily, fallback, calendar, content, drink, flair, levels, player, rateLimit, on top of the shared core. Five ports, Store, NightPoster, CommentPoster, DrinkComments and FlairSetter, are implemented by Devvit Redis and the Reddit client in production, and by MemoryStore and fakes in tests.">
+</p>
+
+The domain depends on five small interfaces, never on Devvit: only the routes, the entry point and
+two adapters ([`poster.ts`](src/server/poster.ts), [`social.ts`](src/server/social.ts)) import
+`@devvit/web`. Devvit's Redis satisfies the `Store` interface structurally (the type check fails if
+it ever drifts), and every rule runs in plain Node against [`MemoryStore`](src/server/memoryStore.ts)
+and fakes. The client mirrors this: `GameApi` has a network implementation and an in-memory one, so
+the whole game runs on `localhost` with no Reddit account.
+
+### Key decisions
+
+| | Decision | Instead of | Because |
+|---|---|---|---|
+| **ADR-01** | Server-authoritative scoring with one shared formula | Trusting or heuristically checking the client | A fair leaderboard without anti-cheat guesswork |
+| **ADR-02** | Deterministic, seeded nights | Random nights stored in advance | No storage for unwritten days; publishing and playing can never disagree |
+| **ADR-03** | Liquid as one shader, no fluid solver | A particle or grid simulation | Constant cost on any phone, and a level that equals the formula exactly |
+| **ADR-04** | Ports and adapters on the server | Calling the platform from the logic | The whole domain is unit-tested without Reddit |
+| **ADR-05** | Two entry points: a light card, a 3D game | One bundle | The feed stays fast; 3D loads only on intent |
+| **ADR-06** | Models generated by code, compressed with meshopt | Hand-modelled assets | Reproducible, reviewable, fixable in batch across 180 customers |
+
+All nine decisions, with their consequences: [docs/ARCHITECTURE.md §9](docs/ARCHITECTURE.md#9-architecture-decisions).
 
 ### Lifecycle of a night
 
@@ -194,15 +208,15 @@ flowchart LR
   <img src="docs/readme/night-flow.svg" width="100%" alt="Five stations on a rail between two floors. On Reddit's servers: at 00:00 UTC the scheduler posts tonight; the server pours again with the same formula; the share comment is posted. On your phone: hold and release, sending only the hold time; the crowd line and Beat 82% of players.">
 </p>
 
-| # | Step | Runs on | Why there |
+| # | Step | Runs on | Guarantee |
 |---|------|---------|-----------|
-| 1 | **Publish** `Night #N at <place>` | Scheduler, 00:00 UTC | One post per day, idempotent; moderators can publish early from the subreddit menu |
+| 1 | **Publish** `Night #N at <place>` | Scheduler, 00:00 UTC | One post per day: an atomic claim, the loser replays the winner |
 | 2 | **Deal** the night: an authored file in `content/days/`, else the seeded generator | Server | Same `dayId`, same night, for every player |
-| 3 | **Pour**: hold, release | Phone | Only `holdMs` leaves the device; there is no score to forge |
-| 4 | **Score** with [`pour.ts`](src/shared/pour.ts) | Server | The formula the animation used; what you saw is what is stored |
-| 5 | **Compare**: crowd line, *“Beat 82% of players”* | Phone, data from the server | You play alone, together |
-| 6 | **Finish**: total, tips, streak, rank | Server | Streaks, freezes and milestones live in Redis, not in the browser |
-| 7 | **Share**: one comment, as the player | Server | Once per night, even on a double tap |
+| 3 | **Pour**: hold, release | Phone | Only `holdMs` leaves the device: there is no score to forge |
+| 4 | **Score** with [`pour.ts`](src/shared/pour.ts) | Server | The formula the animation used: what you saw is what is stored |
+| 5 | **Compare**: crowd line, *“Beat 82% of players”* | Phone, from server data | Honest below 5 players: *“One of the first tonight”* |
+| 6 | **Finish**: total, tips, streak, rank | Server | Idempotent: a second call returns the stored summary |
+| 7 | **Share**: one comment, as the player | Server | One comment per night, even on a double tap |
 
 ### One pour, end to end
 
@@ -210,28 +224,28 @@ flowchart LR
 sequenceDiagram
   autonumber
   actor P as Player
-  participant G as game/ (phone)
-  participant S as /api/pour (server)
+  participant G as Game client
+  participant S as POST /api/pour
   participant R as Redis
-  P->>G: press
-  G->>G: stream falls, liquid rises (pour.ts)
-  P->>G: release
-  G->>G: last drops, twist settles → score shown at once
+  P->>G: press, then release
+  G->>G: stream, rise, last drops: level from pour.ts, score shown at once
   G->>S: { dayId, glassIndex, holdMs }
-  S->>R: already poured this glass?
-  alt first pour
-    S->>S: pour(spec, holdMs) → score, level, overflow
-    S->>R: store the pour (set-if-absent), add to the glass's crowd
-  else replay
-    R-->>S: the stored result, unchanged
+  S->>S: login, rate limit, validate (hold ≤ 30 s)
+  S->>R: already poured this glass? return the stored result
+  S->>S: pourSequence(spec, holds) → score, level, overflow
+  S->>R: hSetNX the result (atomic: the first writer wins)
+  alt this call won
+    S->>R: add the score and the level to the glass's crowd
+  else a concurrent call won
+    R-->>S: the stored result
   end
   S-->>G: { score, level, overflow, crowdLine, beatPercent }
-  G->>P: the crowd line and "Beat 82% of players"
+  G->>P: the crowd line, "Beat 82% of players"
 ```
 
-The phone never waits for the server to animate: it runs the same formula locally, so the score
-appears instantly and the server's answer only adds the crowd. A late answer can never reopen a card
-that has already closed.
+The client never waits for the network to animate: it runs the server's formula locally, so the
+score appears at once and the reply only adds the crowd. Failed calls are retried twice (500 ms,
+1 500 ms), and a late reply can never reopen a score card that has already closed.
 
 ### The pour engine
 
@@ -239,78 +253,62 @@ that has already closed.
   <img src="docs/readme/pour-engine.svg" width="100%" alt="A glass in cross-section with six notes: a stream that obeys gravity; one shader, no fluid solver; back faces become the surface; the last drops count; slosh and ripples are springs that settle to exactly 0; the LIQUID_SHAPE mesh. On the right, the state machine of one glass: pouring, dripping, settling, done.">
 </p>
 
-- **No fluid simulation.** [`liquid.ts`](src/client/game/liquid.ts) reuses the glass's own
-  `LIQUID_SHAPE` mesh and a single fragment shader that discards everything above the surface. The far
-  wall's back faces, seen through the cut, are painted as the top of the liquid. Cheap enough for any
-  phone, convincing enough to read every millimetre.
-- **Physics where the eye looks.** The stream accelerates and thins under gravity
-  ([`streamPhysics.ts`](src/client/game/streamPhysics.ts)), drops and splashes come from a fixed pool
-  of typed arrays (no allocation per frame), and slosh is a damped spring
-  ([`glassMotion.ts`](src/client/game/glassMotion.ts)). These modules are pure maths, unit-tested in Node.
-- **Feedback without files.** Every sound is synthesised with the Web Audio API
-  ([`audio.ts`](src/client/game/audio.ts)): the pour's pitch rises as the glass fills, like a real one.
-  Zero audio downloads.
-- **Nine twists, one contract.** Each twist is a small module in
-  [`game/twists/`](src/client/game/twists). Layers, foam, ice, tilt and leaks change the formula, and
-  they change it in `pour.ts`, on both sides; spin, steam and the hidden line are visual only.
+- **Rendering.** [`liquid.ts`](src/client/game/liquid.ts) reuses each glass's `LIQUID_SHAPE` mesh and
+  one fragment shader that discards everything above the surface; the far wall's back faces, seen
+  through the cut, are painted as the top of the liquid.
+- **Physics.** The stream accelerates and thins under gravity
+  ([`streamPhysics.ts`](src/client/game/streamPhysics.ts)); drops and splashes use a fixed pool of
+  typed arrays, with no allocation per frame; slosh is a damped, sub-stepped spring
+  ([`glassMotion.ts`](src/client/game/glassMotion.ts)). Pure maths, unit-tested in Node.
+- **Sound.** Synthesised with the Web Audio API ([`audio.ts`](src/client/game/audio.ts)): the
+  pitch rises as the glass fills. No audio file is downloaded.
+- **Twists.** Nine modules in [`game/twists/`](src/client/game/twists). Layers, foam, ice, tilt and
+  leaks change the formula, in `pour.ts`, on both sides; spin, steam and the hidden line are visual.
 
 ### Determinism
 
-Every player must see the same night. Nothing that decides a night uses `Math.random()` or the clock.
+Nothing that defines a night uses `Math.random()` or the clock. A date without an authored file is
+dealt by [`fallback.ts`](src/server/fallback.ts) from a `mulberry32` stream seeded with the FNV-1a hash
+of the `dayId`; [`guests.ts`](src/shared/guests.ts) draws the customers with the same seeded shuffle
+on the server and on the phone; twists that look random are derived from a hash of the glass itself.
 
-- **The night.** A date with no authored file is dealt by [`fallback.ts`](src/server/fallback.ts) from
-  a `mulberry32` stream seeded by an FNV-1a hash of the `dayId`: same date, same place, glasses, lines,
-  flows and twists, on every call.
-- **The customers.** [`guests.ts`](src/shared/guests.ts) draws them with the same seeded shuffle on
-  the server and on the phone, so the guests named in the data are the guests at your counter.
-- **The twists.** A leak's size or the moment the ice falls come from a hash of the glass itself, so
-  client and server always agree.
+### API and data
 
-### Server, API and data
-
-All routes are mounted under `/api` ([`routes/api.ts`](src/server/routes/api.ts)), require a Reddit
-login, and are rate-limited per user and per route.
+Every route is mounted under `/api` ([`routes/api.ts`](src/server/routes/api.ts)), answers `401`
+without a Reddit login, and is rate-limited per user and per route.
 
 | Route | Purpose | Limit / min |
 |---|---|---|
 | `GET /init` | Profile and tonight's night | 60 |
 | `POST /pour` | One glass, re-scored, one try per glass | 30 |
 | `POST /night/finish` | Total, tips, streak, rank, share text (idempotent) | 10 |
-| `POST /share` | Posts the comment as the player, once per night | 5 |
+| `POST /share` | The comment, posted as the player, once per night | 5 |
 | `GET /leaderboard?scope=day\|all` | Top 50 and the player's own row | 60 |
 | `POST /level/complete` | Re-scores a level from its presses, awards stars | 30 |
 | `POST /profile` | The chosen name and character, validated | 10 |
 | `POST /decor/buy` | Adds a decor item to the profile | 30 |
 
-Internal endpoints serve the scheduler (`/internal/scheduler/daily-night`), the two moderator menu
-actions and the install trigger, all declared in [`devvit.json`](devvit.json).
-
-| Redis key | Holds |
-|---|---|
-| `player:{user}` | Profile: streak, freezes, tips, server level, stars, collection, decor, name, character |
-| `day:{dayId}:pours:{user}` | One field per glass poured tonight (written set-if-absent) |
-| `day:{dayId}:night:{user}` | The finished night's summary, replayed on a second finish |
-| `day:{dayId}:glass:{i}:scores` · `…:crowd` | Everyone's results for a glass: the crowd line and "beat X%" |
-| `lb:day:{dayId}` · `lb:all` · `lb:streak` | Sorted sets: tonight, best night ever, best streak |
+State lives in Redis under a small, documented keyspace: profiles (`player:{user}`), pours written
+with `hSetNX` (`day:{dayId}:pours:{user}`), finished nights, per-glass crowd statistics, three
+leaderboards as sorted sets, atomic claims for the post and the share, and rate-limit windows. The
+full table, with types and writers: [docs/ARCHITECTURE.md §6](docs/ARCHITECTURE.md#6-data-model).
 
 ### Assets and performance
 
-Every 3D model is generated by code. Python scripts in [`blender/`](blender) build the six bars, the
-180 customers, the eight glasses, the player and the island, then
-[`compress_models.mjs`](blender/compress_models.mjs) compresses them with **meshopt**: 197 `.glb`
-files, 17.6 MB in total, each bar between 0.5 and 0.8 MB, a glass under 15 KB. Nothing loads until it
-is needed; the next place downloads while the player walks to it.
+Every 3D model is generated by code: Python scripts in [`blender/`](blender) build the six bars, the
+180 customers, the eight glasses, the player and the island, and
+[`compress_models.mjs`](blender/compress_models.mjs) compresses them with **meshopt**. 197 `.glb`
+files, 17.6 MB in all: a bar weighs 0.5 to 0.8 MB, a glass under 15 KB. Nothing loads until it is
+needed, and the next bar downloads while the player walks to it.
 
-Measured on the island map, 390×844, integrated Intel GPU ([`blender/PERF.md`](blender/PERF.md)):
-
-| Island map, overview | Before | After |
+| Island map, overview · 390×844 · integrated GPU | Before | After |
 |---|---|---|
 | Frames per second | 46–47 | **60** |
 | Draw calls per frame | 236 | **142** |
 | Triangles per frame | 270,000 | **183,000–196,000** |
 
-The gains came from a precomputed height grid instead of raycasts, a shadow map drawn once, merged
-clouds, layers excluded from the water reflection, and a DOM written only when a value changes.
+From a precomputed height grid instead of raycasts, a shadow map drawn once, merged clouds, layers
+kept out of the water reflection, and DOM writes only on change ([`blender/PERF.md`](blender/PERF.md)).
 
 <img src="docs/readme/divider.svg" width="100%" alt="">
 

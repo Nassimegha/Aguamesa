@@ -1,140 +1,143 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="t d">
-  <title id="t">Aguamesa system architecture</title>
-  <desc id="d">Three zones. Build time: Blender Python scripts build every model, compress_models.mjs compresses them with meshopt into 197 glb files, 17.6 MB; 60 level files; authored nights. In the Reddit post, the client: splash.html is the light feed card; game.html runs Three.js with game.ts as the conductor over three layers: world (scene, island, six bars, 180 customers), game (input, pour session, liquid shader, twists, Web Audio) and ui (screens, HUD, results). A trust boundary separates it from the Devvit server: Hono API with 8 routes, the scheduler at 00:00 UTC, menu items and triggers, Redis for players, pours, nights and leaderboards, and the Reddit API for posts, comments posted as the player, and flair. Under both sides, the shared folder: pour.ts, guests.ts, shareText.ts, profile.ts, run identically by the phone and the server.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="660" viewBox="0 0 1280 660" role="img" aria-labelledby="t d">
+  <title id="t">Aguamesa: C4 container diagram</title>
+  <desc id="d">Two people use the system: a Player and a Moderator. Inside the Aguamesa Devvit Web app boundary: the Feed card (splash.html, TypeScript, about 15 KB of JavaScript) paints tonight in the feed and opens the Game client (game.html, Three.js, TypeScript) which renders the bars and runs the pour; the Game client loads 3D assets on demand (197 glb files, meshopt) and calls the Game server (Hono on Devvit's Node runtime) with JSON over HTTPS, sending only the hold time; the Game server reads and writes Redis and imports the Shared core (pure TypeScript: pour formula, seeded guests, share text, name rule), which the Game client imports too. Outside, the Reddit platform: the Game server creates the nightly post, posts comments as the player and sets flair; Reddit calls the server on a 00:00 UTC cron, on moderator menu actions and on install. The Moderator uses the subreddit menu to publish now or pick tomorrow's drink.</desc>
   <defs>
-    <clipPath id="card"><rect width="1280" height="640" rx="24"/></clipPath>
-    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#f3ecd0" fill-opacity="0.7"/>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#c9c2ad"/>
     </marker>
     <style>
       .f { font-family: 'Baloo 2', 'Trebuchet MS', 'Segoe UI', Arial, sans-serif; }
-      .zone { font-size: 13px; font-weight: 700; letter-spacing: 2px; }
-      .bt { font-size: 16px; font-weight: 700; fill: #f3ecd0; }
-      .bs { font-size: 13px; fill: #f3ecd0; fill-opacity: 0.72; }
-      .lk { font-size: 12.5px; font-weight: 700; fill: #f3ecd0; fill-opacity: 0.85; }
-      .box { fill: #221b2a; stroke-width: 2; }
-      .flow { stroke: #f3ecd0; stroke-opacity: 0.55; stroke-width: 2; fill: none; }
+      .tt { font-size: 17px; font-weight: 700; fill: #f3ecd0; }
+      .tech { font-size: 12.5px; font-weight: 700; fill: #e0a93c; }
+      .ds { font-size: 13px; fill: #f3ecd0; fill-opacity: 0.75; }
+      .rel { font-size: 12.5px; fill: #c9c2ad; }
+      .relb { font-size: 12.5px; font-weight: 700; fill: #e9e2cc; }
+      .line { stroke: #c9c2ad; stroke-width: 1.8; fill: none; }
+      .halo { paint-order: stroke; stroke: #16111c; stroke-width: 6px; stroke-linejoin: round; }
     </style>
   </defs>
-  <g clip-path="url(#card)">
-    <rect width="1280" height="640" fill="#16111c"/>
+  <rect width="1280" height="660" rx="24" fill="#16111c"/>
 
-    <!-- zones -->
-    <rect x="20" y="20" width="300" height="490" rx="18" fill="#1b1621" stroke="#f3ecd0" stroke-opacity="0.08" stroke-width="2"/>
-    <rect x="340" y="20" width="520" height="490" rx="18" fill="#1d1a14" stroke="#e0a93c" stroke-opacity="0.25" stroke-width="2"/>
-    <rect x="900" y="20" width="360" height="490" rx="18" fill="#17211e" stroke="#4fb0a8" stroke-opacity="0.3" stroke-width="2"/>
-    <text x="40" y="50" class="f zone" fill="#f3ecd0" fill-opacity="0.6">BUILD TIME</text>
-    <text x="360" y="50" class="f zone" fill="#e0a93c">IN THE REDDIT POST · CLIENT</text>
-    <text x="920" y="50" class="f zone" fill="#4fb0a8">DEVVIT SERVER</text>
+  <!-- people -->
+  <g transform="translate(330 22)">
+    <circle cx="60" cy="18" r="16" fill="#e0703c"/>
+    <rect x="20" y="38" width="80" height="44" rx="20" fill="#e0703c"/>
+    <text x="60" y="66" text-anchor="middle" class="f" font-size="15" font-weight="700" fill="#16111c">Player</text>
+    <text x="114" y="52" class="f ds">plays tonight's night</text>
+    <text x="114" y="70" class="f ds">on a phone, in Reddit</text>
+  </g>
+  <g transform="translate(1098 22)">
+    <circle cx="60" cy="18" r="16" fill="#8c8478"/>
+    <rect x="12" y="38" width="96" height="44" rx="20" fill="#8c8478"/>
+    <text x="60" y="66" text-anchor="middle" class="f" font-size="15" font-weight="700" fill="#16111c">Moderator</text>
+  </g>
 
-    <!-- trust boundary -->
-    <line x1="880" y1="30" x2="880" y2="600" stroke="#e0703c" stroke-width="2.5" stroke-dasharray="9 7"/>
-    <text x="0" y="0" class="f" font-size="12" font-weight="700" fill="#e0703c" letter-spacing="1.5" transform="translate(873 470) rotate(-90)">TRUST BOUNDARY · THE SERVER RE-SCORES</text>
+  <!-- system boundary -->
+  <rect x="30" y="140" width="960" height="420" rx="16" fill="none" stroke="#e0a93c" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="10 7"/>
+  <text x="50" y="166" class="f" font-size="13" font-weight="700" letter-spacing="1.5" fill="#e0a93c">AGUAMESA · DEVVIT WEB APP  [software system]</text>
 
-    <!-- BUILD TIME -->
-    <rect x="40" y="70" width="260" height="70" rx="12" class="box" stroke="#f3ecd0" stroke-opacity="0.3"/>
-    <text x="58" y="100" class="f bt">blender/ · Python scripts</text>
-    <text x="58" y="122" class="f bs">every bar, customer, glass, island</text>
-    <rect x="40" y="170" width="260" height="70" rx="12" class="box" stroke="#f3ecd0" stroke-opacity="0.3"/>
-    <text x="58" y="200" class="f bt">compress_models.mjs</text>
-    <text x="58" y="222" class="f bs">meshopt compression, audits</text>
-    <rect x="40" y="270" width="260" height="70" rx="12" class="box" stroke="#e0a93c" stroke-opacity="0.7"/>
-    <text x="58" y="300" class="f bt">assets/models</text>
-    <text x="58" y="322" class="f bs">197 .glb · 17.6 MB in all</text>
-    <rect x="40" y="370" width="260" height="56" rx="12" class="box" stroke="#f3ecd0" stroke-opacity="0.3"/>
-    <text x="58" y="404" class="f bt">levels/ · 60 levels</text>
-    <rect x="40" y="440" width="260" height="56" rx="12" class="box" stroke="#f3ecd0" stroke-opacity="0.3"/>
-    <text x="58" y="474" class="f bt">content/days · nights</text>
-    <path class="flow" d="M170 140 V168" marker-end="url(#a)"/>
-    <path class="flow" d="M170 240 V268" marker-end="url(#a)"/>
+  <!-- containers row 1 -->
+  <rect x="56" y="190" width="260" height="112" rx="12" fill="#2b2133" stroke="#e0703c" stroke-width="2"/>
+  <text x="74" y="220" class="f tt">Feed card</text>
+  <text x="74" y="240" class="f tech">[Container: splash.html · TypeScript]</text>
+  <text x="74" y="264" class="f ds">Paints tonight in the feed:</text>
+  <text x="74" y="282" class="f ds">place, special, drink, streak. ~15 KB JS</text>
 
-    <!-- CLIENT -->
-    <rect x="360" y="70" width="230" height="70" rx="12" class="box" stroke="#e0a93c" stroke-opacity="0.6"/>
-    <text x="378" y="100" class="f bt">splash.html</text>
-    <text x="378" y="122" class="f bs">the feed card · ~15 KB of JS</text>
-    <rect x="610" y="70" width="230" height="70" rx="12" class="box" stroke="#e0a93c" stroke-opacity="0.6"/>
-    <text x="628" y="100" class="f bt">game.html · Three.js</text>
-    <text x="628" y="122" class="f bs">opens when you tap Play</text>
-    <path class="flow" d="M590 105 H608" marker-end="url(#a)"/>
+  <rect x="372" y="190" width="276" height="112" rx="12" fill="#2b2133" stroke="#e0703c" stroke-width="2"/>
+  <text x="390" y="220" class="f tt">Game client</text>
+  <text x="390" y="240" class="f tech">[Container: game.html · Three.js · TS]</text>
+  <text x="390" y="264" class="f ds">The 3D bars, the pour, every screen.</text>
+  <text x="390" y="282" class="f ds">world/ · game/ · ui/, led by game.ts</text>
 
-    <rect x="360" y="165" width="480" height="56" rx="12" fill="#3a2a1c" stroke="#e0a93c" stroke-width="2"/>
-    <text x="378" y="199" class="f bt">game.ts · the conductor</text>
-    <text x="822" y="199" class="f bs" text-anchor="end">screens, scenes and API, wired</text>
-    <path class="flow" d="M725 140 V163" marker-end="url(#a)"/>
+  <rect x="704" y="190" width="262" height="112" rx="12" fill="#1f2b28" stroke="#4fb0a8" stroke-width="2"/>
+  <text x="722" y="220" class="f tt">Game server</text>
+  <text x="722" y="240" class="f tech">[Container: Hono · Node on Devvit]</text>
+  <text x="722" y="264" class="f ds">Authoritative: scores, nights,</text>
+  <text x="722" y="282" class="f ds">streaks, boards, the share comment</text>
 
-    <rect x="360" y="246" width="150" height="160" rx="12" class="box" stroke="#e0703c" stroke-opacity="0.7"/>
-    <text x="376" y="276" class="f bt">world/</text>
-    <text x="376" y="300" class="f bs">scene, lights</text>
-    <text x="376" y="320" class="f bs">island map</text>
-    <text x="376" y="340" class="f bs">6 bars, decor tiers</text>
-    <text x="376" y="360" class="f bs">180 customers</text>
-    <text x="376" y="380" class="f bs">the player</text>
-    <rect x="525" y="246" width="150" height="160" rx="12" class="box" stroke="#e0703c" stroke-opacity="0.7"/>
-    <text x="541" y="276" class="f bt">game/</text>
-    <text x="541" y="300" class="f bs">hold input</text>
-    <text x="541" y="320" class="f bs">pour session</text>
-    <text x="541" y="340" class="f bs">liquid shader</text>
-    <text x="541" y="360" class="f bs">9 twists</text>
-    <text x="541" y="380" class="f bs">Web Audio synth</text>
-    <rect x="690" y="246" width="150" height="160" rx="12" class="box" stroke="#e0703c" stroke-opacity="0.7"/>
-    <text x="706" y="276" class="f bt">ui/</text>
-    <text x="706" y="300" class="f bs">home, HUD</text>
-    <text x="706" y="320" class="f bs">results, levels</text>
-    <text x="706" y="340" class="f bs">shelf, leaderboard</text>
-    <text x="706" y="360" class="f bs">toasts, timings</text>
-    <text x="706" y="380" class="f bs">progress.ts</text>
-    <path class="flow" d="M435 221 V244" marker-end="url(#a)"/>
-    <path class="flow" d="M600 221 V244" marker-end="url(#a)"/>
-    <path class="flow" d="M765 221 V244" marker-end="url(#a)"/>
+  <!-- row 2 -->
+  <rect x="56" y="400" width="260" height="104" rx="12" fill="#221c26" stroke="#8c8478" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="74" y="430" class="f tt">3D assets</text>
+  <text x="74" y="450" class="f tech">[Static files: 197 .glb · meshopt]</text>
+  <text x="74" y="474" class="f ds">Bars, customers, glasses, island:</text>
+  <text x="74" y="492" class="f ds">17.6 MB in all, loaded on demand</text>
 
-    <rect x="360" y="430" width="480" height="64" rx="12" class="box" stroke="#e0a93c" stroke-opacity="0.35"/>
-    <text x="378" y="458" class="f bt">api.ts · typed fetch</text>
-    <text x="378" y="480" class="f bs">mockApi.ts in local dev: the same interface</text>
+  <rect x="372" y="400" width="276" height="104" rx="12" fill="#26302c" stroke="#e0a93c" stroke-width="2"/>
+  <text x="390" y="430" class="f tt">Shared core</text>
+  <text x="390" y="450" class="f tech">[Library: src/shared · pure TS]</text>
+  <text x="390" y="474" class="f ds">pour.ts · guests.ts · shareText.ts</text>
+  <text x="390" y="492" class="f ds">profile.ts · the contract in types.ts</text>
 
-    <!-- assets loaded on demand -->
-    <path class="flow" d="M300 305 C 330 305, 335 330, 358 330" stroke-dasharray="5 5" marker-end="url(#a)"/>
-    <text x="304" y="296" class="f lk">on demand</text>
+  <!-- redis cylinder -->
+  <g transform="translate(704 392)">
+    <path d="M0 18 V116 A131 18 0 0 0 262 116 V18" fill="#2c1f1c" stroke="#e0703c" stroke-width="2"/>
+    <ellipse cx="131" cy="18" rx="131" ry="18" fill="#3a2924" stroke="#e0703c" stroke-width="2"/>
+    <text x="18" y="56" class="f tt">Redis</text>
+    <text x="18" y="76" class="f tech">[Data store: Devvit Redis]</text>
+    <text x="18" y="98" class="f ds">players, pours, nights, crowd,</text>
+    <text x="18" y="114" class="f ds">leaderboards, rate limits</text>
+  </g>
 
-    <!-- SERVER -->
-    <rect x="920" y="70" width="320" height="70" rx="12" class="box" stroke="#4fb0a8" stroke-opacity="0.8"/>
-    <text x="938" y="100" class="f bt">Hono · /api · 8 routes</text>
-    <text x="938" y="122" class="f bs">init, pour, finish, share, levels…</text>
-    <rect x="920" y="160" width="155" height="70" rx="12" class="box" stroke="#4fb0a8" stroke-opacity="0.5"/>
-    <text x="936" y="190" class="f bt">scheduler</text>
-    <text x="936" y="212" class="f bs">00:00 UTC</text>
-    <rect x="1085" y="160" width="155" height="70" rx="12" class="box" stroke="#4fb0a8" stroke-opacity="0.5"/>
-    <text x="1101" y="190" class="f bt">menu, triggers</text>
-    <text x="1101" y="212" class="f bs">moderators, install</text>
-    <rect x="920" y="252" width="320" height="104" rx="12" class="box" stroke="#e0703c" stroke-opacity="0.7"/>
-    <text x="938" y="282" class="f bt">Redis</text>
-    <text x="938" y="306" class="f bs">player:{user} · day:{id}:pours:{user}</text>
-    <text x="938" y="326" class="f bs">day:{id}:night:{user} · glass crowd</text>
-    <text x="938" y="346" class="f bs">lb:day · lb:all · lb:streak · rate limits</text>
-    <rect x="920" y="378" width="320" height="116" rx="12" class="box" stroke="#4fb0a8" stroke-opacity="0.5"/>
-    <text x="938" y="408" class="f bt">Reddit API</text>
-    <text x="938" y="432" class="f bs">the nightly post</text>
-    <text x="938" y="452" class="f bs">the share comment, as the player</text>
-    <text x="938" y="472" class="f bs">server flair</text>
-    <path class="flow" d="M1080 140 V250" marker-end="url(#a)"/>
-    <path class="flow" d="M998 230 V250" stroke-opacity="0"/>
+  <!-- external system -->
+  <rect x="1058" y="190" width="200" height="314" rx="12" fill="#2a2a2a" stroke="#8c8478" stroke-width="2"/>
+  <text x="1074" y="220" class="f tt">Reddit platform</text>
+  <text x="1074" y="240" class="f tech" fill="#c9c2ad">[External system]</text>
+  <text x="1074" y="268" class="f ds">Posts and comments</text>
+  <text x="1074" y="288" class="f ds">User flair</text>
+  <text x="1074" y="308" class="f ds">Scheduler (cron)</text>
+  <text x="1074" y="328" class="f ds">Subreddit and post menus</text>
+  <text x="1074" y="348" class="f ds">App install triggers</text>
+  <text x="1074" y="368" class="f ds">Hosting of the app</text>
 
-    <!-- client <-> server -->
-    <path class="flow" d="M840 450 C 880 450, 880 110, 918 110" marker-end="url(#a)"/>
-    <text x="760" y="425" class="f lk">holdMs only →</text>
-    <path class="flow" d="M918 128 C 896 128, 896 470, 842 470" stroke="#4fb0a8" stroke-opacity="0.8" marker-end="url(#a)"/>
+  <!-- relationships -->
+  <!-- player -> feed card -->
+  <path class="line" d="M370 92 C 300 120, 230 140, 200 188" marker-end="url(#ar)"/>
+  <text x="196" y="132" class="f rel halo">sees tonight in the feed</text>
+  <!-- player -> game client -->
+  <path class="line" d="M400 104 C 420 140, 470 160, 500 188" marker-end="url(#ar)"/>
+  <text x="468" y="150" class="f rel halo">holds, releases</text>
+  <!-- feed -> game -->
+  <path class="line" d="M316 246 H370" marker-end="url(#ar)"/>
+  <text x="322" y="238" class="f rel halo">opens</text>
+  <!-- game -> server -->
+  <path class="line" d="M648 236 H702" marker-end="url(#ar)"/>
+  <text x="604" y="178" class="f relb halo">JSON / HTTPS · /api</text>
+  <text x="652" y="226" class="f rel halo">holdMs</text>
+  <path class="line" d="M702 266 H650" stroke="#4fb0a8" marker-end="url(#ar)"/>
+  <text x="652" y="284" class="f rel halo" fill="#4fb0a8">result</text>
+  <!-- game -> assets -->
+  <path class="line" d="M420 302 C 400 360, 330 380, 318 420" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+  <text x="306" y="362" class="f rel halo">loads on demand</text>
+  <!-- imports shared -->
+  <path class="line" d="M510 302 V398" stroke-dasharray="3 5" marker-end="url(#ar)"/>
+  <text x="518" y="356" class="f rel halo">imports</text>
+  <path class="line" d="M760 302 C 720 360, 680 380, 650 420" stroke-dasharray="3 5" marker-end="url(#ar)"/>
+  <text x="690" y="340" class="f rel halo">imports</text>
+  <!-- server -> redis -->
+  <path class="line" d="M890 302 V390" marker-end="url(#ar)"/>
+  <text x="898" y="350" class="f rel halo">reads, writes</text>
+  <text x="898" y="366" class="f rel halo">(set-if-absent)</text>
+  <!-- server -> reddit -->
+  <path class="line" d="M966 222 H1056" marker-end="url(#ar)"/>
+  <text x="972" y="198" class="f rel halo">posts,</text><text x="972" y="213" class="f rel halo">comments</text>
+  <path class="line" d="M1056 272 H968" marker-end="url(#ar)"/>
+  <text x="972" y="292" class="f rel halo">cron, menu,</text>
+  <text x="972" y="308" class="f rel halo">install</text>
+  <!-- moderator -> reddit -->
+  <path class="line" d="M1158 104 V188" marker-end="url(#ar)"/>
+  <text x="1166" y="140" class="f rel halo">publish now,</text>
+  <text x="1166" y="156" class="f rel halo">pick the drink</text>
 
-    <!-- SHARED -->
-    <rect x="360" y="530" width="880" height="86" rx="16" fill="#2f3b36" stroke="#f3ecd0" stroke-opacity="0.35" stroke-width="2"/>
-    <text x="380" y="562" class="f zone" fill="#e0a93c">SHARED · RUN IDENTICALLY BY THE PHONE AND THE SERVER</text>
-    <text x="380" y="594" class="f bt">pour.ts</text>
-    <text x="450" y="594" class="f bs">the formula</text>
-    <text x="560" y="594" class="f bt">guests.ts</text>
-    <text x="640" y="594" class="f bs">the seeded customers</text>
-    <text x="800" y="594" class="f bt">shareText.ts</text>
-    <text x="902" y="594" class="f bs">the comment</text>
-    <text x="1010" y="594" class="f bt">profile.ts</text>
-    <text x="1092" y="594" class="f bs">the name rule</text>
-    <path class="flow" d="M600 406 V528" stroke-dasharray="4 5"/>
-    <path class="flow" d="M1080 494 V528" stroke-dasharray="4 5"/>
+  <!-- legend -->
+  <g class="f" font-size="13" transform="translate(30 590)">
+    <text x="0" y="16" font-weight="700" letter-spacing="1.5" fill="#c9c2ad">LEGEND</text>
+    <circle cx="96" cy="11" r="8" fill="#e0703c"/><text x="110" y="16" fill="#c9c2ad">Person</text>
+    <rect x="170" y="2" width="26" height="18" rx="4" fill="#2b2133" stroke="#e0703c" stroke-width="2"/><text x="204" y="16" fill="#c9c2ad">Client container</text>
+    <rect x="330" y="2" width="26" height="18" rx="4" fill="#1f2b28" stroke="#4fb0a8" stroke-width="2"/><text x="364" y="16" fill="#c9c2ad">Server container</text>
+    <rect x="494" y="2" width="26" height="18" rx="4" fill="#26302c" stroke="#e0a93c" stroke-width="2"/><text x="528" y="16" fill="#c9c2ad">Library</text>
+    <ellipse cx="610" cy="11" rx="13" ry="8" fill="#3a2924" stroke="#e0703c" stroke-width="2"/><text x="630" y="16" fill="#c9c2ad">Data store</text>
+    <rect x="720" y="2" width="26" height="18" rx="4" fill="#2a2a2a" stroke="#8c8478" stroke-width="2"/><text x="754" y="16" fill="#c9c2ad">External system</text>
+    <line x1="880" y1="11" x2="910" y2="11" stroke="#c9c2ad" stroke-width="1.8" stroke-dasharray="3 5"/><text x="918" y="16" fill="#c9c2ad">build-time import</text>
+    <line x1="1050" y1="11" x2="1080" y2="11" stroke="#c9c2ad" stroke-width="1.8"/><text x="1088" y="16" fill="#c9c2ad">runtime call</text>
   </g>
 </svg>
