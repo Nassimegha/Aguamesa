@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="520" viewBox="0 0 1280 520" role="img" aria-labelledby="t d">
+  <title id="t">Anatomy of a pour</title>
+  <desc id="d">A glass in cross-section with numbered notes. 1: the stream falls under gravity, faster and thinner. 2: one shader discards every pixel above the surface, no fluid solver. 3: through the cut you see the far wall's back faces, painted as the top of the liquid. 4: the last drops after release decide the score. 5: slosh and ripples are damped springs that settle back to exactly 0. 6: the LIQUID_SHAPE mesh, the inside of the glass. On the right, the state machine of one glass: pouring, dripping, settling, done, and the rule that the level at rest is the number pour.ts returns, the one the server stores.</desc>
+  <defs>
+    <clipPath id="card"><rect width="1280" height="520" rx="24"/></clipPath>
+    <clipPath id="inside"><path d="M172 150 L328 150 L314 400 Q312 412 300 412 L200 412 Q188 412 186 400 Z"/></clipPath>
+    <linearGradient id="amber" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2b54a"/>
+      <stop offset="1" stop-color="#c9661f"/>
+    </linearGradient>
+    <style>
+      .f { font-family: 'Baloo 2', 'Trebuchet MS', 'Segoe UI', Arial, sans-serif; }
+      .num { font-size: 13px; font-weight: 700; fill: #16111c; }
+      .nt { font-size: 16px; font-weight: 700; fill: #f3ecd0; }
+      .ns { font-size: 13.5px; fill: #f3ecd0; fill-opacity: 0.72; }
+      .lead { stroke: #f3ecd0; stroke-opacity: 0.35; stroke-width: 1.5; fill: none; }
+      .st { font-size: 16px; font-weight: 700; }
+      .ss { font-size: 13px; fill: #f3ecd0; fill-opacity: 0.72; }
+    </style>
+  </defs>
+  <g clip-path="url(#card)">
+    <rect width="1280" height="520" fill="#16111c"/>
+    <text x="36" y="48" class="f" font-size="13" font-weight="700" letter-spacing="2" fill="#e0a93c">ANATOMY OF A POUR</text>
+
+    <!-- bottle mouth + stream -->
+    <rect x="234" y="60" width="32" height="20" rx="5" fill="#8a6a2e"/>
+    <path d="M244 80 C 245 140, 247 200, 248.5 318 L251.5 318 C 253 200, 255 140, 256 80 Z" fill="url(#amber)" opacity="0.95"/>
+
+    <!-- liquid with a sloshing surface -->
+    <g clip-path="url(#inside)">
+      <rect x="160" y="150" width="180" height="270" fill="#f3ecd0" opacity="0.04"/>
+      <path fill="url(#amber)">
+        <animate attributeName="d" dur="2.6s" repeatCount="indefinite"
+          values="M160 312 Q250 300 340 324 L340 420 L160 420 Z;
+                  M160 322 Q250 330 340 310 L340 420 L160 420 Z;
+                  M160 312 Q250 300 340 324 L340 420 L160 420 Z"/>
+      </path>
+      <!-- back faces painted as the surface -->
+      <path fill="#ffe3a3" opacity="0.9">
+        <animate attributeName="d" dur="2.6s" repeatCount="indefinite"
+          values="M160 312 Q250 300 340 324 L340 330 Q250 308 160 320 Z;
+                  M160 322 Q250 330 340 310 L340 318 Q250 338 160 330 Z;
+                  M160 312 Q250 300 340 324 L340 330 Q250 308 160 320 Z"/>
+      </path>
+      <!-- discarded zone (above the surface) -->
+      <rect x="160" y="150" width="180" height="150" fill="url(#hatch)" opacity="0.5"/>
+    </g>
+    <defs>
+      <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="10" stroke="#e0703c" stroke-opacity="0.35" stroke-width="2"/>
+      </pattern>
+    </defs>
+    <!-- glass -->
+    <path d="M172 150 L328 150 L314 400 Q312 412 300 412 L200 412 Q188 412 186 400 Z" fill="none" stroke="#f3ecd0" stroke-width="4" stroke-linejoin="round"/>
+    <line x1="160" y1="270" x2="340" y2="270" stroke="#e0a93c" stroke-width="2.5" stroke-dasharray="9 6"/>
+    <!-- last drop -->
+    <circle cx="250" cy="96" r="4" fill="#f2b54a">
+      <animate attributeName="cy" values="96;300" dur="1.3s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="1;1;0" keyTimes="0;0.9;1" dur="1.3s" repeatCount="indefinite"/>
+    </circle>
+    <!-- ripple rings -->
+    <ellipse cx="250" cy="316" rx="10" ry="3" fill="none" stroke="#fff4d6" stroke-width="1.5">
+      <animate attributeName="rx" values="4;34" dur="1.3s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.9;0" dur="1.3s" repeatCount="indefinite"/>
+    </ellipse>
+
+    <!-- numbered notes -->
+    <g class="f">
+      <!-- 1 -->
+      <path class="lead" d="M186 396 L120 436"/>
+      <circle cx="108" cy="444" r="12" fill="#e0a93c"/><text x="108" y="449" text-anchor="middle" class="num">6</text>
+      <text x="36" y="484" class="nt">LIQUID_SHAPE mesh</text>
+      <text x="36" y="504" class="ns">the inside of each .glb glass</text>
+      <!-- 2 -->
+      <path class="lead" d="M330 205 L392 160"/>
+      <circle cx="404" cy="152" r="12" fill="#e0a93c"/><text x="404" y="157" text-anchor="middle" class="num">2</text>
+      <text x="424" y="150" class="nt">One shader, no fluid solver</text>
+      <text x="424" y="170" class="ns">every pixel above the surface is discarded</text>
+      <!-- 3 -->
+      <path class="lead" d="M336 318 L392 238"/>
+      <circle cx="404" cy="230" r="12" fill="#e0a93c"/><text x="404" y="235" text-anchor="middle" class="num">3</text>
+      <text x="424" y="228" class="nt">Back faces become the surface</text>
+      <text x="424" y="248" class="ns">the far wall, seen through the cut, is the top</text>
+      <!-- 4 -->
+      <path class="lead" d="M258 120 L392 82"/>
+      <circle cx="404" cy="76" r="12" fill="#e0a93c"/><text x="404" y="81" text-anchor="middle" class="num">1</text>
+      <text x="424" y="74" class="nt">A stream that obeys gravity</text>
+      <text x="424" y="94" class="ns">v² = v₀² + 2gh, so it thins: r = r₀·√(v₀/v)</text>
+      <!-- 5 -->
+      <path class="lead" d="M340 270 L392 308"/>
+      <circle cx="404" cy="310" r="12" fill="#e0a93c"/><text x="404" y="315" text-anchor="middle" class="num">4</text>
+      <text x="424" y="308" class="nt">The last drops count</text>
+      <text x="424" y="328" class="ns">release early: the drip lands you on the line</text>
+      <!-- 6 -->
+      <path class="lead" d="M320 340 L392 386"/>
+      <circle cx="404" cy="390" r="12" fill="#e0a93c"/><text x="404" y="395" text-anchor="middle" class="num">5</text>
+      <text x="424" y="388" class="nt">Slosh and ripples are springs</text>
+      <text x="424" y="408" class="ns">damped, sub-stepped, always back to exactly 0</text>
+    </g>
+
+    <!-- state machine -->
+    <g class="f">
+      <rect x="800" y="40" width="450" height="420" rx="18" fill="#1d1a24" stroke="#f3ecd0" stroke-opacity="0.1" stroke-width="2"/>
+      <text x="824" y="74" font-size="13" font-weight="700" letter-spacing="2" fill="#4fb0a8">ONE GLASS · pourSession.ts</text>
+
+      <rect x="824" y="96" width="402" height="58" rx="14" fill="#2a2230" stroke="#e0703c" stroke-width="2"/>
+      <text x="844" y="122" class="st" fill="#e0703c">pouring</text>
+      <text x="844" y="142" class="ss">level = levelAfter(poured + heldMs)</text>
+      <rect x="824" y="174" width="402" height="58" rx="14" fill="#2a2230" stroke="#e0a93c" stroke-width="2"/>
+      <text x="844" y="200" class="st" fill="#e0a93c">dripping</text>
+      <text x="844" y="220" class="ss">the last drops, for DRIP_MS after release</text>
+      <rect x="824" y="252" width="402" height="58" rx="14" fill="#2a2230" stroke="#4fb0a8" stroke-width="2"/>
+      <text x="844" y="278" class="st" fill="#4fb0a8">settling</text>
+      <text x="844" y="298" class="ss">foam settles, a leak drains, a late ice cube falls</text>
+      <rect x="824" y="330" width="402" height="58" rx="14" fill="#2a2230" stroke="#78b159" stroke-width="2"/>
+      <text x="844" y="356" class="st" fill="#78b159">done</text>
+      <text x="844" y="376" class="ss">level = pourSequence(spec, holds).level</text>
+      <g stroke="#f3ecd0" stroke-opacity="0.5" stroke-width="2" fill="none">
+        <path d="M1025 154 V172"/><path d="M1025 232 V250"/><path d="M1025 310 V328"/>
+      </g>
+      <text x="824" y="420" font-size="15" font-weight="700" fill="#f3ecd0">The level at rest is the number pour.ts returns:</text>
+      <text x="824" y="442" font-size="15" fill="#f3ecd0" fill-opacity="0.75">the very value the server stores. Effects only move pixels.</text>
+    </g>
+  </g>
+</svg>
