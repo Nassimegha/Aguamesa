@@ -1,7 +1,7 @@
 // Player mode: places open with 15★ in the previous place. Judge mode: everything is open.
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { newlyUnlocked, starsIn, STARS_TO_UNLOCK, unlockedPlaces, unlockNeed } from './progress.ts';
+import { newlyUnlocked, nextLevelToPlay, starsIn, STARS_TO_UNLOCK, unlockedPlaces, unlockNeed } from './progress.ts';
 
 /** `total` stars in a place, spread over its levels (3 max each). */
 function starsAt(place: string, total: number): Record<string, number> {
@@ -40,6 +40,15 @@ test('stars per place: only that place, 3 max per level; the lock label numbers'
   assert.deepEqual(unlockNeed(starsAt('cafe', 7), 'beach'), { prev: 'cafe', have: 7 });
   assert.deepEqual(unlockNeed(starsAt('cafe', 22), 'beach'), { prev: 'cafe', have: 15 });
   assert.equal(unlockNeed({}, 'cafe'), null);
+});
+
+test('next level to play: no stars → level 1; 1-3 cleared → level 4; all 10 → null (free round)', () => {
+  assert.equal(nextLevelToPlay('cafe', {}), 'cafe-01');
+  assert.equal(nextLevelToPlay('cafe', { 'cafe-01': 3, 'cafe-02': 1, 'cafe-03': 2 }), 'cafe-04');
+  const all = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`cafe-${String(i + 1).padStart(2, '0')}`, 1]));
+  assert.equal(nextLevelToPlay('cafe', all), null);
+  // 0★ on a played level means it is still the one to play; other places' stars don't count
+  assert.equal(nextLevelToPlay('beach', { 'beach-01': 0, 'cafe-01': 3 }), 'beach-01');
 });
 
 test('crossing 15★ is reported once, to celebrate', () => {

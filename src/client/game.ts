@@ -47,6 +47,7 @@ import { showModePick } from './ui/modePick';
 import {
   clearMode,
   newlyUnlocked,
+  nextLevelToPlay,
   nextPlace,
   saveMode,
   savedMode,
@@ -860,7 +861,26 @@ async function openLevelSelect(location: LocationId = 'cafe'): Promise<void> {
   );
 }
 
-async function playLevelById(id: string): Promise<void> {
+/**
+ * Player mode, a place tapped on the map: the game starts right away, no visit panel. It plays
+ * the place's first level without a star (stars saved as in Levels mode, so the 15★ rule keeps
+ * working), or a free round once all 10 levels have at least 1★.
+ */
+async function playPlace(location: LocationId): Promise<void> {
+  const id = nextLevelToPlay(location, player?.stars ?? {});
+  if (id && levelIds(location).includes(id)) await playLevelById(id, true);
+  else {
+    await fadeOut();
+    await playFreePlay(location);
+  }
+}
+
+/**
+ * Plays one level (Levels mode). `fromMap`: Player mode, started by tapping the place on the
+ * map: the ← exit and the result's "Map" go back to the island, and "Next" plays the place's
+ * next level to play (no level list, no visit panel).
+ */
+async function playLevelById(id: string, fromMap = false): Promise<void> {
   const level = await getLevel(id);
   const num = levelNum(id);
   await fadeOut();
@@ -870,7 +890,7 @@ async function playLevelById(id: string): Promise<void> {
     chalkNight: today?.night ?? 1, // the chalkboard always shows tonight's real night number
     tips: false,
     exit: {
-      ariaLabel: 'Back to level select',
+      ariaLabel: fromMap ? 'Back to the map' : 'Back to level select',
       onExit: () => {
         if (exited) return;
         exited = true;
@@ -878,7 +898,8 @@ async function playLevelById(id: string): Promise<void> {
           await fadeOut();
           s.close();
           try {
-            await openLevelSelect(locationOfLevel(id));
+            if (fromMap) await openMap(level.location);
+            else await openLevelSelect(locationOfLevel(id));
           } catch (err: unknown) {
             console.error('[aguamesa] level select:', err);
             goHome();
@@ -926,6 +947,36 @@ async function playLevelById(id: string): Promise<void> {
   const i = ids.indexOf(id);
   const nextId = ids[i + 1];
   closeScreen();
+  if (fromMap) {
+    // the place's next level to play: this one again with 0★, a free round once all 10 have 1★
+    const upNext = nextLevelToPlay(location, player?.stars ?? {});
+    const nextLabel = upNext === id ? '↻ Try again' : upNext ? `Next: Level ${levelNum(upNext)} ▸` : 'Next ▸';
+    activeScreen = showLevelResult(
+      {
+        num,
+        scores: result.scores,
+        total: result.total,
+        stars: result.stars,
+        thresholds: level.stars,
+        bestBefore: before,
+        hasNext: true,
+        nextUnlocked: true,
+        fromMap: { nextLabel },
+      },
+      {
+        onReplay: () => {},
+        onNext: () => {
+          closeScreen();
+          playPlace(location).catch((err: unknown) => console.error('[aguamesa] play place:', err));
+        },
+        onClose: () => {
+          closeScreen();
+          void openMap(location);
+        },
+      },
+    );
+    return;
+  }
   activeScreen = showLevelResult(
     {
       num,
@@ -1147,7 +1198,9 @@ function openMap(from: LocationId | null = null): Promise<void> {
       await fadeOut();
       mapRef?.dispose();
       backBtn?.remove();
-      await visitLocation(id);
+      // Player mode: no visit panel, the place's next level starts right away. Judge: the panel.
+      if (currentMode() === 'player') await playPlace(id);
+      else await visitLocation(id);
     } catch (err: unknown) {
       // visitLocation already shows its own UI for load failures and returns;
       // this is the backstop for anything unexpected, so Enter can never trap
@@ -1158,8 +1211,18 @@ function openMap(from: LocationId | null = null): Promise<void> {
       });
     }
   };
+  // Player mode: the pin says what a tap will play ("Level 3", or a free round once all are cleared)
+  const playLabel = (l: LocationId): string => {
+    const next = nextLevelToPlay(l, player?.stars ?? {});
+    return next ? `Level ${levelNum(next)}` : 'Free round';
+  };
   const tags = Object.fromEntries(
-    LOCATIONS.map((l) => [l, isRealShift(l) ? { label: "🔥 Tonight's Shift", real: true } : { label: 'Free play' }]),
+    LOCATIONS.map((l) => [
+      l,
+      isRealShift(l)
+        ? { label: "🔥 Tonight's Shift", real: true }
+        : { label: currentMode() === 'player' ? playLabel(l) : 'Free play' },
+    ]),
   );
   return loadMap(
     game,
@@ -1269,7 +1332,8 @@ async function boot(): Promise<void> {
       );
     },
     onMap: () => openMap(),
-    onSpecials: () => openSpecialNights(night),
+    // Special Nights: Judge mode only (Player mode plays the places in order)
+    ...(currentMode() === 'judge' ? { onSpecials: () => openSpecialNights(night) } : {}),
     onLeaderboard: () => {
       closeScreen();
       Promise.all([gameApi.leaderboard('day'), gameApi.leaderboard('all')])
@@ -1282,7 +1346,8 @@ async function boot(): Promise<void> {
     },
     onShelf: () => {
       closeScreen();
-      activeScreen = showShelf(me.collection, { onClose: () => goHome() });
+      // Judge mode shows every glass (display only: the collection itself is untouched)
+      activeScreen = showShelf(me.collection, { onClose: () => goHome() }, currentMode() === 'judge');
     },
     onHow: () => openTour(),
     onLook: () => chooseLook(() => goHome(), true),

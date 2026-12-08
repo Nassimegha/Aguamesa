@@ -118,6 +118,11 @@ export interface LevelResultView {
   bestBefore: number;
   hasNext: boolean;
   nextUnlocked: boolean;
+  /**
+   * Player mode, played straight from the map: only "Next" (the place's next level to play,
+   * labelled `nextLabel`) and "Map". No Replay, no level list.
+   */
+  fromMap?: { nextLabel: string };
 }
 
 export interface LevelResultActions {
@@ -159,11 +164,18 @@ export function showLevelResult(view: LevelResultView, actions: LevelResultActio
         ${view.thresholds.map(bar).join('')}
       </div>
       <div class="score-row">${chips}</div>
-      <div class="lvl-result__actions">
-        <button class="btn" data-replay>↻ Replay</button>
-        ${view.hasNext ? `<button class="btn btn--primary" data-next ${view.nextUnlocked ? '' : 'disabled'}>Next Level ▸</button>` : ''}
-      </div>
-      <button class="btn btn--ghost lvl-result__back" data-back>All levels</button>
+      ${
+        view.fromMap
+          ? `<div class="lvl-result__actions">
+               <button class="btn btn--primary" data-next>${view.fromMap.nextLabel}</button>
+             </div>
+             <button class="btn btn--ghost lvl-result__back" data-back>${ICONS.island} Map</button>`
+          : `<div class="lvl-result__actions">
+               <button class="btn" data-replay>↻ Replay</button>
+               ${view.hasNext ? `<button class="btn btn--primary" data-next ${view.nextUnlocked ? '' : 'disabled'}>Next Level ▸</button>` : ''}
+             </div>
+             <button class="btn btn--ghost lvl-result__back" data-back>All levels</button>`
+      }
     </div>
     `,
     'lvl-result-screen',

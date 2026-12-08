@@ -45,6 +45,21 @@ export function unlockNeed(stars: Readonly<Record<string, number>>, place: Locat
   return { prev, have: Math.min(starsIn(stars, prev), STARS_TO_UNLOCK) };
 }
 
+/** Every place has 10 levels: "<place>-01".."<place>-10" (levels/*.json). */
+export const LEVELS_PER_PLACE = 10;
+
+/**
+ * Player mode, tapping a place on the map: the first of its levels without a star yet
+ * ("cafe-01", then "cafe-02", ...). null once all 10 have at least 1★: a free round instead.
+ */
+export function nextLevelToPlay(place: LocationId, stars: Readonly<Record<string, number>>): string | null {
+  for (let i = 1; i <= LEVELS_PER_PLACE; i++) {
+    const id = `${place}-${String(i).padStart(2, '0')}`;
+    if ((stars[id] ?? 0) < 1) return id;
+  }
+  return null;
+}
+
 /** The place this one opens (null for the last place). */
 export function nextPlace(place: LocationId): LocationId | null {
   return PLACE_ORDER[PLACE_ORDER.indexOf(place) + 1] ?? null;

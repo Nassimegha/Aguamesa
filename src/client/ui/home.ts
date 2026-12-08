@@ -63,7 +63,9 @@ export function showHome(player: PlayerState, actions: HomeActions, options: Hom
           ? `${ICONS.cocktail} Drink of the day: <b>${escHtml(options.drink)}</b><br><span>Pick tomorrow's: comment <code>!drink your idea</code></span>`
           : `${ICONS.cocktail} Suggest tomorrow's drink: comment <code>!drink your idea</code> under the post`
       }</div>
-      <button class="btn home__free" data-map>${ICONS.island} Free Play <span>· unlimited, 5 places</span></button>
+      <button class="btn home__free" data-map>${
+        options.mode === 'player' ? `${ICONS.island} Play` : `${ICONS.island} Free Play <span>· unlimited, 5 places</span>`
+      }</button>
       ${actions.onSpecials ? '<button class="btn home__specials" data-specials>🗓 Special Nights <span>· try any day</span></button>' : ''}
       <button class="btn home__levels${options.mode === 'player' ? ' home__levels--hinted' : ''}" data-levels>${ICONS.star} Levels</button>
       ${options.mode === 'player' ? '<div class="home__caption home__unlock-hint">Earn 15★ in a place to open the next one.</div>' : ''}

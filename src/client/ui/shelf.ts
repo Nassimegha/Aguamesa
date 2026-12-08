@@ -21,8 +21,12 @@ export interface ShelfActions {
   onClose(): void;
 }
 
-export function showShelf(collection: GlassModel[], actions: ShelfActions): Screen {
-  const owned = new Set(collection);
+/**
+ * `showAll`: Judge mode, every model shows as collected ("8 / 8"). Display only: the
+ * player's real collection (PlayerState.collection) is not changed and nothing is sent.
+ */
+export function showShelf(collection: GlassModel[], actions: ShelfActions, showAll = false): Screen {
+  const owned = new Set(showAll ? ALL_MODELS : collection);
   const cards = ALL_MODELS.map((model) => {
     const has = owned.has(model);
     return `
