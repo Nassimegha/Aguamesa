@@ -430,7 +430,7 @@ docs/                judges' guide · team briefs and contract · readme/ (this 
 ## Team
 
 <p align="center">
-  <img src="docs/readme/team.svg" width="100%" alt="Marwa, @marwa541, P1 Gameplay: the pour formula, the liquid, the twists and the levels. Nassime, @Nassimegha, P2 World and interface: six 3D bars, 180 customers, the island map, every screen. Mohamed, @bbenrachid, P3 Reddit and server: nightly posts, server scoring, streaks, leaderboards, sharing.">
+  <img src="docs/readme/team.svg" width="100%" alt="Marwa, @marwa541, P1 Gameplay: the pour formula, the liquid, the twists and the levels. Nassime, @Nassimegha, P2 World and interface: six 3D bars, 180 customers, the island map, every screen. Mohamed, @bbenrachid, P3 Reddit and server: nightly posts, server scoring, streaks, leaderboards, sharing. Aymane, @ikaymane, Video and pitch: the submission film, the pitch and the judges' presentation.">
 </p>
 
 <p align="center">
