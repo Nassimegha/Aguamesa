@@ -743,6 +743,151 @@
   color: var(--ink);
 }
 
+/* Special Nights (ui/specialNights.ts): the chalkboard colour, a gold chalk rim. */
+.home__specials {
+  width: 100%;
+  min-height: 52px;
+  margin-bottom: 10px;
+  background: var(--chalkboard);
+  color: var(--chalk);
+  border: 2px solid var(--gold);
+}
+
+.home__specials span {
+  font-weight: 600;
+  font-size: 13px;
+  opacity: 0.85;
+  margin-left: 0.3em;
+}
+
+.specials-screen {
+  justify-content: flex-end;
+  z-index: 30;
+}
+
+.specials {
+  width: 100%;
+  max-width: 480px;
+  padding: 16px 14px 14px;
+  border-radius: 22px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.45);
+  animation: lvl-pop-in 0.25s ease both;
+}
+
+.specials__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.specials__head .btn--ghost {
+  color: var(--ink);
+  border-color: rgba(59, 42, 30, 0.35);
+  background: transparent;
+  flex: none;
+}
+
+.specials__title {
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.specials__sub {
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+.specials__cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.special-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 2px solid var(--paper-dark);
+  border-radius: 16px;
+  background: #fff8ea;
+  color: var(--ink);
+  font-family: var(--font);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease;
+}
+
+.special-card:active {
+  transform: scale(0.98);
+}
+
+.special-card--tonight {
+  border-color: var(--gold);
+}
+
+.special-card__icon {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--chalkboard);
+  font-size: 22px;
+}
+
+.special-card__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.special-card__name {
+  font-weight: 700;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.special-card__badge {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.7rem;
+  line-height: 1.6;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.special-card__when {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--accent-dark);
+}
+
+.special-card__line {
+  font-size: 0.85rem;
+  line-height: 1.3;
+  opacity: 0.85;
+}
+
+.special-card__go {
+  flex: none;
+  font-size: 1.1rem;
+  color: var(--accent-dark);
+}
+
 /* --- levels.ts --- */
 .lvl-select__total {
   text-align: center;
@@ -1792,6 +1937,7 @@
 }
 
 .home__free,
+.home__specials,
 .home__levels,
 .home__secondary,
 .visit__react,

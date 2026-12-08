@@ -15,9 +15,9 @@ const PLACES: Record<LocationId, string> = {
 };
 
 const SPECIALS: Record<NonNullable<DailyService['special']>, string> = {
-  blind_friday: '🙈 Blind Friday: every line vanishes once you start pouring',
-  saturday_rush: '⚡ Saturday Rush: seven glasses tonight',
-  sunday_boss: '👑 Sunday Boss: the last glass is a three-layer cocktail',
+  blind_friday: '🙈 Lights Out Friday: every line vanishes once you start pouring',
+  saturday_rush: '⚡ Rush Hour Saturday: seven glasses tonight',
+  sunday_boss: '👑 Boss Cocktail Sunday: the last glass is a three-layer cocktail',
 };
 
 const $ = (id: string): HTMLElement => document.getElementById(id)!;

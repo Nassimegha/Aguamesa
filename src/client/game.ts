@@ -26,6 +26,14 @@ import { saveLook, savedLook } from './world/player';
 import { showPlayerStage } from './world/playerStage';
 import { showPlayerPick } from './ui/playerPick';
 import type { PlayerLook } from './world/player';
+import { showSpecialNights } from './ui/specialNights';
+import {
+  buildSpecialNight,
+  glassCountFor,
+  SPECIAL_NIGHT_NAMES,
+  tonightsKind,
+  type SpecialNight,
+} from './game/specialNights';
 import { showHome } from './ui/home';
 import { showNightResult, showPracticeResult } from './ui/nightResult';
 import { showLeaderboard } from './ui/leaderboard';
@@ -80,9 +88,9 @@ const LOCATION_INFO: Record<LocationId, { name: string; blurb: string; specials:
 
 /** The week's specials, in words (home screen). Same rules as server/calendar.ts. */
 const SPECIAL_TEXT: Record<NonNullable<DailyService['special']>, string> = {
-  blind_friday: '🙈 Blind Friday: every line vanishes once you start pouring',
-  saturday_rush: '⚡ Saturday Rush: seven glasses tonight',
-  sunday_boss: '👑 Sunday Boss: the last glass is a three-layer cocktail',
+  blind_friday: '🙈 Lights Out Friday: every line vanishes once you start pouring',
+  saturday_rush: '⚡ Rush Hour Saturday: seven glasses tonight',
+  sunday_boss: '👑 Boss Cocktail Sunday: the last glass is a three-layer cocktail',
 };
 
 const SHORT_NAME: Record<LocationId, string> = {
@@ -671,11 +679,19 @@ async function freePlayGlasses(location: LocationId, count = 5): Promise<GlassSp
   return [...picked.filter((g) => g.twist === 'none'), ...picked.filter((g) => g.twist !== 'none')];
 }
 
-async function playFreePlay(location: LocationId, practice = false): Promise<void> {
+/**
+ * Free Play, or a Special Nights practice run (`special`): the same path, nothing sent to
+ * the server (no leaderboard, streak or tips). A special night reshapes the glasses with the
+ * week's rules (game/specialNights.ts, same as the server's fallback night).
+ */
+async function playFreePlay(location: LocationId, practice = false, special?: SpecialNight): Promise<void> {
   const info = LOCATION_INFO[location];
-  const glasses = await freePlayGlasses(location);
+  const glasses = special
+    ? buildSpecialNight(special, await freePlayGlasses(location, glassCountFor(special)))
+    : await freePlayGlasses(location);
+  const label = special ? `${SPECIAL_NIGHT_NAMES[special]} · Practice` : `${info.name} · Free Play`;
   let exited = false;
-  const s = await openCafe(location, `${info.name} · Free Play`, glasses, {
+  const s = await openCafe(location, label, glasses, {
     chalkNight: today?.night ?? 1,
     tips: false,
     // from the tour: the animated hand shows the gesture on the first glass
@@ -714,11 +730,20 @@ async function playFreePlay(location: LocationId, practice = false): Promise<voi
   const streak = player?.streak ?? 0;
   closeScreen();
   activeScreen = showPracticeResult(
-    { place: info.name, scores, total, tips: tipFor(total, streak), streak, realPlace: LOCATION_INFO[today?.location ?? 'cafe'].name },
+    {
+      place: special ? SPECIAL_NIGHT_NAMES[special] : info.name,
+      scores,
+      total,
+      tips: tipFor(total, streak),
+      streak,
+      realPlace: LOCATION_INFO[today?.location ?? 'cafe'].name,
+    },
     {
       onReplay: () => {
         closeScreen();
-        void fadeOut().then(() => playFreePlay(location).catch((err: unknown) => console.error('[aguamesa] free play:', err)));
+        void fadeOut().then(() =>
+          playFreePlay(location, false, special).catch((err: unknown) => console.error('[aguamesa] free play:', err)),
+        );
       },
       onMap: () => openMap(),
       onHome: () => goHome(),
@@ -1161,6 +1186,7 @@ async function boot(): Promise<void> {
       );
     },
     onMap: () => openMap(),
+    onSpecials: () => openSpecialNights(night),
     onLeaderboard: () => {
       closeScreen();
       Promise.all([gameApi.leaderboard('day'), gameApi.leaderboard('all')])
@@ -1185,6 +1211,24 @@ async function boot(): Promise<void> {
 
   // First visit on this device (a new player, or a judge): the 4-card tour opens by itself.
   if (!hasSeenTour()) openTour();
+}
+
+/**
+ * Special Nights: a sheet over the home screen (home stays behind it). Picking a card plays a
+ * practice run like Free Play, at a place that is NOT tonight's real shift.
+ */
+function openSpecialNights(night: DailyService): void {
+  const sheet = showSpecialNights(tonightsKind(night.special), {
+    onClose: () => sheet.unmount(),
+    onPick: (kind) => {
+      sheet.unmount();
+      closeScreen();
+      const where = LOCATIONS.find((l) => !isRealShift(l)) ?? 'cafe';
+      void fadeOut().then(() =>
+        playFreePlay(where, false, kind).catch((err: unknown) => console.error('[aguamesa] special night:', err)),
+      );
+    },
+  });
 }
 
 /** "How it works" (ui/tour.ts): ends on a practice pour or a flight over the island. */

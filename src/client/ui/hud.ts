@@ -82,6 +82,8 @@ export function createHud(
   /** The glass being played (setGlass), and the glass whose card is open (-1: none). */
   let glassIndex = 0;
   let popGlass = -1;
+  /** Glasses tonight: the running total reads out of 500, or 700 on a rush night. */
+  let glassCount = 0;
 
   // Sound on/off (remembered by game/audio.ts). A separate element: tapping it never pours.
   const muteBtn = el.querySelector<HTMLButtonElement>('[data-mute]');
@@ -106,6 +108,7 @@ export function createHud(
 
   function setGlass(index: number, count: number, presses = 1): void {
     glassIndex = index;
+    glassCount = count;
     glassEl.textContent = `Glass ${index + 1}/${count}`;
     if (presses > 1) {
       hint.textContent = `Layered drink · ${presses} pours, one per line`;
@@ -131,7 +134,7 @@ export function createHud(
     pop.className = `hud-pop ${v.cls}`;
     const tipText = showTips ? `${tip > 0 ? `+${tip} 💰 tips` : 'no tip'} · ` : '';
     pop.innerHTML = `<b class="hud-pop__score">${score}</b><span class="hud-pop__verdict">${v.text}</span>
-      <span class="hud-pop__tip">${tipText}total ${sum}</span>
+      <span class="hud-pop__tip">${tipText}total ${sum}${glassCount > 0 ? `/${glassCount * 100}` : ''}</span>
       <span class="hud-pop__crowd" data-crowd></span>`;
     popGlass = glassIndex;
     const shown = popGlass;

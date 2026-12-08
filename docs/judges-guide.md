@@ -20,6 +20,8 @@ The video shows the game. Playing it shows the feel: the pour, the last drops af
 
 You are never locked out: after Tonight's Shift, Free Play and Levels stay open everywhere.
 
+Not the weekend? Tap Special Nights on the home screen to try Lights Out Friday, Rush Hour Saturday and Boss Cocktail Sunday.
+
 ## What each part shows
 
 | Judging criterion | Where to look |

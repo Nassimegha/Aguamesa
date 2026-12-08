@@ -17,6 +17,8 @@ export interface HomeActions {
   onShelf(): void;
   /** "How it works" tour. */
   onHow?(): void;
+  /** Special Nights: practise the week's specials any day (nothing sent to the server). */
+  onSpecials?(): void;
   /** Change the name and the character who walks the island (never required). */
   onLook?(): void;
 }
@@ -57,6 +59,7 @@ export function showHome(player: PlayerState, actions: HomeActions, options: Hom
           : `${ICONS.cocktail} Suggest tomorrow's drink: comment <code>!drink your idea</code> under the post`
       }</div>
       <button class="btn home__free" data-map>${ICONS.island} Free Play <span>· unlimited, 5 places</span></button>
+      ${actions.onSpecials ? '<button class="btn home__specials" data-specials>🗓 Special Nights <span>· try any day</span></button>' : ''}
       <button class="btn home__levels" data-levels>${ICONS.star} Levels</button>
       <div class="home__row">
         <button class="btn home__secondary" data-leaderboard>${ICONS.podium} Leaderboard</button>
@@ -82,6 +85,7 @@ export function showHome(player: PlayerState, actions: HomeActions, options: Hom
   screen.el.querySelector('[data-leaderboard]')?.addEventListener('click', actions.onLeaderboard);
   screen.el.querySelector('[data-shelf]')?.addEventListener('click', actions.onShelf);
   if (actions.onHow) screen.el.querySelector('[data-how]')?.addEventListener('click', actions.onHow);
+  if (actions.onSpecials) screen.el.querySelector('[data-specials]')?.addEventListener('click', actions.onSpecials);
   if (actions.onLook) {
     screen.el.querySelector('[data-look]')?.addEventListener('click', actions.onLook);
     // the player's own words: textContent only
