@@ -203,11 +203,16 @@
 }
 
 /* --- home.ts --- */
+/* Centred with margin: auto, not justify-content: a home taller than a short phone then
+   scrolls from its top instead of losing the title above the screen. */
 .home-screen {
-  justify-content: center;
+  justify-content: flex-start;
 }
 
 .home {
+  margin: auto 0;
+  /* room for the 🔥 counter (top right): the title never slides under it */
+  padding-top: 40px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -741,6 +746,100 @@
   margin: 0 0 16px;
   background: var(--gold);
   color: var(--ink);
+}
+
+/* Player mode: the unlock rule sits right under Levels. */
+.home__levels--hinted {
+  margin-bottom: 0;
+}
+
+.home__unlock-hint {
+  margin: -6px 0 6px;
+}
+
+/* How it works · Switch mode · ✏️ name: one line, even at 360 px */
+.home .home__links {
+  gap: 0;
+}
+
+.home .home__links .home__how {
+  padding: 6px 7px;
+  font-size: 15px;
+}
+
+/* "Who's playing?" (ui/modePick.ts): the home page's own title and buttons. */
+.mode-pick {
+  margin: auto 0;
+  padding-top: 0; /* no counter on this page */
+}
+
+.mode-pick__ask {
+  margin: 18px 0 4px;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--chalk);
+}
+
+.mode-pick .home__caption {
+  margin: -4px 0 12px;
+  font-size: 13px;
+}
+
+/* both choices are the same big button */
+.mode-pick .home__serve,
+.mode-pick .home__free {
+  font-size: 22px;
+  min-height: 64px;
+  margin-bottom: 10px;
+}
+
+/* Judge mode: a small chalk badge in the top-left corner (home and map). */
+.mode-badge {
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top));
+  left: 16px;
+  z-index: 20;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(224, 169, 60, 0.7);
+  background: rgba(20, 16, 28, 0.6);
+  color: var(--gold);
+  font: 700 12px/1.4 var(--font);
+  pointer-events: none;
+}
+
+/* On the map the back button owns the top-left corner: the badge sits under it. */
+.mode-badge--map {
+  top: calc(max(16px, env(safe-area-inset-top)) + 56px);
+}
+
+/* Levels screen, Player mode: stars toward the next place. */
+.lvl-progress {
+  margin: 0 0 10px;
+}
+
+.lvl-progress__label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 4px;
+}
+
+.lvl-progress__bar {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--paper-dark);
+  overflow: hidden;
+}
+
+.lvl-progress__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--gold), var(--accent));
+}
+
+.lvl-tab--locked {
+  opacity: 0.6;
 }
 
 /* Special Nights (ui/specialNights.ts): the chalkboard colour, a gold chalk rim. */
@@ -1702,6 +1801,11 @@
   color: #6b6460;
 }
 
+/* Player mode: a locked place explains itself on tap. */
+.map-pin--locked:not(:disabled) {
+  cursor: pointer;
+}
+
 @media (max-width: 640px) {
   .map-pin__badge {
     font-size: 11px;
@@ -2052,6 +2156,6 @@
 }
 
 /* far view of the island: compact pins (the selected one and tonight's keep their label) */
-.map-pins--far .map-pin:not(.map-pin--selected):not(.map-pin--real) .map-pin__name small {
+.map-pins--far .map-pin:not(.map-pin--selected):not(.map-pin--real):not(.map-pin--locked) .map-pin__name small {
   display: none;
 }

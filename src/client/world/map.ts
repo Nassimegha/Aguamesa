@@ -328,6 +328,12 @@ export type MapOptions = {
   from?: LocationId | null;
   /** The player set off toward this place (a good moment to download it). */
   onHeading?: (id: LocationId) => void;
+  /** Player mode: the line under a locked place's name ("🔒 15★ at the Midnight Café · 7/15"). */
+  lockedLabel?: (id: LocationId) => string;
+  /** Player mode: a locked place was tapped (it never enters). */
+  onLockedTap?: (id: LocationId) => void;
+  /** A small corner badge, e.g. "⚖️ Judge mode". */
+  badge?: string | undefined;
 };
 
 /** The player's height on the map, in map units (a door is ~2.5). */
@@ -577,6 +583,12 @@ export async function loadMap(
     overlay.appendChild(heroTag);
   }
   const heroHead = new THREE.Vector3();
+  if (opts.badge) {
+    const badge = document.createElement('div');
+    badge.className = 'mode-badge mode-badge--map';
+    badge.textContent = opts.badge;
+    overlay.appendChild(badge);
+  }
 
   const portrait = (): number => THREE.MathUtils.clamp(0.75 / camera.aspect, 1, 1.9);
   const worldOf = (name: string, fallback: Vec3): THREE.Vector3 => {
@@ -690,8 +702,22 @@ export async function loadMap(
       : `<span class="map-pin__badge"><span class="map-pin__num">${L.id}</span><span class="map-pin__name" data-name>${info.name}${
           tag ? `<small>${tag.label}</small>` : ''
         }</span></span><span class="map-pin__stem"></span><span class="map-pin__dot"></span>`;
-    el.disabled = locked;
-    el.setAttribute('aria-label', info.name);
+    const lockedText = locked ? opts.lockedLabel?.(info.key) : undefined;
+    if (lockedText) {
+      // text only (built from place names and numbers, but never as HTML)
+      const small = el.querySelector('small');
+      if (small) small.textContent = lockedText;
+    }
+    // a locked pin stays tappable when the caller explains the rule on tap
+    el.disabled = locked && !opts.onLockedTap;
+    el.setAttribute('aria-label', lockedText ? `${info.name}, locked: ${lockedText}` : info.name);
+    if (locked && opts.onLockedTap) {
+      const onTap = opts.onLockedTap;
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        onTap(info.key);
+      });
+    }
     overlay.appendChild(el);
 
     const loc: MapLocation = {

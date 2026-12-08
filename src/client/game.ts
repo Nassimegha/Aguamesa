@@ -43,6 +43,19 @@ import { showLevelSelect, showLevelResult, type LevelCard } from './ui/levels';
 import { showVisitPanel } from './ui/visit';
 import { hasSeenTour, showTour } from './ui/tour';
 import { showToast } from './ui/toast';
+import { showModePick } from './ui/modePick';
+import {
+  clearMode,
+  newlyUnlocked,
+  nextPlace,
+  saveMode,
+  savedMode,
+  starsIn,
+  STARS_TO_UNLOCK,
+  unlockedPlaces,
+  unlockNeed,
+  type GameMode,
+} from './progress';
 import { SPEECH_MS, SPEECH_REACTION_MS } from './ui/timings';
 import { STREAK_REWARD_IDS } from './world/streakRewards';
 import { createHud, tipFor, type ExitControl, type Hud } from './ui/hud';
@@ -119,6 +132,29 @@ let today: DailyService | null = null;
 function currentLook(): PlayerLook {
   return player?.look ?? savedLook() ?? 'woman';
 }
+/** Player (places open with stars) or Judge (everything open): chosen on "Who's playing?". */
+function currentMode(): GameMode {
+  return savedMode() ?? 'player';
+}
+/** The places this player can enter now (Judge: all 6). Tonight's Shift ignores this. */
+function openPlaces(): LocationId[] {
+  return unlockedPlaces(player?.stars ?? {}, currentMode());
+}
+/** "🔒 15★ at the Midnight Café · 7/15" (the map pin, its toast, the Levels tab). */
+function lockText(place: LocationId): string {
+  const need = unlockNeed(player?.stars ?? {}, place);
+  if (!need) return '';
+  return `🔒 ${STARS_TO_UNLOCK}★ at the ${LOCATION_INFO[need.prev].name} · ${need.have}/${STARS_TO_UNLOCK}`;
+}
+function explainLock(place: LocationId): void {
+  showToast(`${LOCATION_INFO[place].name} is locked`, lockText(place));
+}
+const PLACE_EMOJI: Record<LocationId, string> = { cafe: '☕', beach: '🏖', chalet: '🏔', fair: '🎡', pirate: '🏴‍☠️', castle: '🏰' };
+/** Practice runs (Special Nights, the tour) go to an open place that is not tonight's real shift. */
+function practicePlace(): LocationId {
+  return openPlaces().find((l) => !isRealShift(l)) ?? 'cafe';
+}
+
 /** Name + character are on the server: the pick and name screens never show again by themselves. */
 function hasProfile(): boolean {
   return Boolean(player?.displayName && player.look);
@@ -767,12 +803,31 @@ const LEVEL_LOCATIONS = LOCATIONS.filter((l) => levelIds(l).length > 0);
 const levelNum = (id: string): number => Number(id.slice(id.lastIndexOf('-') + 1));
 const locationOfLevel = (id: string): LocationId => id.slice(0, id.lastIndexOf('-')) as LocationId;
 const bestStars = (id: string): number => player?.stars[id] ?? 0;
-/** Level 1 is open; each next level opens once the previous one has at least 1 star. */
+/**
+ * Level 1 is open; each next level opens once the previous one has at least 1 star.
+ * Judge mode: every level is open.
+ */
 function isUnlocked(ids: string[], i: number): boolean {
-  return i === 0 || bestStars(ids[i - 1]!) >= 1;
+  return currentMode() === 'judge' || i === 0 || bestStars(ids[i - 1]!) >= 1;
+}
+
+/** Player mode: the star bar of a place ("Café 7/15★ to open the Beach Bar"). */
+function levelProgress(location: LocationId): { label: string; value: number; max: number } | undefined {
+  if (currentMode() !== 'player') return undefined;
+  const have = starsIn(player?.stars ?? {}, location);
+  const next = nextPlace(location);
+  const name = SHORT_NAME[location];
+  if (!next) return { label: `${name} ${have}/30★`, value: have, max: 30 };
+  if (have >= STARS_TO_UNLOCK) {
+    return { label: `${name} ${have}★ · the ${LOCATION_INFO[next].name} is open`, value: STARS_TO_UNLOCK, max: STARS_TO_UNLOCK };
+  }
+  return { label: `${name} ${have}/${STARS_TO_UNLOCK}★ to open the ${LOCATION_INFO[next].name}`, value: have, max: STARS_TO_UNLOCK };
 }
 
 async function openLevelSelect(location: LocationId = 'cafe'): Promise<void> {
+  const open = openPlaces();
+  // a locked place never opens (Player mode): its levels wait behind the café's stars
+  if (!open.includes(location)) location = open[open.length - 1] ?? 'cafe';
   closeScreen();
   const ids = levelIds(location);
   const levels = await Promise.all(ids.map(getLevel));
@@ -793,12 +848,15 @@ async function openLevelSelect(location: LocationId = 'cafe'): Promise<void> {
         playLevelById(id).catch((err: unknown) => console.error('[aguamesa] level:', err));
       },
       onTab: (loc) => {
-        if (isLocation(loc)) void openLevelSelect(loc);
+        if (!isLocation(loc)) return;
+        if (open.includes(loc)) void openLevelSelect(loc);
+        else explainLock(loc);
       },
       onClose: () => goHome(),
     },
     // short names: six tabs must fit a phone's width
-    LEVEL_LOCATIONS.map((l) => ({ id: l, label: SHORT_NAME[l], active: l === location })),
+    LEVEL_LOCATIONS.map((l) => ({ id: l, label: SHORT_NAME[l], active: l === location, locked: !open.includes(l) })),
+    levelProgress(location),
   );
 }
 
@@ -831,6 +889,8 @@ async function playLevelById(id: string): Promise<void> {
     },
   });
   const before = bestStars(id);
+  // to celebrate a place that opens with this level's stars (Player mode)
+  const starsBefore = { ...(player?.stars ?? {}) };
   let result: Awaited<ReturnType<typeof playLevel>>;
   try {
     result = await playLevel({
@@ -857,6 +917,9 @@ async function playLevelById(id: string): Promise<void> {
   // the best score is kept even if the server has not answered yet.
   if (player && result.stars > (player.stars[id] ?? 0)) player = { ...player, stars: { ...player.stars, [id]: result.stars } };
   s.close();
+  for (const place of newlyUnlocked(starsBefore, player?.stars ?? {}, currentMode())) {
+    showToast(`${LOCATION_INFO[place].name} unlocked! ${PLACE_EMOJI[place]}`, 'Find it on the island map.');
+  }
 
   const location = locationOfLevel(id);
   const ids = levelIds(location);
@@ -1100,7 +1163,8 @@ function openMap(from: LocationId | null = null): Promise<void> {
   );
   return loadMap(
     game,
-    new Set<LocationId>(LOCATIONS),
+    // Player mode: the café, then each place opened with 15★ in the one before. Judge: all 6.
+    new Set<LocationId>(openPlaces()),
     (id) => {
       enter(id).catch((err: unknown) => console.error('[aguamesa] enter:', err));
     },
@@ -1108,6 +1172,9 @@ function openMap(from: LocationId | null = null): Promise<void> {
     {
       look: currentLook(),
       name: player?.displayName,
+      lockedLabel: lockText,
+      onLockedTap: explainLock,
+      badge: currentMode() === 'judge' ? '⚖️ Judge mode' : undefined,
       from,
       // while the player walks there, the place's model downloads (THREE.Cache keeps it)
       onHeading: (id) => preload([`/assets/models/loc_${id}.glb`]),
@@ -1167,6 +1234,18 @@ async function boot(): Promise<void> {
     }
   }
 
+  // First page, once per device: "Who's playing?" (Player or Judge). "Switch mode" on home
+  // clears the choice and shows it again.
+  if (!savedMode()) {
+    await new Promise<void>((resolve) => {
+      activeScreen = showModePick((mode) => {
+        saveMode(mode);
+        closeScreen();
+        resolve();
+      });
+    });
+  }
+
   // Entered from the splash's "Free Play" button (freeplay.html, or ?entry=freeplay in dev):
   // go straight to the island. Back / Home from there lands on the normal home screen.
   if (wantsFreePlay) {
@@ -1181,7 +1260,11 @@ async function boot(): Promise<void> {
       playTonight(night).catch((err: unknown) => console.error('[aguamesa] playTonight:', err));
     },
     onLevels: () => {
-      openLevelSelect(isLocation(night.location) && LEVEL_LOCATIONS.includes(night.location) ? night.location : 'cafe').catch(
+      openLevelSelect(
+        isLocation(night.location) && LEVEL_LOCATIONS.includes(night.location) && openPlaces().includes(night.location)
+          ? night.location
+          : 'cafe',
+      ).catch(
         (err: unknown) => console.error('[aguamesa] levels:', err),
       );
     },
@@ -1203,10 +1286,15 @@ async function boot(): Promise<void> {
     },
     onHow: () => openTour(),
     onLook: () => chooseLook(() => goHome(), true),
+    onSwitchMode: () => {
+      clearMode();
+      goHome();
+    },
   }, {
     shiftPlace: LOCATION_INFO[night.location].name,
     special: night.special ? SPECIAL_TEXT[night.special] : undefined,
     drink: night.drinkOfTheDay,
+    mode: currentMode(),
   });
 
   // First visit on this device (a new player, or a judge): the 4-card tour opens by itself.
@@ -1223,7 +1311,7 @@ function openSpecialNights(night: DailyService): void {
     onPick: (kind) => {
       sheet.unmount();
       closeScreen();
-      const where = LOCATIONS.find((l) => !isRealShift(l)) ?? 'cafe';
+      const where = practicePlace();
       void fadeOut().then(() =>
         playFreePlay(where, false, kind).catch((err: unknown) => console.error('[aguamesa] special night:', err)),
       );
@@ -1238,7 +1326,7 @@ function openTour(): void {
     onPractice: () => {
       closeScreen();
       // Practice where tonight's shift is NOT, so the real try stays untouched.
-      const where = LOCATIONS.find((l) => !isRealShift(l)) ?? 'cafe';
+      const where = practicePlace();
       void fadeOut().then(() => playFreePlay(where, true).catch((err: unknown) => console.error('[aguamesa] practice:', err)));
     },
     onIsland: () => openMap(),

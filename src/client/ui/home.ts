@@ -19,6 +19,8 @@ export interface HomeActions {
   onHow?(): void;
   /** Special Nights: practise the week's specials any day (nothing sent to the server). */
   onSpecials?(): void;
+  /** Back to "Who's playing?" (Player / Judge). */
+  onSwitchMode?(): void;
   /** Change the name and the character who walks the island (never required). */
   onLook?(): void;
 }
@@ -30,6 +32,8 @@ export interface HomeOptions {
   special?: string | undefined;
   /** The community's drink of the day (from `!drink` comments). */
   drink?: string | undefined;
+  /** Player: places open with stars (a hint under Levels). Judge: a small badge, all open. */
+  mode?: 'player' | 'judge';
 }
 
 const escHtml = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -41,6 +45,7 @@ export function showHome(player: PlayerState, actions: HomeActions, options: Hom
   const screen = mountScreen(
     `
     <div class="home">
+      ${options.mode === 'judge' ? '<div class="mode-badge">⚖️ Judge mode</div>' : ''}
       <div class="home__top"></div>
       <div class="home__title">Aguamesa</div>
       <div class="home__tagline">A midnight café. One glass at a time.</div>
@@ -60,7 +65,8 @@ export function showHome(player: PlayerState, actions: HomeActions, options: Hom
       }</div>
       <button class="btn home__free" data-map>${ICONS.island} Free Play <span>· unlimited, 5 places</span></button>
       ${actions.onSpecials ? '<button class="btn home__specials" data-specials>🗓 Special Nights <span>· try any day</span></button>' : ''}
-      <button class="btn home__levels" data-levels>${ICONS.star} Levels</button>
+      <button class="btn home__levels${options.mode === 'player' ? ' home__levels--hinted' : ''}" data-levels>${ICONS.star} Levels</button>
+      ${options.mode === 'player' ? '<div class="home__caption home__unlock-hint">Earn 15★ in a place to open the next one.</div>' : ''}
       <div class="home__row">
         <button class="btn home__secondary" data-leaderboard>${ICONS.podium} Leaderboard</button>
         <button class="btn home__secondary" data-shelf>${ICONS.shelf} Shelf</button>
@@ -68,6 +74,7 @@ export function showHome(player: PlayerState, actions: HomeActions, options: Hom
       <div class="home__footer">${ICONS.cup} Server Lv. ${player.serverLevel} · ${player.tips} tips</div>
       <div class="home__links">
         ${actions.onHow ? '<button class="btn home__how" data-how>How it works</button>' : ''}
+        ${actions.onSwitchMode ? '<button class="btn home__how" data-switch-mode>Switch mode</button>' : ''}
         ${actions.onLook ? `<button class="btn home__how home__me" data-look>${ICONS.pencil}<span data-me></span></button>` : ''}
       </div>
     </div>
@@ -86,6 +93,7 @@ export function showHome(player: PlayerState, actions: HomeActions, options: Hom
   screen.el.querySelector('[data-shelf]')?.addEventListener('click', actions.onShelf);
   if (actions.onHow) screen.el.querySelector('[data-how]')?.addEventListener('click', actions.onHow);
   if (actions.onSpecials) screen.el.querySelector('[data-specials]')?.addEventListener('click', actions.onSpecials);
+  if (actions.onSwitchMode) screen.el.querySelector('[data-switch-mode]')?.addEventListener('click', actions.onSwitchMode);
   if (actions.onLook) {
     screen.el.querySelector('[data-look]')?.addEventListener('click', actions.onLook);
     // the player's own words: textContent only

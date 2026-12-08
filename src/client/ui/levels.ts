@@ -28,18 +28,45 @@ export interface LevelTab {
   id: string;
   label: string;
   active: boolean;
+  /** Player mode: a place not open yet (the tab shows a lock; tapping it explains the rule). */
+  locked?: boolean;
+}
+
+/** Player mode: stars toward the next place ("Café 7/15★ to open the Beach Bar"). */
+export interface LevelProgress {
+  label: string;
+  value: number;
+  max: number;
 }
 
 function starRow(n: number, cls = 'lvl-stars'): string {
   return `<span class="${cls}">${[0, 1, 2].map((i) => `<span class="lvl-star ${i < n ? 'lvl-star--on' : ''}">★</span>`).join('')}</span>`;
 }
 
-export function showLevelSelect(title: string, cards: LevelCard[], actions: LevelSelectActions, tabs: LevelTab[] = []): Screen {
+export function showLevelSelect(
+  title: string,
+  cards: LevelCard[],
+  actions: LevelSelectActions,
+  tabs: LevelTab[] = [],
+  progress?: LevelProgress,
+): Screen {
   const total = cards.reduce((s, c) => s + c.stars, 0);
   const tabsHtml = tabs.length
     ? `<div class="leaderboard__tabs lvl-tabs">${tabs
-        .map((t) => `<button class="btn leaderboard__tab ${t.active ? 'leaderboard__tab--on' : ''}" data-tab="${t.id}">${t.label}</button>`)
+        .map(
+          (t) =>
+            `<button class="btn leaderboard__tab ${t.active ? 'leaderboard__tab--on' : ''} ${t.locked ? 'lvl-tab--locked' : ''}" data-tab="${t.id}"${
+              t.locked ? ` aria-label="${t.label}, locked"` : ''
+            }>${t.locked ? '🔒 ' : ''}${t.label}</button>`,
+        )
         .join('')}</div>`
+    : '';
+  const pct = progress ? Math.round((Math.min(progress.value, progress.max) / progress.max) * 100) : 0;
+  const progressHtml = progress
+    ? `<div class="lvl-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${progress.max}" aria-valuenow="${Math.min(progress.value, progress.max)}">
+        <div class="lvl-progress__label" data-progress-label></div>
+        <div class="lvl-progress__bar"><div class="lvl-progress__fill" style="width:${pct}%"></div></div>
+      </div>`
     : '';
   const html = cards
     .map(
@@ -58,6 +85,7 @@ export function showLevelSelect(title: string, cards: LevelCard[], actions: Leve
     ${header(title, actions.onClose)}
     <div class="card lvl-select">
       ${tabsHtml}
+      ${progressHtml}
       <div class="lvl-select__total">★ ${total} / ${cards.length * 3}</div>
       <div class="lvl-grid">${html}</div>
       <div class="lvl-select__hint">Hit the line on every glass. More total points, more stars.</div>
@@ -65,6 +93,8 @@ export function showLevelSelect(title: string, cards: LevelCard[], actions: Leve
     `,
     'levels-screen',
   );
+  const progressLabel = screen.el.querySelector<HTMLElement>('[data-progress-label]');
+  if (progressLabel && progress) progressLabel.textContent = progress.label;
   screen.el.querySelectorAll<HTMLButtonElement>('[data-level]').forEach((b) =>
     b.addEventListener('click', () => {
       if (!b.disabled) actions.onPlay(b.dataset.level!);
