@@ -8,10 +8,6 @@ import { loadPlayer, type Player, type PlayerLook } from './player';
 export type PlayerStage = {
   /** The chosen one waves and steps into the light; the other one goes back to idle. */
   highlight(look: PlayerLook): void;
-  /** Only `look` stays, a little to the side, and waves (the "What's your name?" screen). */
-  solo(look: PlayerLook): void;
-  /** Both characters again (back to the pick). */
-  both(): void;
   dispose(): void;
 };
 
@@ -93,23 +89,6 @@ export async function showPlayerStage(game: GameScene): Promise<PlayerStage> {
         p.root.rotation.y = on ? 0 : x > 0 ? -0.25 : 0.25;
         if (on) void p.playOnce('wave');
         else p.play('idle');
-      }
-    },
-    solo(look) {
-      for (const [p] of spots) {
-        const on = p.look === look;
-        p.root.visible = on;
-        if (!on) continue;
-        p.root.position.set(0, 0, -0.12);
-        p.root.rotation.y = 0;
-        void p.playOnce('wave');
-      }
-    },
-    both() {
-      for (const [p, x] of spots) {
-        p.root.visible = true;
-        p.root.position.set(x, 0, chosen === null ? 0 : p.look === chosen ? -0.12 : 0.08);
-        p.root.rotation.y = p.look === chosen ? 0 : x > 0 ? -0.25 : 0.25;
       }
     },
     dispose() {

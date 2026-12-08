@@ -25,7 +25,6 @@ import { loadMap } from './world/map';
 import { saveLook, savedLook } from './world/player';
 import { showPlayerStage } from './world/playerStage';
 import { showPlayerPick } from './ui/playerPick';
-import { showPlayerName } from './ui/playerName';
 import type { PlayerLook } from './world/player';
 import { showHome } from './ui/home';
 import { showNightResult, showPracticeResult } from './ui/nightResult';
@@ -994,8 +993,8 @@ async function visitLocation(id: LocationId): Promise<void> {
 // Island map: the 6 locations. Tap a location → the camera flies there → "Enter" → Visit.
 // ---------------------------------------------------------------------------
 /**
- * "Who's serving tonight?" then "What's your name?": the character who walks the island and
- * the name customers greet. Shown once (the first time the island opens, while the server
+ * "Who's serving tonight?": the character who walks the island and the name customers greet
+ * (edited inline, from the pencil on the main button). Shown once (the first time the island opens, while the server
  * profile has no name), or on demand from the pencil on the home screen. Saved server-side
  * (POST /api/profile); localStorage only caches the look for a fast first frame.
  */
@@ -1003,53 +1002,35 @@ function chooseLook(then: () => void, canGoBack = false): void {
   closeScreen();
   void showPlayerStage(game)
     .catch((err: unknown) => {
-      // the 3D characters are a nicety: without them, the two screens still work
+      // the 3D characters are a nicety: without them, the screen still works
       console.error('[aguamesa] player picker:', err);
       return null;
     })
     .then((stage) => {
-      let current: Screen | null = null;
-      const none = document.createElement('div');
-      activeScreen = {
-        get el() {
-          return current?.el ?? none;
+      const pick = showPlayerPick(
+        {
+          onSelect: (look) => stage?.highlight(look),
+          onConfirm: async (look, name) => {
+            const saved = await gameApi.saveProfile(name, look);
+            // only the profile fields: playedToday and the session's stars stay as they are
+            if (player) player = { ...player, displayName: saved.displayName ?? name, look: saved.look ?? look };
+            saveLook(look);
+            closeScreen();
+            then();
+          },
+          ...(canGoBack ? { onBack: () => goHome() } : {}),
         },
+        player?.look ?? savedLook(),
+        // the name chosen before, else the Reddit username
+        player?.displayName ?? player?.username ?? '',
+      );
+      activeScreen = {
+        el: pick.el,
         unmount: () => {
-          current?.unmount();
+          pick.unmount();
           stage?.dispose();
         },
       };
-      const showPick = (): void => {
-        current?.unmount();
-        stage?.both();
-        current = showPlayerPick(
-          {
-            onSelect: (look) => stage?.highlight(look),
-            onConfirm: (look) => showName(look),
-            ...(canGoBack ? { onBack: () => goHome() } : {}),
-          },
-          player?.look ?? savedLook(),
-        );
-      };
-      const showName = (look: PlayerLook): void => {
-        current?.unmount();
-        stage?.solo(look);
-        current = showPlayerName(
-          {
-            onConfirm: async (name) => {
-              const saved = await gameApi.saveProfile(name, look);
-              // only the profile fields: playedToday and the session's stars stay as they are
-              if (player) player = { ...player, displayName: saved.displayName ?? name, look: saved.look ?? look };
-              saveLook(look);
-              closeScreen();
-              then();
-            },
-            onBack: showPick,
-          },
-          player?.displayName ?? player?.username ?? '',
-        );
-      };
-      showPick();
     });
 }
 

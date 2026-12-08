@@ -1663,13 +1663,32 @@
   opacity: 0.7;
 }
 
-/* "What's your name?" (ui/playerName.ts): same frame as the pick, a paper name tag at the bottom. */
-.name__form {
-  margin-top: auto;
+/* The name, edited inline on the pick screen (ui/playerPick.ts): a paper name tag. */
+.pick__edit {
+  margin-top: 14px;
   width: 100%;
   display: flex;
   flex-direction: column;
   align-items: stretch;
+}
+
+.pick__edit[hidden] {
+  display: none;
+}
+
+/* "✏️ Serve as <name> ▸": the pencil and the name edit, the rest of the button confirms. */
+.pick__go-edit,
+.pick__go-name {
+  cursor: text;
+}
+
+.pick__go-edit[hidden] {
+  display: none;
+}
+
+.pick__go-name {
+  text-decoration: underline dotted rgba(255, 255, 255, 0.75);
+  text-underline-offset: 4px;
 }
 
 .name__label {
